@@ -1,5 +1,7 @@
-import RegisterPage from "../app/register/page";
+import LoginPage from "../app/login/page"
 
 export default function Home() {
-  return <RegisterPage />;
+ return(
+    <LoginPage></LoginPage>
+ )
 }
