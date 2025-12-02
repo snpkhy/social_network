@@ -1,12 +1,14 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 export interface RegisterData {
+    userId: string;
     email: string;
     username: string;
     password: string;
 }
 
 export interface LoginData {
+    userId: string;
     email: string;
     password: string;
 }

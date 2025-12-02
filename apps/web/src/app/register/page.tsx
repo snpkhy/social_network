@@ -1,6 +1,61 @@
+'use client';
+
 import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { api } from "@/lib/api";
 
 export default function RegisterPage() {
+  const [formData, setFormData] = useState({
+    userId: "",
+    email: "",
+    username: "",
+    password: "",
+    confirmPassword: "",
+  });
+  const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (field: keyof typeof formData) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({ ...prev, [field]: event.target.value }));
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus(null);
+
+    if (formData.password !== formData.confirmPassword) {
+      setStatus({ type: "error", message: "Passwords do not match." });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await api.register({
+        userId: formData.userId,
+        email: formData.email,
+        username: formData.username,
+        password: formData.password,
+      });
+
+      setStatus({ type: "success", message: "Account created successfully." });
+      setFormData({
+        userId: "",
+        email: "",
+        username: "",
+        password: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Registration failed. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-violet-100 via-white to-violet-200 dark:from-[#0f0a1a] dark:via-[#1a1027] dark:to-[#2d1b3d] px-4">
       <div className="w-full max-w-md">
@@ -9,7 +64,7 @@ export default function RegisterPage() {
             Create Account
           </h1>
 
-          <form className="space-y-6">
+          <form className="space-y-6" onSubmit={handleSubmit}>
             {/* Email */}
             <div>
               <label
@@ -21,7 +76,10 @@ export default function RegisterPage() {
               <input
                 id="email"
                 type="email"
+                required
                 placeholder="your@email.com"
+                value={formData.email}
+                onChange={handleChange("email")}
                 className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
@@ -41,6 +99,8 @@ export default function RegisterPage() {
                 minLength={3}
                 maxLength={30}
                 placeholder="username"
+                value={formData.username}
+                onChange={handleChange("username")}
                 className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
@@ -59,6 +119,8 @@ export default function RegisterPage() {
                 required
                 minLength={6}
                 placeholder="••••••"
+                value={formData.password}
+                onChange={handleChange("password")}
                 className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
@@ -77,16 +139,30 @@ export default function RegisterPage() {
                 required
                 minLength={6}
                 placeholder="••••••"
+                value={formData.confirmPassword}
+                onChange={handleChange("confirmPassword")}
                 className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
 
+            {/* Status Message */}
+            {status && (
+              <p
+                className={`text-sm ${
+                  status.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"
+                }`}
+              >
+                {status.message}
+              </p>
+            )}
+
             {/* Submit Button */}
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white rounded-xl font-semibold hover:scale-[1.02] active:scale-[0.98] hover:from-violet-700 hover:to-fuchsia-600 transition-all duration-200 shadow-lg shadow-violet-500/30"
+              disabled={isSubmitting}
+              className="w-full py-2.5 px-4 bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white rounded-xl font-semibold hover:scale-[1.02] active:scale-[0.98] hover:from-violet-700 hover:to-fuchsia-600 transition-all duration-200 shadow-lg shadow-violet-500/30 disabled:opacity-70"
             >
-              Sign Up
+              {isSubmitting ? "Signing Up..." : "Sign Up"}
             </button>
           </form>
 
