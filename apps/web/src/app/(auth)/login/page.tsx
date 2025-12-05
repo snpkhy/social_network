@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import "../globals.css";
+import "../../../app/globals.css";
 
-export default function LoginPage() {
+export default function LoginPage() { 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
