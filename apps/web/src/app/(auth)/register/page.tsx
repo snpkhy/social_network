@@ -65,7 +65,6 @@ export default function RegisterPage() {
           </h1>
 
           <form className="space-y-6" onSubmit={handleSubmit}>
-            {/* Email */}
             <div>
               <label
                 htmlFor="email"
@@ -84,7 +83,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Username */}
             <div>
               <label
                 htmlFor="username"
@@ -105,7 +103,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Password */}
             <div>
               <label
                 htmlFor="password"
@@ -125,7 +122,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Confirm Password */}
             <div>
               <label
                 htmlFor="confirmPassword"
@@ -145,7 +141,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Status Message */}
             {status && (
               <p
                 className={`text-sm ${
@@ -156,7 +151,6 @@ export default function RegisterPage() {
               </p>
             )}
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={isSubmitting}

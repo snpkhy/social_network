@@ -9,7 +9,6 @@ export default function LoginPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    /* trunk-ignore(git-diff-check/error) */
     console.log("Login:", { username, password });   
   };
 
