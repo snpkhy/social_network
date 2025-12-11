@@ -12,6 +12,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
   });
+
   const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -57,20 +58,16 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-violet-100 via-white to-violet-200 dark:from-[#0f0a1a] dark:via-[#1a1027] dark:to-[#2d1b3d] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#cfeaff] via-white to-[#d6ecff] dark:from-[#071420] dark:via-[#0c1b2b] dark:to-[#0f2538] px-4">
       <div className="w-full max-w-md">
-        <div className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/70 border border-violet-200 dark:border-violet-900 rounded-2xl shadow-2xl p-8 transition-all duration-300">
-          <h1 className="text-3xl font-extrabold text-center mb-8 bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-transparent tracking-tight">
+        <div className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/70 border border-[#51bbfe]/30 rounded-2xl shadow-2xl p-8 transition-all duration-300">
+          <h1 className="text-3xl font-extrabold text-center mb-8 bg-gradient-to-r from-[#51bbfe] to-[#2a94d8] bg-clip-text text-transparent tracking-tight">
             Create Account
           </h1>
 
           <form className="space-y-6" onSubmit={handleSubmit}>
-            {/* Email */}
             <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300"
-              >
+              <label htmlFor="email" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
                 Email
               </label>
               <input
@@ -80,16 +77,14 @@ export default function RegisterPage() {
                 placeholder="your@email.com"
                 value={formData.email}
                 onChange={handleChange("email")}
-                className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
+                className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
+                focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
+                text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
 
-            {/* Username */}
             <div>
-              <label
-                htmlFor="username"
-                className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300"
-              >
+              <label htmlFor="username" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
                 Username
               </label>
               <input
@@ -101,16 +96,14 @@ export default function RegisterPage() {
                 placeholder="username"
                 value={formData.username}
                 onChange={handleChange("username")}
-                className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
+                className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
+                focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
+                text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
 
-            {/* Password */}
             <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300"
-              >
+              <label htmlFor="password" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
                 Password
               </label>
               <input
@@ -121,16 +114,14 @@ export default function RegisterPage() {
                 placeholder="••••••"
                 value={formData.password}
                 onChange={handleChange("password")}
-                className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
+                className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
+                focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
+                text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
 
-            {/* Confirm Password */}
             <div>
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300"
-              >
+              <label htmlFor="confirmPassword" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
                 Confirm Password
               </label>
               <input
@@ -141,26 +132,28 @@ export default function RegisterPage() {
                 placeholder="••••••"
                 value={formData.confirmPassword}
                 onChange={handleChange("confirmPassword")}
-                className="w-full px-4 py-2.5 border border-violet-200 dark:border-violet-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-fuchsia-500 bg-white dark:bg-zinc-800/70 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
+                className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
+                focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
+                text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
 
-            {/* Status Message */}
             {status && (
-              <p
-                className={`text-sm ${
-                  status.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"
-                }`}
-              >
+              <p className={`text-sm ${status.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
                 {status.message}
               </p>
             )}
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white rounded-xl font-semibold hover:scale-[1.02] active:scale-[0.98] hover:from-violet-700 hover:to-fuchsia-600 transition-all duration-200 shadow-lg shadow-violet-500/30 disabled:opacity-70"
+              className="w-full py-2.5 px-4 
+              bg-gradient-to-r from-[#51bbfe] to-[#2a94d8] 
+              text-white rounded-xl font-semibold 
+              hover:scale-[1.02] active:scale-[0.98] 
+              hover:from-[#3caaf7] hover:to-[#2387c8] 
+              transition-all duration-200 shadow-lg shadow-[#51bbfe]/30 
+              disabled:opacity-70"
             >
               {isSubmitting ? "Signing Up..." : "Sign Up"}
             </button>
@@ -170,7 +163,7 @@ export default function RegisterPage() {
             Already have an account?{" "}
             <Link
               href="/login"
-              className="font-medium text-violet-600 dark:text-fuchsia-400 hover:underline hover:opacity-80 transition-opacity"
+              className="font-medium text-[#51bbfe] hover:underline hover:opacity-80 transition-opacity"
             >
               Sign in
             </Link>
