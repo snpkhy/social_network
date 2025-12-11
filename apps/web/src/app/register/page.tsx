@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { api } from "@/lib/api";
+import React from "react";
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
