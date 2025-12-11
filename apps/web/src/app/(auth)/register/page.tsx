@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { api } from "@/lib/api";
+//import { api } from "@/lib/api";
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -32,12 +32,12 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      await api.register({
-        userId: formData.userId,
-        email: formData.email,
-        username: formData.username,
-        password: formData.password,
-      });
+      // await api.register({
+      //   userId: formData.userId,
+      //   email: formData.email,
+      //   username: formData.username,
+      //   password: formData.password,
+      // });
 
       setStatus({ type: "success", message: "Account created successfully." });
       setFormData({
