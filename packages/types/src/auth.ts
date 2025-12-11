@@ -1,21 +1,21 @@
-export default interface RegisterDto {
+export class RegisterDto {
+    email!: string;
+    username!: string;
+    password!: string;
+}
+
+export class LoginDto {
     email: string;
-    username: string;
     password: string;
 }
 
-export interface LoginDto {
-    email: string;
-    password: string;
-}
-
-export interface UserRespose {
+export class UserRespose {
     id: string;
     email: string;
     username: string;
 }
 
-export interface AuthResponse {
+export class AuthResponse {
     message: string;
     token: string;
     user: UserRespose;
