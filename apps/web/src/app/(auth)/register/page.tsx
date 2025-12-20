@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-//import { api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
+  const router = useRouter();
+
   const [formData, setFormData] = useState({
-    userId: "",
     email: "",
     username: "",
     password: "",
@@ -32,25 +34,30 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      // await api.register({
-      //   userId: formData.userId,
-      //   email: formData.email,
-      //   username: formData.username,
-      //   password: formData.password,
-      // });
+      await api.register({
+        email: formData.email,
+        username: formData.username,
+        password: formData.password,
+      });
 
-      setStatus({ type: "success", message: "Account created successfully." });
+      setStatus({ type: "success", message: "Account created successfully! Redirecting..." });
+      
       setFormData({
-        userId: "",
         email: "",
         username: "",
         password: "",
         confirmPassword: "",
       });
-    } catch (error) {
+
+      setTimeout(() => {
+        router.push("/login");
+      }, 1500);
+
+    } catch (error: any) {
+      console.error("Registration error:", error);
       setStatus({
         type: "error",
-        message: error instanceof Error ? error.message : "Registration failed. Please try again.",
+        message: error.message || "Registration failed. Please try again.",
       });
     } finally {
       setIsSubmitting(false);

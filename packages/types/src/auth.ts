@@ -1,22 +1,34 @@
-export default interface RegisterDto {
-    email: string;
-    username: string;
-    password: string;
+import { IsEmail, IsString, MinLength } from 'class-validator';
+
+export class RegisterDto {
+    @IsEmail()
+    email!: string;
+
+    @IsString()
+    username!: string;
+
+    @IsString()
+    @MinLength(6)
+    password!: string;
 }
 
-export interface LoginDto {
-    email: string;
-    password: string;
+export class LoginDto {
+    @IsEmail()
+    email!: string;
+
+    @IsString()
+    @MinLength(6)
+    password!: string;
 }
 
-export interface UserRespose {
-    id: string;
-    email: string;
-    username: string;
+export class UserRespose {
+    id!: string;
+    email!: string;
+    username!: string;
 }
 
-export interface AuthResponse {
-    message: string;
-    token: string;
-    user: UserRespose;
+export class AuthResponse {
+    message!: string;
+    token!: string;
+    user!: UserRespose;
 }
