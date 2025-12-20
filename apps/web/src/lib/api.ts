@@ -14,6 +14,7 @@ const $api = axios.create({
 export const api = {
     async register(data: RegisterDto): Promise<AuthResponse> {
         const response = await $api.post<AuthResponse>('/register', data);
+        console.log(response.data);
         return response.data;
     },
 
