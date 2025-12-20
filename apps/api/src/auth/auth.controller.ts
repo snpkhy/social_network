@@ -1,10 +1,12 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { RegisterDto } from '@repo/types';
 
-@Controller('auth')
+@Controller()
 export class AuthController {
-    @Get('register')
-    register() {
-        return 'Register';
+    @Post('register')
+    register(@Body() dto: RegisterDto) {
+        console.log(dto.email, dto.username, dto.password);
+        return dto;
     }
 
     @Get('login')

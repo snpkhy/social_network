@@ -1,62 +1,25 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+import axios from 'axios';
+import { RegisterDto, LoginDto, AuthResponse } from '@repo/types';
 
-export interface RegisterData {
-    userId: string;
-    email: string;
-    username: string;
-    password: string;
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-export interface LoginData {
-    userId: string;
-    email: string;
-    password: string;
-}
-
-export interface AuthResponse {
-    message: string;
-    token: string; 
-    user: {
-        id: string; 
-        email: string; 
-        username: string;
-    };
-}
+const $api = axios.create({
+    baseURL: API_URL,
+    withCredentials: true,
+    headers: {
+        "Content-Type": "application/json",
+    }
+});
 
 export const api = {
-    async register(data: RegisterData): Promise<AuthResponse> {
-        const response = await fetch(`${API_URL}/api/register`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            credentials: "include",
-            body: JSON.stringify(data),
-        });
-
-        if (!response.ok) {
-            const error = await response.json(); 
-            throw new Error(error.error || "Registration failed");
-        }
-
-        return response.json();
+    async register(data: RegisterDto): Promise<AuthResponse> {
+        const response = await $api.post<AuthResponse>('/register', data);
+        console.log(response.data);
+        return response.data;
     },
 
-    async login (data: LoginData) : Promise<AuthResponse> {
-        const response = await fetch(`${API_URL}/api/login`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            credentials: "include",
-            body: JSON.stringify(data),
-        });
-        
-        if (!response.ok) {
-            const error = await response.json(); 
-            throw new Error(error.error || "Login failed");
-        }
-
-        return response.json();
+    async login(data: LoginDto): Promise<AuthResponse> {
+        const response = await $api.post<AuthResponse>('/login', data);
+        return response.data;
     }
 }
