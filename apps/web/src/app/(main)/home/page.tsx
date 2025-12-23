@@ -34,7 +34,27 @@ export default function HomePage() {
             <img src="./favicon.ico" className="w-full h-full object-cover"/>
             <button type="submit" className="w-20 h-20">
 
-          </button>
+        <div className="bg-sky-600 h-20 flex items-center justify-center text-white font-bold justify-evenly">
+          <div className="w-12 h-12 hover:opacity-80 transition">
+            <div> </div>
+            <img src="./favicon.ico" className="w-full h-full object-cover" />
+            <button type="submit" className="w-20 h-20"></button>
+          </div>
+          <div className="w-12 h-12 hover:opacity-80 transition">
+            <div> </div>
+            <img src="./favicon.ico" className="w-full h-full object-cover" />
+            <button type="submit" className="w-20 h-20"></button>
+          </div>
+          <div className="w-12 h-12 hover:opacity-80 transition">
+            <div> </div>
+            <img src="./favicon.ico" className="w-full h-full object-cover" />
+            <button type="submit" className="w-20 h-20"></button>
+          </div>
+          <div className="w-12 h-12 hover:opacity-80 transition">
+            <div> </div>
+            <img src="./favicon.ico" className="w-full h-full object-cover" />
+            <button type="submit" className="w-20 h-20"></button>
+          </div>
         </div>
       <div className="w-12 h-12 hover:opacity-80 transition">
 
