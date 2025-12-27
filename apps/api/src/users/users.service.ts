@@ -1,22 +1,18 @@
-import { Body, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from 'prisma/prisma.service';
+import { Injectable } from '@nestjs/common';
 import { RegisterDto } from '@repo/types';
+import { PrismaService } from 'prisma/prisma.service';
 
 @Injectable()
 export class UsersService {
-    constructor (private prismaService: PrismaService) {}
+    constructor(private prisma: PrismaService) {}
+
     create(dto: RegisterDto) {
-        return this.prismaService.user.create({data: {
-            // passwordHash: dto.username,
-            // id: 1,
-            username: dto.username,
-            email: dto.email,
-            passwordHash: dto.password
-        }})
+        // TODO: Implement user registration logic
+        return dto;
     }
 
     findByEmail() {
+        // TODO: Implement login logic
         return 'Login';
     }
 }

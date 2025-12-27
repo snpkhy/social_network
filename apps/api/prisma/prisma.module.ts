@@ -1,10 +1,10 @@
+import { Module, Global } from "@nestjs/common"
 import { PrismaService } from "./prisma.service";
-import { Global, Module } from "@nestjs/common";
 
-@Global() 
+@Global()
 @Module({
     providers: [PrismaService],
-    exports: [PrismaService],
+    exports: [PrismaService]
 })
 
-export class PrismaModule{}
+export class PrismaModule {}
