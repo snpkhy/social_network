@@ -1,15 +1,61 @@
-"use client";
+'use client';
 
+import { useRouter } from "next/navigation";
+import React, { FormEvent, useState } from "react";
 import "../../../app/globals.css";
 import Link from "next/link";
+import { api } from "@/lib/api";
 
 export default function LoginPage() {
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    //TO DO!!!!
+  const router = useRouter();
+
+  const [formData, setFormData] = useState({
+    email: "",
+    password: ""
+  });
+
+  const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (field: keyof typeof formData) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({ ...prev, [field]: event.target.value }));
   };
 
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus(null);
+
+    setIsSubmitting(true);
+
+    try {
+      await api.login({
+        email: formData.email,
+        password: formData.password
+      });
+
+      setStatus({ type: "success", message: "Login successful! Redirecting..." });
+
+      setFormData({
+        email: "",
+        password: ""
+      });
+
+      setTimeout(() => {
+        router.push("/home");
+      }, 1500);
+    } catch(error: any) {
+      console.error("Login error: ", error);
+      setStatus({
+        type: "error",
+        message: error.message || "Login failed. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#cfeaff] via-white to-[#d6ecff] dark:from-[#071420] dark:via-[#0c1b2b] dark:to-[#0f2538] px-4">
       <div className="w-full max-w-md">
@@ -28,6 +74,8 @@ export default function LoginPage() {
                 type="email"
                 required
                 placeholder="your@email.com"
+                value={formData.email}
+                onChange={handleChange("email")}
                 className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
                 focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
                 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
@@ -44,14 +92,23 @@ export default function LoginPage() {
                 required
                 minLength={6}
                 placeholder="••••••"
+                value={formData.password}
+                onChange={handleChange("password")}
                 className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
                 focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
                 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
               />
             </div>
 
+            {status && (
+              <p className={`text-sm ${status.type === "error" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+              {status.message}
+            </p>
+            )}
+
             <button
               type="submit"
+              disabled={isSubmitting}
               className="w-full py-2.5 px-4 
               bg-gradient-to-r from-[#51bbfe] to-[#2a94d8] 
               text-white rounded-xl font-semibold 
@@ -60,7 +117,7 @@ export default function LoginPage() {
               transition-all duration-200 shadow-lg shadow-[#51bbfe]/30 
               disabled:opacity-70"
             >
-              Sign In
+              {isSubmitting ? "Signing In..." : "Sign In"}
             </button>
           </form>
 
