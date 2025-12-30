@@ -25,6 +25,8 @@ export class UserRespose {
     id!: string;
     email!: string;
     username!: string;
+    createdAt!: string;
+    updatedAt!: string;
 }
 
 export class AuthResponse {
