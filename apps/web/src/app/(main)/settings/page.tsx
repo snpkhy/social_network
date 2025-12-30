@@ -88,6 +88,21 @@ export default function HomePage() {
 
           </button>
         </div>
+    {/* User info*/}
+    <div className=" text-left ml-20 flex-row items-center">
+        <div className="text-left ml-4 ">
+          User Name
+        </div>
+         <div className="text-left ml-4">
+            User phone number
+        </div>
+        <div className="text-left ml-4">
+            User Email
+        </div>
+    </div>
+    </div>
+</div>
+{/* Footer */}
 
 
       </div>
