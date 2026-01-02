@@ -1,19 +1,18 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { RegisterDto } from '@repo/types';
+import { RegisterDto, LoginDto } from '@repo/types';
 import { UsersService } from './users.service';
 
-@Controller('users')
+@Controller()
 export class UsersController {
     constructor(private readonly usersService: UsersService) {}
 
     @Post('register')
-    create(@Body() dto: RegisterDto) {
-        console.log(dto.email, dto.username, dto.password);
-        return this.usersService.create(dto);
+    async create(@Body() dto: RegisterDto) {
+        return await this.usersService.create(dto);
     }
 
-    @Get('login')
-    findByEmail() {
-        return this.usersService.findByEmail();
+    @Post('login')
+    async login(@Body() dto: LoginDto) {
+        return await this.usersService.findByEmailAndPassword(dto);
     }
 }
