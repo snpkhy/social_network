@@ -1,5 +1,7 @@
 'use client';
 
+import ChatButton from "../../../components/chat/chatButton";
+
 export default function HomePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-gray-100">
@@ -13,37 +15,12 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-4">
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Aut quidem
-            nobis expedita magni aspernatur dolor et repellendus, unde
-            voluptatum exercitationem, molestias sit adipisci accusamus aliquam
-            incidunt eaque quos. Totam, excepturi!
-          </p>
-          <p>
-            Lorem ipsum dolor sit, amet consectetur adipisicing elit.
-            Consequatur illum porro officia corporis necessitatibus! Quam
-            aperiam debitis, rem fuga fugiat tempore culpa ipsum expedita, rerum
-            nihil eaque veniam earum suscipit.
-          </p>
-          <p>
-            Lorem ipsum dolor, sit amet consectetur adipisicing elit. Qui rem
-            adipisci aut assumenda temporibus ad corporis excepturi magni dolore
-            beatae voluptatum aspernatur, dolorem minus eaque! Aliquam facere
-            consequatur provident optio.
-          </p>
-          <p>
-            Lorem, ipsum dolor sit amet consectetur adipisicing elit. Mollitia
-            porro, sunt voluptatem earum recusandae possimus ab itaque iusto
-            ipsam inventore, odit saepe, voluptatibus natus tempora rerum
-            aliquam? Tempora, quo saepe?
-          </p>
-          <p>
-            Lorem ipsum dolor, sit amet consectetur adipisicing elit. Rerum iste
-            dolor vitae ipsam accusantium adipisci impedit nihil sint molestiae
-            dicta earum, maxime recusandae similique ea perspiciatis fugiat.
-            Vitae, voluptate hic!
-          </p>
+        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2">
+          <ChatButton></ChatButton>
+          <ChatButton></ChatButton>
+          <ChatButton></ChatButton>
+          <ChatButton></ChatButton>
+          <ChatButton></ChatButton>
         </div>
 
         <div className="h-20 bg-sky-700 flex items-center justify-evenly shadow-inner">

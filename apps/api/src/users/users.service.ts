@@ -8,7 +8,6 @@ export class UsersService {
     constructor(private prisma: PrismaService) {}
 
     async create(dto: RegisterDto) {
-
         const salt = await bcrypt.genSalt(10);
         const hash = await bcrypt.hash(dto.password, salt);
 
