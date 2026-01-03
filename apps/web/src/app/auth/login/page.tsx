@@ -29,10 +29,12 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await api.login({
+      const response = await api.login({
         email: formData.email,
         password: formData.password
       });
+
+      console.log("Login response:", response);
 
       setStatus({ type: "success", message: "Login successful! Redirecting..." });
 
@@ -41,14 +43,17 @@ export default function LoginPage() {
         password: ""
       });
 
-      setTimeout(() => {
-        router.push("/home");
-      }, 1500);
+      // Use replace instead of push to avoid back button issues
+      // Redirect immediately or after short delay
+      router.replace("/home");
     } catch(error: any) {
       console.error("Login error: ", error);
+      const errorMessage = error.response?.data?.message || 
+                          error.message || 
+                          "Login failed. Please try again.";
       setStatus({
         type: "error",
-        message: error.message || "Login failed. Please try again.",
+        message: errorMessage,
       });
     } finally {
       setIsSubmitting(false);
@@ -124,7 +129,7 @@ export default function LoginPage() {
           <p className="mt-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
             Don't have an account?{" "}
             <Link
-              href="/register"
+              href="/auth/register"
               className="font-medium text-[#51bbfe] hover:underline hover:opacity-80 transition-opacity"
             >
               Sign up

@@ -50,7 +50,7 @@ export default function RegisterPage() {
       });
 
       setTimeout(() => {
-        router.push("/login");
+        router.push("/auth/login");
       }, 1500);
 
     } catch (error: any) {
@@ -169,7 +169,7 @@ export default function RegisterPage() {
           <p className="mt-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
             Already have an account?{" "}
             <Link
-              href="/login"
+              href="/auth/login"
               className="font-medium text-[#51bbfe] hover:underline hover:opacity-80 transition-opacity"
             >
               Sign in
