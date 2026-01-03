@@ -61,11 +61,25 @@ export default function HomePage() {
         </div>
 
         {/* Main content */}
-        <div className="flex-1 flex items-start justify-center mt-20">
-          <div className="bg-blue-600 w-180 h-30 rounded-3xl flex items-start">
-            <button className="w-12 h-12 hover:bg-sky-600 rounded-full transition flex items-center justify-center">
-              <img src="./favicon.ico" alt="icon" className="w-6 h-6 object-cover" />
+        <div className="flex-1 flex items-start justify-center mt-8">
+          <div className="bg-blue-600 w-140 h-30 rounded-3xl flex items-center justify-start">
+            <button className="w-18 h-18 hover:bg-sky-600 rounded-full transition flex items-center justify-center m-4">
+              <img src="./favicon.ico" alt="icon" className="w-18 h-18 object-cover " />
             </button>
+
+           <div className="flex-1 mr-4 flex items-start pb-8">
+             <input
+              type="text"
+              placeholder="User Name "
+              className="w-full
+               px-4 py-2.5
+               border border-[#51bbfe]/40 dark:border-[#51bbfe]/30
+               rounded-xl
+               focus:outline-none
+               focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70
+               text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
+              />
+           </div>
           </div>
         </div>
       </div>
