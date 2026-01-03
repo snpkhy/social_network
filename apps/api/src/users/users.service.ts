@@ -1,5 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { RegisterDto, LoginDto } from '@repo/types';
+import { Injectable } from '@nestjs/common';
+import { RegisterDto } from '@repo/types';
 import { PrismaService } from 'prisma/prisma.service';
 import * as bcrypt from "bcryptjs";
 
@@ -8,37 +8,40 @@ export class UsersService {
     constructor(private prisma: PrismaService) {}
 
     async create(dto: RegisterDto) {
-        const salt = await bcrypt.genSalt(10);
-        const hash = await bcrypt.hash(dto.password, salt);
+        const hash = await bcrypt.hash(dto.password, 10);
 
-        const user = await this.prisma.user.create({
-            data: {
-                username: dto.username,
-                email: dto.email,
-                passwordHash: hash
-            }
+        return this.prisma.user.create({
+        data: {
+            username: dto.username,
+            email: dto.email,
+            passwordHash: hash,
+        },
+        select: {
+            id: true,
+            email: true,
+            username: true,
+            createdAt: true,
+            updatedAt: true,
+        },
         });
-        return user.id || "";
     }
 
-    async findByEmailAndPassword(dto: LoginDto) {
-        const user = await this.prisma.user.findUnique({
-            where: {
-                email: dto.email
-            }
-        });
+    async findByEmail(email: string) {
+        return this.prisma.user.findUnique({
+            where: { email },
+          });
+    }
 
-        if (!user) {
-            throw new UnauthorizedException('Invalid email or password');
-        }
-
-        const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
-        
-        if (!isPasswordValid) {
-            throw new UnauthorizedException('Invalid email or password');
-        }
-
-        const { passwordHash, ...userWithoutPassword } = user;
-        return userWithoutPassword;
+    async findById(id: string) {
+        return this.prisma.user.findUnique({
+            where: { id },
+            select: {
+                id: true,
+                email: true,
+                username: true,
+                createdAt: true,
+                updatedAt: true,
+              },
+          });
     }
 }
