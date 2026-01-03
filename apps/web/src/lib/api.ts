@@ -12,46 +12,129 @@ const $api = axios.create({
 });
 
 // Token management
-const TOKEN_KEY = 'auth_token';
+const ACCESS_TOKEN_KEY = 'auth_token';
+const REFRESH_TOKEN_KEY = 'refresh_token';
 
 export const tokenStorage = {
-    get: () => {
+    getAccessToken: () => {
         if (typeof window !== 'undefined') {
-            return localStorage.getItem(TOKEN_KEY);
+            return localStorage.getItem(ACCESS_TOKEN_KEY);
         }
         return null;
     },
-    set: (token: string) => {
+    setAccessToken: (token: string) => {
         if (typeof window !== 'undefined') {
-            localStorage.setItem(TOKEN_KEY, token);
+            localStorage.setItem(ACCESS_TOKEN_KEY, token);
+        }
+    },
+    getRefreshToken: () => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem(REFRESH_TOKEN_KEY);
+        }
+        return null;
+    },
+    setRefreshToken: (token: string) => {
+        if (typeof window !== 'undefined') {
+            localStorage.setItem(REFRESH_TOKEN_KEY, token);
+        }
+    },
+    setTokens: (accessToken: string, refreshToken: string) => {
+        if (typeof window !== 'undefined') {
+            localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+            localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+            // Also set in cookies for middleware
+            document.cookie = `auth_token=${accessToken}; path=/; max-age=${15 * 60}; SameSite=Lax`;
+            document.cookie = `refresh_token=${refreshToken}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
         }
     },
     remove: () => {
         if (typeof window !== 'undefined') {
-            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(ACCESS_TOKEN_KEY);
+            localStorage.removeItem(REFRESH_TOKEN_KEY);
+            // Remove cookies
+            document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+            document.cookie = 'refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         }
     }
 };
 
+let isRefreshing = false;
+let failedQueue: Array<{ resolve: (value?: any) => void; reject: (reason?: any) => void }> = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+    failedQueue.forEach(prom => {
+        if (error) {
+            prom.reject(error);
+        } else {
+            prom.resolve(token);
+        }
+    });
+    failedQueue = [];
+};
+
 // Add token to requests
 $api.interceptors.request.use((config) => {
-    const token = tokenStorage.get();
+    const token = tokenStorage.getAccessToken();
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
 });
 
-// Handle 401 errors (unauthorized)
+// Handle 401 errors and refresh token
 $api.interceptors.response.use(
     (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            tokenStorage.remove();
-            if (typeof window !== 'undefined') {
-                window.location.href = '/auth/login';
+    async (error) => {
+        const originalRequest = error.config;
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+            if (isRefreshing) {
+                return new Promise((resolve, reject) => {
+                    failedQueue.push({ resolve, reject });
+                }).then(token => {
+                    originalRequest.headers.Authorization = `Bearer ${token}`;
+                    return $api(originalRequest);
+                }).catch(err => {
+                    return Promise.reject(err);
+                });
+            }
+
+            originalRequest._retry = true;
+            isRefreshing = true;
+
+            const refreshToken = tokenStorage.getRefreshToken();
+            if (!refreshToken) {
+                tokenStorage.remove();
+                if (typeof window !== 'undefined') {
+                    window.location.href = '/auth/login';
+                }
+                processQueue(error, null);
+                return Promise.reject(error);
+            }
+
+            try {
+                const response = await axios.post(`${API_URL}/auth/refresh`, {
+                    refreshToken
+                });
+
+                const { accessToken, refreshToken: newRefreshToken } = response.data;
+                tokenStorage.setTokens(accessToken, newRefreshToken);
+
+                originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+                processQueue(null, accessToken);
+                return $api(originalRequest);
+            } catch (refreshError) {
+                processQueue(refreshError, null);
+                tokenStorage.remove();
+                if (typeof window !== 'undefined') {
+                    window.location.href = '/auth/login';
+                }
+                return Promise.reject(refreshError);
+            } finally {
+                isRefreshing = false;
             }
         }
+
         return Promise.reject(error);
     }
 );
@@ -71,11 +154,26 @@ export const api = {
     async login(data: LoginDto): Promise<AuthResponse> {
         try {
             const response = await $api.post<AuthResponse>('/auth/login', data);
-            const { token } = response.data;
-            if (token) {
-                tokenStorage.set(token);
+            const { accessToken, refreshToken } = response.data;
+            if (accessToken && refreshToken) {
+                tokenStorage.setTokens(accessToken, refreshToken);
             }
             console.log(response.data);
+            return response.data;
+        }
+        catch (err) {
+            throw err;
+        }
+    },
+
+    async refresh(refreshToken: string) {
+        try {
+            const response = await $api.post<{ accessToken: string; refreshToken: string }>('/auth/refresh', {
+                refreshToken
+            });
+            if (response.data.accessToken && response.data.refreshToken) {
+                tokenStorage.setTokens(response.data.accessToken, response.data.refreshToken);
+            }
             return response.data;
         }
         catch (err) {

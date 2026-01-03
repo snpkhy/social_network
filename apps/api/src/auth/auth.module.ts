@@ -4,6 +4,7 @@ import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { RateLimitGuard } from './rate-limit.guard';
 import { UsersModule } from '../users/users.module';
  
 @Module({
@@ -14,7 +15,7 @@ import { UsersModule } from '../users/users.module';
     }),
     UsersModule,
   ],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard],
+  providers: [AuthService, JwtStrategy, JwtAuthGuard, RateLimitGuard],
   controllers: [AuthController],
   exports: [JwtAuthGuard]
 })

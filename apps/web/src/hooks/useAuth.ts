@@ -10,7 +10,7 @@ export function useAuth() {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const token = tokenStorage.get();
+      const token = tokenStorage.getAccessToken();
       
       if (!token) {
         setIsAuthenticated(false);
@@ -23,8 +23,7 @@ export function useAuth() {
         setUser(userData);
         setIsAuthenticated(true);
       } catch (error) {
-        // Token is invalid or expired
-        tokenStorage.remove();
+        // Token is invalid or expired - refresh will be handled by interceptor
         setIsAuthenticated(false);
         setUser(null);
       } finally {

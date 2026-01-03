@@ -1,15 +1,20 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto, RegisterDto } from '@repo/types';
 import * as bcrypt from 'bcryptjs';
+import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class AuthService {
+    private readonly refreshSecret: string;
+
     constructor (
         private readonly usersServce: UsersService,
         private readonly jwtService: JwtService
-    ) {}
+    ) {
+        this.refreshSecret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'dev_refresh_secret';
+    }
 
     async register(dto: RegisterDto) {
         const user = await this.usersServce.create(dto);
@@ -32,14 +37,38 @@ export class AuthService {
         }
         
         const payload = { sub: user.id, email: user.email };
-        const token = await this.jwtService.signAsync(payload);
+        const accessToken = await this.jwtService.signAsync(payload);
+        const refreshToken = jwt.sign(payload, this.refreshSecret, { expiresIn: '7d' });
 
         const { passwordHash, ...safeUser } = user;
 
         return {
-        message: 'Login successful',
-        token,
-        user: safeUser,
+            message: 'Login successful',
+            accessToken,
+            refreshToken,
+            user: safeUser,
         };
-    } 
+    }
+
+    async refresh(refreshToken: string) {
+        try {
+            const payload = jwt.verify(refreshToken, this.refreshSecret) as { sub: string; email: string };
+            
+            const user = await this.usersServce.findById(payload.sub);
+            if (!user) {
+                throw new UnauthorizedException('User not found');
+            }
+
+            const newPayload = { sub: user.id, email: user.email };
+            const accessToken = await this.jwtService.signAsync(newPayload);
+            const newRefreshToken = jwt.sign(newPayload, this.refreshSecret, { expiresIn: '7d' });
+
+            return {
+                accessToken,
+                refreshToken: newRefreshToken,
+            };
+        } catch (error) {
+            throw new UnauthorizedException('Invalid refresh token');
+        }
+    }
 }
