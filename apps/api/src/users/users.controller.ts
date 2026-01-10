@@ -8,7 +8,17 @@ export class UsersController {
 
     @UseGuards(JwtAuthGuard)
     @Get('me')
-    getMe(@Request() req) {
-        return this.usersService.findById(req.user.id);
+    async getMe(@Request() req) {
+        if (!req.user || !req.user.id) {
+            throw new Error('User not found in request');
+        }
+        
+        const user = await this.usersService.findById(req.user.id);
+        
+        if (!user) {
+            throw new Error('User not found in database');
+        }
+        
+        return user;
     } 
 }

@@ -1,11 +1,14 @@
-import { Controller, Post, Body, UsePipes, ValidationPipe, UseGuards, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, UsePipes, ValidationPipe, UseGuards, HttpException, HttpStatus, Request } from '@nestjs/common';
 import { LoginDto, RegisterDto } from '@repo/types';
 import { AuthService } from './auth.service';
 import { RateLimitGuard } from './rate-limit.guard';
 
 @Controller('auth')
 export class AuthController {
-    constructor(private readonly authService: AuthService) {}
+    constructor(
+        private readonly authService: AuthService,
+        private readonly rateLimitGuard: RateLimitGuard
+    ) {}
 
     @Post('register')
     @UsePipes(new ValidationPipe({ 
@@ -67,5 +70,30 @@ export class AuthController {
             );
         }
         return this.authService.refresh(body.refreshToken);
+    }
+
+    // Development endpoint to reset rate limit
+    @Post('reset-rate-limit')
+    resetRateLimit(@Body() body: { ip?: string }, @Request() req: any) {
+        if (process.env.NODE_ENV === 'production') {
+            throw new HttpException(
+                {
+                    statusCode: HttpStatus.FORBIDDEN,
+                    message: 'This endpoint is only available in development',
+                    error: 'Forbidden',
+                },
+                HttpStatus.FORBIDDEN,
+            );
+        }
+        
+        if (body.ip) {
+            this.rateLimitGuard.resetForIp(body.ip);
+        } else {
+            // If no IP provided, clear all or use request IP
+            const ip = req.ip || req.connection.remoteAddress || 'unknown';
+            this.rateLimitGuard.resetForIp(ip);
+        }
+        
+        return { message: 'Rate limit reset successfully' };
     }
 }
