@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import React, { FormEvent, useState } from "react";
 import "../../../app/globals.css";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, tokenStorage } from "@/lib/api";
 
 export default function LoginPage() {
 
@@ -34,7 +34,13 @@ export default function LoginPage() {
         password: formData.password
       });
 
-      console.log("Login response:", response);
+      const savedToken = tokenStorage.getAccessToken();
+
+      if (!savedToken) {
+        setStatus({ type: "error", message: "Authentication error. Please try again." });
+        setIsSubmitting(false);
+        return;
+      }
 
       setStatus({ type: "success", message: "Login successful! Redirecting..." });
 
@@ -43,18 +49,34 @@ export default function LoginPage() {
         password: ""
       });
 
-      // Use replace instead of push to avoid back button issues
-      // Redirect immediately or after short delay
-      router.replace("/home");
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      const tokenBeforeRedirect = tokenStorage.getAccessToken();
+      
+      if (!tokenBeforeRedirect) {
+        setStatus({ type: "error", message: "Authentication error. Please try again." });
+        setIsSubmitting(false);
+        return;
+      }
+      
+      window.location.href = "/home";
     } catch(error: any) {
-      console.error("Login error: ", error);
-      const errorMessage = error.response?.data?.message || 
-                          error.message || 
-                          "Login failed. Please try again.";
-      setStatus({
-        type: "error",
-        message: errorMessage,
-      });
+      if (error.response?.status === 429) {
+        const errorMessage = error.response?.data?.message || 
+                            "Too many login attempts. Please wait a few minutes and try again.";
+        setStatus({
+          type: "error",
+          message: errorMessage,
+        });
+      } else {
+        const errorMessage = error.response?.data?.message || 
+                            error.message || 
+                            "Login failed. Please try again.";
+        setStatus({
+          type: "error",
+          message: errorMessage,
+        });
+      }
     } finally {
       setIsSubmitting(false);
     }

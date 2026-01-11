@@ -54,7 +54,6 @@ export default function RegisterPage() {
       }, 1500);
 
     } catch (error: any) {
-      console.error("Registration error:", error);
       setStatus({
         type: "error",
         message: error.message || "Registration failed. Please try again.",

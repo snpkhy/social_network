@@ -6,16 +6,27 @@ import { JwtStrategy } from './jwt.strategy';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RateLimitGuard } from './rate-limit.guard';
 import { UsersModule } from '../users/users.module';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret';
  
 @Module({
   imports: [
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'dev_secret',
+      secret: JWT_SECRET,
       signOptions: { expiresIn: '15m' },
     }),
     UsersModule,
   ],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard, RateLimitGuard],
+  providers: [
+    AuthService, 
+    JwtStrategy, 
+    JwtAuthGuard, 
+    RateLimitGuard,
+    {
+      provide: 'JWT_SECRET',
+      useValue: JWT_SECRET,
+    }
+  ],
   controllers: [AuthController],
   exports: [JwtAuthGuard]
 })

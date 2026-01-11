@@ -42,7 +42,6 @@ export const tokenStorage = {
         if (typeof window !== 'undefined') {
             localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
             localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-            // Also set in cookies for middleware
             document.cookie = `auth_token=${accessToken}; path=/; max-age=${15 * 60}; SameSite=Lax`;
             document.cookie = `refresh_token=${refreshToken}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
         }
@@ -141,61 +140,36 @@ $api.interceptors.response.use(
 
 export const api = {
     async register(data: RegisterDto): Promise<string> {
-        try {
-            const response = await $api.post<string>('/auth/register', data);
-            console.log(response.data);
-            return response.data;
-        }
-        catch (err) {
-            throw err;
-        }
+        const response = await $api.post<string>('/auth/register', data);
+        return response.data;
     },
 
     async login(data: LoginDto): Promise<AuthResponse> {
-        try {
-            const response = await $api.post<any>('/auth/login', data);
-            console.log('Login API response:', response.data);
-            
-            // Handle both old format (token) and new format (accessToken, refreshToken)
-            let accessToken: string | undefined;
-            let refreshToken: string | undefined;
-            
-            if (response.data.accessToken && response.data.refreshToken) {
-                // New format
-                accessToken = response.data.accessToken;
-                refreshToken = response.data.refreshToken;
-            } else if (response.data.token) {
-                // Old format - use token as accessToken and generate a placeholder refreshToken
-                // This is a fallback for backward compatibility
-                accessToken = response.data.token;
-                refreshToken = response.data.token; // Temporary, should be replaced with proper refresh token
-                console.warn('Using legacy token format. Please update backend to return accessToken and refreshToken.');
-            }
-            
-            if (!accessToken) {
-                console.error('Missing tokens in response:', response.data);
-                throw new Error('Invalid response from server: missing tokens');
-            }
-            
-            tokenStorage.setTokens(accessToken, refreshToken || accessToken);
-            console.log('Tokens saved successfully');
-            
-            // Return in expected format
-            return {
-                message: response.data.message || 'Login successful',
-                accessToken,
-                refreshToken: refreshToken || accessToken,
-                user: response.data.user,
-            };
+        const response = await $api.post<any>('/auth/login', data);
+        
+        let accessToken: string | undefined;
+        let refreshToken: string | undefined;
+        
+        if (response.data.accessToken && response.data.refreshToken) {
+            accessToken = response.data.accessToken;
+            refreshToken = response.data.refreshToken;
+        } else if (response.data.token) {
+            accessToken = response.data.token;
+            refreshToken = response.data.token;
         }
-        catch (err: any) {
-            console.error('Login API error:', err);
-            // Re-throw with better error message
-            if (err.response?.data) {
-                throw new Error(err.response.data.message || 'Login failed');
-            }
-            throw err;
+        
+        if (!accessToken) {
+            throw new Error('Invalid response from server: missing tokens');
         }
+        
+        tokenStorage.setTokens(accessToken, refreshToken || accessToken);
+        
+        return {
+            message: response.data.message || 'Login successful',
+            accessToken,
+            refreshToken: refreshToken || accessToken,
+            user: response.data.user,
+        };
     },
 
     async refresh(refreshToken: string) {

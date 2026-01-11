@@ -8,7 +8,6 @@ export class UsersService {
     constructor(private prisma: PrismaService) {}
 
     async create(dto: RegisterDto) {
-        // Check if user with email or username already exists
         const existingUser = await this.prisma.user.findFirst({
             where: {
                 OR: [
@@ -45,7 +44,6 @@ export class UsersService {
                 },
             });
         } catch (error: any) {
-            // Handle Prisma unique constraint errors
             if (error.code === 'P2002') {
                 const field = error.meta?.target?.[0];
                 throw new ConflictException(`User with this ${field} already exists`);
@@ -61,6 +59,10 @@ export class UsersService {
     }
 
     async findById(id: string) {
+        if (!id) {
+            throw new Error('User ID is required');
+        }
+        
         return this.prisma.user.findUnique({
             where: { id },
             select: {
@@ -69,7 +71,7 @@ export class UsersService {
                 username: true,
                 createdAt: true,
                 updatedAt: true,
-              },
-          });
+            },
+        });
     }
 }
