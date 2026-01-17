@@ -3,7 +3,7 @@
 export default function StepPassword() {
   return (
     <div>
-      <h1>Step Password</h1>
+      <h1></h1>
     </div>
   );
 }
