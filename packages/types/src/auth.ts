@@ -31,6 +31,12 @@ export class UserRespose {
 
 export class AuthResponse {
     message!: string;
-    token!: string;
+    accessToken!: string;
+    refreshToken!: string;
     user!: UserRespose;
+}
+
+export class RefreshTokenDto {
+    @IsString()
+    refreshToken!: string;
 }
