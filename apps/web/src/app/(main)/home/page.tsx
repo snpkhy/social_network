@@ -1,6 +1,7 @@
 'use client';
 
 import ChatButton from "../../../components/chat/chatButton";
+import ChatView from "../../../components/chat/chatView";
 
 export default function HomePage() {
   return (
@@ -43,7 +44,7 @@ export default function HomePage() {
       </div>
 
       <div className="flex-1 bg-sky-50 flex items-center justify-center text-sky-800 font-bold text-2xl">
-        Home Content
+        <ChatView></ChatView>
       </div>
       
     </div>
