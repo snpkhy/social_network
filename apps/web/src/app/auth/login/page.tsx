@@ -4,6 +4,8 @@ import { useState } from "react";
 import StepPhone from "../../../components/auth/login-steps/StepPhone";
 import StepPassword from "../../../components/auth/login-steps/StepPassword";
 import { api, tokenStorage } from "@/lib/api";
+import StepVerification from "../../../components/auth/login-steps/StepVerification";
+
 
 export default function LoginPage() {
   const [currentStep, setCurrentStep] = useState(1);
