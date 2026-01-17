@@ -1,15 +1,11 @@
 'use client';
 
-import { useRouter } from "next/navigation";
 import React, { FormEvent, useState } from "react";
 import "../../../app/globals.css";
 import Link from "next/link";
 import { api, tokenStorage } from "@/lib/api";
 
 export default function LoginPage() {
-
-  const router = useRouter();
-
   const [formData, setFormData] = useState({
     email: "",
     password: ""
@@ -29,7 +25,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await api.login({
+      await api.login({
         email: formData.email,
         password: formData.password
       });
