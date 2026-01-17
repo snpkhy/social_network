@@ -165,12 +165,77 @@ import { useState } from "react";
 import StepPhone from "../../../components/auth/login-steps/StepPhone";
 import StepPassword from "../../../components/auth/login-steps/StepPassword";
 import StepVerification from "../../../components/auth/login-steps/StepVerification";
+import { api, tokenStorage } from "@/lib/api";
 
 export default function LoginPage() {
   const [currentStep, setCurrentStep] = useState(1);
+  
+  const [formData, setFormData] = useState({
+    phone: '',
+    password: '',
+    verificationCode: ''
+  });
+
+  const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const updateFormData = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (status) setStatus(null);
+  };
+
+  const handleNext = () => {
+    if (currentStep === 1 && formData.phone) {
+       setCurrentStep(2);
+    }
+  };
+
+  const handleBack = () => {
+    setStatus(null);
+    setCurrentStep(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleLoginSubmit = async () => {
+    setStatus(null);
+    setIsSubmitting(true);
+
+    try {
+      await api.login({
+        phone: formData.phone,
+        password: formData.password
+      });
+
+      const savedToken = tokenStorage.getAccessToken();
+      if (!savedToken) throw new Error("Authentication error. Please try again.");
+
+      setStatus({ type: "success", message: "Login successful!" });
+      setCurrentStep(3); 
+      
+      setTimeout(() => {
+         if (tokenStorage.getAccessToken()) {
+            window.location.href = "/home";
+         } else {
+            setStatus({ type: "error", message: "Session lost. Try again." });
+            setIsSubmitting(false);
+            setCurrentStep(2);
+         }
+      }, 1500);
+
+    } catch(error: any) {
+      setIsSubmitting(false);
+      if (error.response?.status === 429) {
+        setStatus({ type: "error", message: "Too many attempts. Wait a bit." });
+      } else {
+        setStatus({ 
+          type: "error", 
+          message: error.response?.data?.message || error.message || "Login failed." 
+        });
+      }
+    }
+  };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-purple-50 overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 to-violet-100 p-4 relative overflow-hidden">
 
       {/* Blobs */}
       <div className="absolute inset-0 overflow-hidden">
@@ -179,7 +244,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
       </div>
 
-      <div className="w-full max-w-d relative z-10">
+      <div className="w-full max-w-lg relative z-10">
         {/* Steps */}
         <div className="mb-8">
           <div className="flex justify-between items-center mb-2">
@@ -207,11 +272,15 @@ export default function LoginPage() {
         {/* Form */}
         <div className="bg-white/20 backdrop-blur-xl rounded-2xl shadow-2xl p-8 border border-white/30">
         {currentStep === 1 && (
-            <StepPhone/> //TODO!!!
+            <StepPhone 
+              phone={formData.phone}
+              onPhoneChange={(value) => updateFormData('phone', value)}
+              onNext={handleNext}
+            />
           )}
 
           {currentStep === 2 && (
-            <StepPassword/> //TODO!!!
+            <StepPassword />
           )}
 
           {currentStep === 3 && (
