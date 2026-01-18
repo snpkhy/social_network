@@ -280,7 +280,12 @@ export default function LoginPage() {
           )}
 
           {currentStep === 2 && (
-            <StepPassword />
+            <StepPassword
+              phone={formData.phone}
+              onPasswordChange={(value) => updateFormData('password', value)}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
           )}
 
           {currentStep === 3 && (
