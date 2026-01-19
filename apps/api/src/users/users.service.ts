@@ -8,19 +8,19 @@ export class UsersService {
     constructor(private prisma: PrismaService) {}
 
     async create(dto: RegisterDto) {
-        // Check if user with email or username already exists
+        // Check if user with phone or username already exists
         const existingUser = await this.prisma.user.findFirst({
             where: {
                 OR: [
-                    { email: dto.email },
+                    { phone: dto.phone },
                     { username: dto.username }
                 ]
             }
         });
 
         if (existingUser) {
-            if (existingUser.email === dto.email) {
-                throw new ConflictException('User with this email already exists');
+            if (existingUser.phone === dto.phone) {
+                throw new ConflictException('User with this phone already exists');
             }
             if (existingUser.username === dto.username) {
                 throw new ConflictException('User with this username already exists');
@@ -33,12 +33,12 @@ export class UsersService {
             return await this.prisma.user.create({
                 data: {
                     username: dto.username,
-                    email: dto.email,
+                    phone: dto.phone,
                     passwordHash: hash,
                 },
                 select: {
                     id: true,
-                    email: true,
+                    phone: true,
                     username: true,
                     createdAt: true,
                     updatedAt: true,
@@ -54,9 +54,9 @@ export class UsersService {
         }
     }
 
-    async findByEmail(email: string) {
+    async findByPhone(phone: string) {
         return this.prisma.user.findUnique({
-            where: { email },
+            where: { phone },
           });
     }
 
@@ -65,7 +65,7 @@ export class UsersService {
             where: { id },
             select: {
                 id: true,
-                email: true,
+                phone: true,
                 username: true,
                 createdAt: true,
                 updatedAt: true,
