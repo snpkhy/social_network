@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { tokenStorage, api } from '@/lib/api';
 
 export function useAuth() {
@@ -8,31 +8,32 @@ export function useAuth() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      const token = tokenStorage.getAccessToken();
-      
-      if (!token) {
-        setIsAuthenticated(false);
-        setLoading(false);
-        return;
-      }
+  const checkAuth = useCallback(async () => {
+    const token = tokenStorage.getAccessToken();
+    
+    if (!token) {
+      setIsAuthenticated(false);
+      setLoading(false);
+      return;
+    }
 
-      try {
-        const userData = await api.getMe();
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch (error) {
-        // Token is invalid or expired - refresh will be handled by interceptor
-        setIsAuthenticated(false);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkAuth();
+    try {
+      setLoading(true);
+      const userData = await api.getMe();
+      setUser(userData);
+      setIsAuthenticated(true);
+    } catch (error: any) {
+      setIsAuthenticated(false);
+      setUser(null);
+      tokenStorage.remove();
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   const logout = () => {
     api.logout();
@@ -45,6 +46,7 @@ export function useAuth() {
     user,
     loading,
     logout,
+    refresh: checkAuth,
   };
 }
 
