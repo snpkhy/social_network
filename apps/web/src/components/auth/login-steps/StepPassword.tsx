@@ -1,6 +1,8 @@
 'use client';
 
-import { Lock, ArrowRight, ArrowLeft } from "lucide-react";
+import { Lock, ArrowRight, ArrowLeft , Eye , EyeOff } from "lucide-react";
+import { useState } from "react";
+
 
 
 interface PasswordScreenProps {
@@ -12,6 +14,7 @@ interface PasswordScreenProps {
 
 export default function StepPassword({phone,onPasswordChange, onNext,onBack,
 }: PasswordScreenProps) {
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <div className="animate-fadeIn">
 
@@ -45,14 +48,35 @@ export default function StepPassword({phone,onPasswordChange, onNext,onBack,
             <label htmlFor="password" className="block text-sm text-gray-800 mb-2">
               Password
             </label>
-            <input
-              type="password"
+            <div className="flex intems-center relative">
+               <input
+              type={showPassword ? "text" : "password"}
               id="password"
               onChange={(e) => onPasswordChange(e.target.value)}
               className="w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all placeholder:text-gray-500 text-gray-900 border-white/50"
               placeholder="Enter your password"
               autoFocus
             />
+           <button
+                  type="button"
+                  onClick={() => setShowPassword(prev => !prev)}
+                  className="
+                    absolute
+                    right-4
+                    top-1/2
+                    -translate-y-1/2
+                    text-gray-500
+                    hover:text-gray-700
+                    transition
+                  "
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
+           </button>
+            </div>
           </div>
             <div className="flex gap-4">
                 <button

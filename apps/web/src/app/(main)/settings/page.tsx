@@ -104,7 +104,6 @@ export default function HomePage() {
                   "
                 />
               </div>
-
               {/* Birthday */}
               <div className="w-full max-w-[900px] bg-slate-800 rounded-2xl px-6 py-4 text-white">
               {/* Top row */}
@@ -123,9 +122,6 @@ export default function HomePage() {
                 remove
               </button>
             </div>
-
-
-
          {/*Additional information*/}
           <div className="w-full max-w-[900px] bg-slate-800 rounded-2xl px-6 py-4 text-white">
               <div className="divide-y divide-white/10">
@@ -147,7 +143,6 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-
           {/*Account management*/}
           <div className="w-full max-w-[900px] bg-slate-800 rounded-2xl px-6 py-4 text-white">
               <div className="divide-y divide-white/10">
@@ -159,13 +154,11 @@ export default function HomePage() {
                 <div className="flex items-center justify-between py-3">
                    <button className="text-red-500 hover:text-red-400 transition">
                     Exit
-                  </button>
+                   </button>
                 </div>
               </div>
             </div>
-
-
-            </div>
+          </div>
         </div>
 
       </div>

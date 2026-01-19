@@ -1,3 +1,4 @@
+/* trunk-ignore-all(prettier) */
 'use client';
 
 import Link from "next/link";
