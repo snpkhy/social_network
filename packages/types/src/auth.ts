@@ -1,8 +1,8 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsPhoneNumber, IsString, MinLength } from 'class-validator';
 
 export class RegisterDto {
-    @IsEmail()
-    email!: string;
+    @IsPhoneNumber()
+    phone!: string;
 
     @IsString()
     username!: string;
@@ -13,7 +13,7 @@ export class RegisterDto {
 }
 
 export class LoginDto {
-    @IsEmail()
+    @IsPhoneNumber()
     phone!: string;
 
     @IsString()
@@ -23,7 +23,7 @@ export class LoginDto {
 
 export class UserRespose {
     id!: string;
-    email!: string;
+    phone!: string;
     username!: string;
     createdAt!: string;
     updatedAt!: string;

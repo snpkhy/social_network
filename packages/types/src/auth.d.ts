@@ -1,17 +1,17 @@
 export declare class RegisterDto {
-    email: string;
+    phone: string;
     username: string;
     password: string;
 }
 
 export declare class LoginDto {
-    email: string;
+    phone: string;
     password: string;
 }
 
 export declare class UserRespose {
     id: string;
-    email: string;
+    phone: string;
     username: string;
 }
 
