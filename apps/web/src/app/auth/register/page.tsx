@@ -42,14 +42,12 @@ export default function RegisterPage() {
       try {
         // Generate username from phone if not set
         const username = `user_${formData.phone.replace(/\D/g, '').slice(-8)}`;
-        // Use phone as email for now
-        const email = `${formData.phone.replace(/\D/g, '')}@temp.com`;
 
         await api.register({
-          email,
+          phone: formData.phone,
           username,
           password: formData.password
-        });
+        } as any);
 
         setStatus({ type: "success", message: "Account created successfully!" });
         setCurrentStep(4);
