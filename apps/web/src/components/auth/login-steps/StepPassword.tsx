@@ -7,26 +7,30 @@ interface PasswordScreenProps {
   password: string;
   phone: string;
   onPasswordChange: (value: string) => void;
-  onNext: () => void;
+  onSubmit: () => void;
   onBack: () => void;
+  isSubmitting?: boolean;
+  error?: string | null;
 }
 
-export default function StepPassword({password, phone, onPasswordChange, onNext, onBack}: PasswordScreenProps) {
-  const [error, setError] = useState('');
+export default function StepPassword({password, phone, onPasswordChange, onSubmit, onBack, isSubmitting = false, error: externalError}: PasswordScreenProps) {
+  const [localError, setLocalError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const error = externalError || localError;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!password) {
-      setError('Password is required');
+      setLocalError('Password is required');
       return;
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+      setLocalError('Password must be at least 6 characters');
       return;
     }
-    setError('');
-    onNext();
+    setLocalError('');
+    onSubmit();
   };
 
   return (
@@ -58,7 +62,7 @@ export default function StepPassword({password, phone, onPasswordChange, onNext,
               value={password}
               onChange={(e) => {
                 onPasswordChange(e.target.value);
-                setError('');
+                setLocalError('');
               }}
               className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${
                 error ? 'border-red-500' : 'border-white/50'
@@ -94,10 +98,11 @@ export default function StepPassword({password, phone, onPasswordChange, onNext,
           </button>
           <button
             type="submit"
-            className="flex-1 bg-gradient-to-r from-purple-600 to-violet-600 text-white py-3 rounded-lg hover:from-purple-700 hover:to-violet-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/50"
+            disabled={isSubmitting || !password || password.length < 6}
+            className="flex-1 bg-gradient-to-r from-purple-600 to-violet-600 text-white py-3 rounded-lg hover:from-purple-700 hover:to-violet-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Continue
-            <ArrowRight className="w-5 h-5" />
+            {isSubmitting ? "Signing In..." : "Sign In"}
+            {!isSubmitting && <ArrowRight className="w-5 h-5" />}
           </button>
         </div>
       </form>

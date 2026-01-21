@@ -40,22 +40,25 @@ export default function LoginPage() {
       await api.login({
         phone: formData.phone,
         password: formData.password
-      });
+      } as any);
 
       const savedToken = tokenStorage.getAccessToken();
-      if (!savedToken) throw new Error("Authentication error. Please try again.");
+      if (!savedToken) {
+        throw new Error("Authentication error. Please try again.");
+      }
 
-      setStatus({ type: "success", message: "Login successful!" }); 
+      setStatus({ type: "success", message: "Login successful! Redirecting..." }); 
       
+      // Redirect after a short delay to show success message
       setTimeout(() => {
-         if (tokenStorage.getAccessToken()) {
-            window.location.href = "/home";
-         } else {
-            setStatus({ type: "error", message: "Session lost. Try again." });
-            setIsSubmitting(false);
-            setCurrentStep(2);
-         }
-      }, 1500);
+        const tokenBeforeRedirect = tokenStorage.getAccessToken();
+        if (tokenBeforeRedirect) {
+          window.location.href = "/home";
+        } else {
+          setStatus({ type: "error", message: "Session lost. Try again." });
+          setIsSubmitting(false);
+        }
+      }, 1000);
 
     } catch(error: any) {
       setIsSubmitting(false);
@@ -64,7 +67,7 @@ export default function LoginPage() {
       } else {
         setStatus({ 
           type: "error", 
-          message: error.response?.data?.message || error.message || "Login failed." 
+          message: error.response?.data?.message || error.message || "Login failed. Please try again." 
         });
       }
     }
@@ -147,7 +150,15 @@ export default function LoginPage() {
           )}
 
           {currentStep === 2 && (
-            <StepPassword/>
+            <StepPassword
+              password={formData.password}
+              phone={formData.phone}
+              onPasswordChange={(value) => updateFormData('password', value)}
+              onSubmit={handleLoginSubmit}
+              onBack={handleBack}
+              isSubmitting={isSubmitting}
+              error={status?.type === "error" ? status.message : null}
+            />
           )}
         </div>
 
