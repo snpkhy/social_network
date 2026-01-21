@@ -3,6 +3,7 @@
 import { useState } from "react";
 import StepPhone from "@/components/auth/register-steps/StepPhone";
 import StepVerification from "@/components/auth/register-steps/StepVerification";
+import StepPassword from "@/components/auth/register-steps/StepPassword";
 
 export default function RegisterPage() {
     const [currentStep, setCurrentStep] = useState(1);
@@ -151,6 +152,15 @@ export default function RegisterPage() {
             {currentStep === 2 && (
               <StepVerification
                 phoneNumber={formData.phone}
+                onNext={handleNext}
+                onBack={handleBack}
+              />
+            )}
+
+            {currentStep === 3 && (
+              <StepPassword
+                password={formData.password}
+                setPassword={(value) => updateFormData('password', value)}
                 onNext={handleNext}
                 onBack={handleBack}
               />
