@@ -185,9 +185,33 @@
 'use client';
 
 import { useState } from "react";
+import StepPhone from "@/components/auth/register-steps/StepPhone";
 
 export default function RegisterPage() {
-    const [currentStep, setCurrentStep] = useState(1);  
+    const [currentStep, setCurrentStep] = useState(1);
+    const [formData, setFormData] = useState({
+      phone: '',
+      verificationCode: '',
+      password: '',
+      confirmPassword: '',
+    });
+
+    const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
+
+    const updateFormData = (field: string, value: string) => {
+      setFormData(prev => ({ ...prev, [field]: value }));
+      if (status) setStatus(null);
+    };
+    const handleNext = () => {
+      if (currentStep === 1 && formData.phone) {
+         setCurrentStep(2);
+      }
+    };
+    const handleBack = () => {
+      setStatus(null);
+      setCurrentStep(prev => Math.max(prev - 1, 1));
+    };
+
   
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 to-violet-100 p-4 relative overflow-hidden">
@@ -292,6 +316,16 @@ export default function RegisterPage() {
                 </span>
               </div>
             </div>
+          </div>
+
+          <div className="bg-white/20 backdrop-blur-xl rounded-2xl shadow-2xl p-8 border border-white/30">
+            {currentStep === 1 && (
+              <StepPhone 
+                phone={formData.phone}
+                onPhoneChange={(value) => updateFormData('phone', value)}
+                onNext={handleNext}
+              />
+            )}
           </div>
         </div>
       </div>
