@@ -4,6 +4,8 @@ import { useState } from "react";
 import StepPhone from "@/components/auth/register-steps/StepPhone";
 import StepVerification from "@/components/auth/register-steps/StepVerification";
 import StepPassword from "@/components/auth/register-steps/StepPassword";
+import SuccessStep from "@/components/auth/register-steps/SuccessStep";
+import { api } from "@/lib/api";
 
 export default function RegisterPage() {
     const [currentStep, setCurrentStep] = useState(1);
@@ -15,18 +17,50 @@ export default function RegisterPage() {
     });
 
     const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const updateFormData = (field: string, value: string) => {
       setFormData(prev => ({ ...prev, [field]: value }));
       if (status) setStatus(null);
     };
+
     const handleNext = () => {
       if (currentStep === 1 && formData.phone) {
         setCurrentStep(2);
       } else if (currentStep === 2) {
         setCurrentStep(3);
       } else if (currentStep === 3) {
+        // Password step - register and move to success
+        handleRegister();
+      }
+    };
+
+    const handleRegister = async () => {
+      setStatus(null);
+      setIsSubmitting(true);
+
+      try {
+        // Generate username from phone if not set
+        const username = `user_${formData.phone.replace(/\D/g, '').slice(-8)}`;
+        // Use phone as email for now
+        const email = `${formData.phone.replace(/\D/g, '')}@temp.com`;
+
+        await api.register({
+          email,
+          username,
+          password: formData.password
+        });
+
+        setStatus({ type: "success", message: "Account created successfully!" });
         setCurrentStep(4);
+
+      } catch(error: any) {
+        setStatus({ 
+          type: "error", 
+          message: error.response?.data?.message || error.message || "Registration failed. Please try again." 
+        });
+      } finally {
+        setIsSubmitting(false);
       }
     };
     const handleBack = () => {
@@ -163,6 +197,13 @@ export default function RegisterPage() {
                 setPassword={(value) => updateFormData('password', value)}
                 onNext={handleNext}
                 onBack={handleBack}
+              />
+            )}
+
+            {currentStep === 4 && (
+              <SuccessStep
+                phoneNumber={formData.phone}
+                {...(status?.type === "success" ? { message: status.message } : {})}
               />
             )}
           </div>
