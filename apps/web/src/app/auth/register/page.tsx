@@ -10,7 +10,7 @@ export default function RegisterPage() {
   const router = useRouter();
 
   const [formData, setFormData] = useState({
-    email: "",
+    phone: "",
     username: "",
     password: "",
     confirmPassword: "",
@@ -36,7 +36,7 @@ export default function RegisterPage() {
 
     try {
       await api.register({
-        email: formData.email,
+        phone: formData.phone,
         username: formData.username,
         password: formData.password,
       });
@@ -44,7 +44,7 @@ export default function RegisterPage() {
       setStatus({ type: "success", message: "Account created successfully! Redirecting..." });
       
       setFormData({
-        email: "",
+        phone: "",
         username: "",
         password: "",
         confirmPassword: "",
@@ -65,25 +65,25 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#cfeaff] via-white to-[#d6ecff] dark:from-[#071420] dark:via-[#0c1b2b] dark:to-[#0f2538] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-[#cfeaff] via-white to-[#d6ecff] dark:from-[#071420] dark:via-[#0c1b2b] dark:to-[#0f2538] px-4">
       <div className="w-full max-w-md">
         <div className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/70 border border-[#51bbfe]/30 rounded-2xl shadow-2xl p-8 transition-all duration-300">
-          <h1 className="text-3xl font-extrabold text-center mb-8 bg-gradient-to-r from-[#51bbfe] to-[#2a94d8] bg-clip-text text-transparent tracking-tight">
+          <h1 className="text-3xl font-extrabold text-center mb-8 bg-linear-to-r from-[#51bbfe] to-[#2a94d8] bg-clip-text text-transparent tracking-tight">
             Create Account
           </h1>
 
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="email" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
-                Email
+              <label htmlFor="phone" className="block text-sm font-medium mb-2 text-zinc-700 dark:text-zinc-300">
+                Phone Number
               </label>
               <input
-                id="email"
-                type="email"
+                id="phone"
+                type="tel"
                 required
-                placeholder="your@email.com"
-                value={formData.email}
-                onChange={handleChange("email")}
+                placeholder="+1234567890"
+                value={formData.phone}
+                onChange={handleChange("phone")}
                 className="w-full px-4 py-2.5 border border-[#51bbfe]/40 dark:border-[#51bbfe]/30 rounded-xl 
                 focus:outline-none focus:ring-2 focus:ring-[#51bbfe] bg-white dark:bg-zinc-800/70 
                 text-black dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 transition-all"
@@ -155,7 +155,7 @@ export default function RegisterPage() {
               type="submit"
               disabled={isSubmitting}
               className="w-full py-2.5 px-4 
-              bg-gradient-to-r from-[#51bbfe] to-[#2a94d8] 
+              bg-linear-to-r from-[#51bbfe] to-[#2a94d8] 
               text-white rounded-xl font-semibold 
               hover:scale-[1.02] active:scale-[0.98] 
               hover:from-[#3caaf7] hover:to-[#2387c8] 

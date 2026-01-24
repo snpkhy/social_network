@@ -25,18 +25,18 @@ export class AuthService {
     }
 
     async login(dto: LoginDto) {
-        const user = await this.usersServce.findByEmail(dto.email);
+        const user = await this.usersServce.findByPhone(dto.phone);
 
         if (!user) {
-            throw new UnauthorizedException('Invalid email or password');
+            throw new UnauthorizedException('Invalid phone or password');
         }
       
         const isValid = await bcrypt.compare(dto.password, user.passwordHash);
         if (!isValid) {
-            throw new UnauthorizedException('Invalid email or password');
+            throw new UnauthorizedException('Invalid phone or password');
         }
         
-        const payload = { sub: user.id, email: user.email };
+        const payload = { sub: user.id, phone: user.phone };
         const accessToken = await this.jwtService.signAsync(payload);
         const refreshToken = jwt.sign(payload, this.refreshSecret, { expiresIn: '7d' });
 
@@ -52,14 +52,14 @@ export class AuthService {
 
     async refresh(refreshToken: string) {
         try {
-            const payload = jwt.verify(refreshToken, this.refreshSecret) as { sub: string; email: string };
+            const payload = jwt.verify(refreshToken, this.refreshSecret) as { sub: string; phone: string };
             
             const user = await this.usersServce.findById(payload.sub);
             if (!user) {
                 throw new UnauthorizedException('User not found');
             }
 
-            const newPayload = { sub: user.id, email: user.email };
+            const newPayload = { sub: user.id, phone: user.phone };
             const accessToken = await this.jwtService.signAsync(newPayload);
             const newRefreshToken = jwt.sign(newPayload, this.refreshSecret, { expiresIn: '7d' });
 
