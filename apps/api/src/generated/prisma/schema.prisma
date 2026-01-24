@@ -9,10 +9,79 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  username     String   @unique
-  phone        String   @unique
+  id           String @id @default(uuid())
+  username     String @unique
+  phone        String @unique
   passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+
+  avatarUrl String?
+  bio       String?
+
+  chatMembers ChatMember[]
+  messages    Message[]
+  media       Media[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Chat {
+  id        String   @id @default(uuid())
+  type      ChatType @default(DIRECT)
+  createdAt DateTime @default(now())
+
+  members  ChatMember[]
+  messages Message[]
+}
+
+model ChatMember {
+  id         String    @id @default(uuid())
+  chatId     String
+  userId     String
+  joinedAt   DateTime  @default(now())
+  lastReadAt DateTime?
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+}
+
+model Message {
+  id       String @id @default(uuid())
+  chatId   String
+  senderId String
+
+  text     String?
+  mediaUrl String?
+
+  createdAt DateTime @default(now())
+
+  chat   Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([chatId, createdAt])
+}
+
+enum ChatType {
+  DIRECT
+  GROUP
+}
+
+model Media {
+  id        String    @id @default(uuid())
+  userId    String
+  type      MediaType
+  url       String
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, type])
+}
+
+enum MediaType {
+  AVATAR
+  IMAGE
+  FILE
 }
