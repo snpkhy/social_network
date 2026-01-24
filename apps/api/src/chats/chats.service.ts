@@ -47,12 +47,44 @@ export class ChatsService {
     async isMember(chatId: string, userId: string) {
         const member = await this.prisma.chatMember.findFirst({
             where: {
-                chatId_userId: {
-                  chatId,
-                  userId,
-                },
+                chatId: chatId,
+                userId: userId,
               },
         });
         return member;
-    }    
+    }
+    
+    async getUserChats(userId: string) {
+        return this.prisma.chat.findMany({
+          where: {
+            members: {
+              some: {
+                userId,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+          include: {
+            members: {
+              include: {
+                user: {
+                  select: {
+                    id: true,
+                    username: true,
+                    avatarUrl: true,
+                  },
+                },
+              },
+            },
+            messages: {
+              take: 1,
+              orderBy: {
+                createdAt: 'desc',
+              },
+            },
+          },
+        });
+    }
 }
