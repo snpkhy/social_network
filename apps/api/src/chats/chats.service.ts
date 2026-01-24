@@ -44,5 +44,15 @@ export class ChatsService {
         });
     }
 
-    
+    async isMember(chatId: string, userId: string) {
+        const member = await this.prisma.chatMember.findFirst({
+            where: {
+                chatId_userId: {
+                  chatId,
+                  userId,
+                },
+              },
+        });
+        return member;
+    }    
 }
