@@ -87,4 +87,18 @@ export class ChatsService {
           },
         });
     }
+
+    async mardAsRead(chatId: string, userId: string) {
+      return this.prisma.chatMember.update({
+        where: {
+          chatId_userId: {
+            chatId,
+            userId,
+          },
+        },
+        data: {
+          lastReadAt: new Date(),
+        },
+      })
+    } 
 }
