@@ -12,7 +12,7 @@ async function bootstrap() {
   }));
 
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3001', 
+    origin: process.env.CLIENT_URL || '*', 
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['Authorization'],

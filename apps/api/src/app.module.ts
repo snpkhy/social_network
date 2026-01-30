@@ -4,6 +4,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { ChatsModule } from './chats/chats.module';
+import { ChatsGateway } from './chats/chats.gateway';
 
 @Module({
   imports: [
@@ -11,10 +13,12 @@ import { AuthModule } from './auth/auth.module';
       isGlobal: true,
       envFilePath: ['.env', 'apps/api/.env'], 
     }),
-    UsersModule,
-    AuthModule],
+    UsersModule,  
+    AuthModule,
+    ChatsModule,
+  ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, ChatsGateway],
 })
 
 export class AppModule {}
