@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, ForbiddenException } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
 
 @Injectable()
@@ -100,5 +100,35 @@ export class ChatsService {
           lastReadAt: new Date(),
         },
       })
-    } 
+    }
+
+    async getChatById(chatId: string, userId: string) {
+      const chat = await this.prisma.chat.findFirst({
+        where: {
+          id: chatId,
+          members: {
+            some: { userId },
+          },
+        },
+        include: {
+          members: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  username: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          },
+        },
+      });
+    
+      if (!chat) {
+        throw new ForbiddenException('Access denied');
+      }
+    
+      return chat;
+    }    
 }
