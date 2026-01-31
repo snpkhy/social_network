@@ -22,6 +22,12 @@ export class MessagesService {
     }
 
     async createMessage(chatId: string, senderId: string, text?: string, mediaUrl?: string) {
+        const member = await this.prisma.chatMember.findFirst({
+            where: { chatId, userId: senderId },
+        });
+        if (!member) {
+            throw new ForbiddenException('You are not a member of this chat');
+        }
         return this.prisma.message.create({
             data: { chatId, senderId, text, mediaUrl},
             include: {
