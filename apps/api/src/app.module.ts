@@ -5,8 +5,6 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { ChatsModule } from './chats/chats.module';
-import { ChatsGateway } from './chats/chats.gateway';
-import { MessagesGateway } from './messages/messages.gateway';
 import { MessagesModule } from './messages/messages.module';
 
 @Module({
@@ -21,7 +19,7 @@ import { MessagesModule } from './messages/messages.module';
     MessagesModule,
   ],
   controllers: [AppController],
-  providers: [AppService, ChatsGateway, MessagesGateway],
+  providers: [AppService],
 })
 
 export class AppModule {}
