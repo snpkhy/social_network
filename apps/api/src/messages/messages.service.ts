@@ -20,4 +20,19 @@ export class MessagesService {
             },
         });
     }
+
+    async createMessage(chatId: string, senderId: string, text?: string, mediaUrl?: string) {
+        return this.prisma.message.create({
+            data: { chatId, senderId, text, mediaUrl},
+            include: {
+                sender: {
+                    select: {
+                        id: true,
+                        username: true,
+                        avatarUrl: true,
+                    },
+                },
+            },
+        });
+    }
 }
