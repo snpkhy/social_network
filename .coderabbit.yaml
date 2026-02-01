@@ -1,7 +1,7 @@
 language: "uk"
 
 reviews:
-  profile: "conservative"
+  profile: "assertive"
 
   auto_review:
     enabled: true
@@ -15,15 +15,15 @@ reviews:
     inline: true
 
   path_filters:
-    exclude:
-      - "**/dist/**"
-      - "**/build/**"
-      - "**/.next/**"
-      - "**/coverage/**"
-      - "**/node_modules/**"
-      - "**/*.lock"
-      - "**/*.md"
-      - "**/*.snap"
+    - exclude:
+        - "**/dist/**"
+        - "**/build/**"
+        - "**/.next/**"
+        - "**/coverage/**"
+        - "**/node_modules/**"
+        - "**/*.lock"
+        - "**/*.md"
+        - "**/*.snap"
 
   suggestions:
     tests: false
