@@ -12,12 +12,12 @@ async function bootstrap() {
   }));
 
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3001', 
+    origin: process.env.CLIENT_URL || '*', 
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['Authorization'],
   });
   
-  await app.listen(process.env.PORT ?? 8000);
+  await app.listen(process.env.PORT ?? 8000, '0.0.0.0');
 }
 bootstrap();
