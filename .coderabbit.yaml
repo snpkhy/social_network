@@ -1,5 +1,10 @@
 language: "uk"
 
+tone_instructions: >
+  Use a concise, direct tone.
+  Prefer inline comments on specific lines when possible.
+  Avoid long explanations unless the issue is architectural or security-related.
+
 reviews:
   profile: "assertive"
 
@@ -10,82 +15,48 @@ reviews:
   high_level_summary: true
   review_status: true
 
-  comments:
-    tone: "concise"
-    inline: true
-
   path_filters:
-    - exclude:
-        - "**/dist/**"
-        - "**/build/**"
-        - "**/.next/**"
-        - "**/coverage/**"
-        - "**/node_modules/**"
-        - "**/*.lock"
-        - "**/*.md"
-        - "**/*.snap"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/.next/**"
+    - "!**/coverage/**"
+    - "!**/node_modules/**"
+    - "!**/*.lock"
+    - "!**/*.md"
+    - "!**/*.snap"
 
-  suggestions:
-    tests: false
-    documentation: false
-    formatting: false
-    comments: false
+  path_instructions:
+    # BACKEND — NestJS
+    - path: "apps/api/**"
+      instructions: >
+        This is a NestJS backend.
+        Controllers must be thin and contain no business logic.
+        All business logic should live in services.
+        Prisma access is allowed only inside services or repositories.
+        All request inputs must use DTOs with class-validator.
+        JWT authentication must be implemented via guards only.
+        WebSocket gateways must not access Prisma directly.
+        Shared logic between REST and WebSocket layers must live in services.
+        Pay special attention to async/await misuse, race conditions,
+        and security-sensitive mistakes around auth and WebSockets.
+        Avoid suggesting overengineering.
 
-rules:
-  typescript:
-    strict: true
-    no_any: true
-    prefer_interfaces: true
-    explicit_function_return_types: false
+    # FRONTEND — Next.js
+    - path: "apps/web/**"
+      instructions: >
+        This is a Next.js frontend using the pages router.
+        Pages should only orchestrate data and not contain business logic.
+        Avoid business logic inside React components.
+        Server-only logic must not leak into client components.
+        Do not suggest global state managers (Redux, Zustand, etc.)
+        unless there is a clear and justified need.
+        Avoid tight coupling between frontend and backend contracts.
 
-  node:
-    version: ">=18"
-
-  frameworks:
-    nestjs: true
-    nextjs: true
-
-monorepo:
-  enabled: true
-  packages:
-    api:
-      path: "apps/api"
-      framework: "nestjs"
-    web:
-      path: "apps/web"
-      framework: "nextjs"
-
-project:
-  description: >
-    Monorepo for social network MVP.
-    Backend: NestJS REST API + WebSockets (socket.io), Prisma, JWT auth.
-    Frontend: Next.js (pages router), no global state manager yet.
-    Focus on clean architecture, predictable data flow, and scalability.
-
-  conventions:
-    # BACKEND
-    - Controllers must be thin (no business logic)
-    - Business logic lives in services
-    - Prisma access only inside services / repositories
-    - DTO + class-validator required for all request inputs
-    - JWT auth via guards (no manual token parsing)
-    - WebSocket gateways must not access Prisma directly
-    - Shared logic between REST and WS should live in services
-
-    # FRONTEND
-    - Pages are responsible only for data orchestration
-    - No business logic in React components
-    - Server-only logic must not leak into client components
-    - Avoid premature state managers (no Redux/Zustand unless needed)
-
-  architecture_review:
-    enabled: true
-    mode: "soft"
-
-  priorities:
-    - Detect async / await misuse
-    - Detect race conditions
-    - Detect security-sensitive mistakes (auth, guards, ws)
-    - Detect responsibility leaks between layers
-    - Detect tight coupling between frontend and backend
-    - Avoid overengineering suggestions
+    # MONOREPO / ARCHITECTURE
+    - path: "**"
+      instructions: >
+        This repository is a monorepo for a social network MVP.
+        Focus on clean architecture, predictable data flow, and scalability.
+        Detect responsibility leaks between layers.
+        Detect tight coupling between frontend and backend.
+        Avoid unnecessary abstractions and overengineering.
