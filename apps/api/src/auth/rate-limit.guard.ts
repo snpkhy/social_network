@@ -10,9 +10,8 @@ interface RateLimitStore {
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   private store: RateLimitStore = {};
-  // More lenient limits for development
   private readonly maxAttempts = process.env.NODE_ENV === 'production' ? 5 : 20;
-  private readonly windowMs = process.env.NODE_ENV === 'production' ? 15 * 60 * 1000 : 5 * 60 * 1000; // 15 min prod, 5 min dev
+  private readonly windowMs = process.env.NODE_ENV === 'production' ? 15 * 60 * 1000 : 5 * 60 * 1000;
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
@@ -23,7 +22,6 @@ export class RateLimitGuard implements CanActivate {
     const record = this.store[key];
 
     if (!record || now > record.resetTime) {
-      // Reset or create new record
       this.store[key] = {
         count: 1,
         resetTime: now + this.windowMs,
@@ -47,7 +45,6 @@ export class RateLimitGuard implements CanActivate {
     return true;
   }
 
-  // Clean up old entries periodically
   cleanup() {
     const now = Date.now();
     Object.keys(this.store).forEach(key => {
@@ -56,14 +53,12 @@ export class RateLimitGuard implements CanActivate {
       }
     });
   }
-
-  // Reset rate limit for a specific IP (useful for development)
+ 
   resetForIp(ip: string) {
     const key = `rate-limit:${ip}`;
     delete this.store[key];
   }
 
-  // Clear all rate limits (useful for development)
   clearAll() {
     this.store = {};
   }

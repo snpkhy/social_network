@@ -1,31 +1,24 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { tokenStorage, api } from '@/lib/api';
+import { api } from '@/lib/api';
+import { useRouter } from 'next/navigation';
 
 export function useAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   const checkAuth = useCallback(async () => {
-    const token = tokenStorage.getAccessToken();
-    
-    if (!token) {
-      setIsAuthenticated(false);
-      setLoading(false);
-      return;
-    }
-
     try {
       setLoading(true);
       const userData = await api.getMe();
       setUser(userData);
       setIsAuthenticated(true);
-    } catch (error: any) {
+    } catch (error) {
       setIsAuthenticated(false);
       setUser(null);
-      tokenStorage.remove();
     } finally {
       setLoading(false);
     }
@@ -35,10 +28,15 @@ export function useAuth() {
     checkAuth();
   }, [checkAuth]);
 
-  const logout = () => {
-    api.logout();
+  const logout = async () => {
+    try {
+        await api.logout();
+    } catch (e) {
+        console.error('Logout failed', e);
+    }
     setIsAuthenticated(false);
     setUser(null);
+    router.push('/auth/login');
   };
 
   return {
@@ -49,4 +47,3 @@ export function useAuth() {
     refresh: checkAuth,
   };
 }
-

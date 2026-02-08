@@ -8,6 +8,8 @@ interface StepPasswordProps {
   setPassword: (password: string) => void;
   onNext: () => void;
   onBack: () => void;
+  isSubmitting?: boolean;
+  error?: string | null;
 }
 
 export default function StepPassword({ password, setPassword, onNext, onBack }: StepPasswordProps) {
