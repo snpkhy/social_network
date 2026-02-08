@@ -3,7 +3,7 @@
 import { useState } from "react";
 import StepPhone from "../../../components/auth/login-steps/StepPhone";
 import StepPassword from "../../../components/auth/login-steps/StepPassword";
-import { api, tokenStorage } from "@/lib/api";
+import { api } from "@/lib/api";
 
 export default function LoginPage() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -40,28 +40,17 @@ export default function LoginPage() {
       await api.login({
         phone: formData.phone,
         password: formData.password
-      } as any);
-
-      const savedToken = tokenStorage.getAccessToken();
-      if (!savedToken) {
-        throw new Error("Authentication error. Please try again.");
-      }
+      });
 
       setStatus({ type: "success", message: "Login successful! Redirecting..." }); 
       
-      // Redirect after a short delay to show success message
       setTimeout(() => {
-        const tokenBeforeRedirect = tokenStorage.getAccessToken();
-        if (tokenBeforeRedirect) {
           window.location.href = "/home";
-        } else {
-          setStatus({ type: "error", message: "Session lost. Try again." });
-          setIsSubmitting(false);
-        }
-      }, 1000);
+      }, 500);
 
     } catch(error: any) {
       setIsSubmitting(false);
+      
       if (error.response?.status === 429) {
         setStatus({ type: "error", message: "Too many attempts. Wait a bit." });
       } else {

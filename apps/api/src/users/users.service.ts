@@ -2,6 +2,7 @@ import { Injectable, ConflictException } from '@nestjs/common';
 import { RegisterDto } from '@repo/types';
 import { PrismaService } from 'prisma/prisma.service';
 import * as bcrypt from "bcryptjs";
+import { User } from 'src/generated/prisma';
 
 @Injectable()
 export class UsersService {
@@ -52,23 +53,25 @@ export class UsersService {
         }
     }
 
-    async findByPhone(phone: string) {
+    async findByPhone(phone: string) : Promise<User | null> {
         return this.prisma.user.findUnique({
             where: { phone },
           });
     }
 
-    async findById(id: string) {
+    async findById(id: string) : Promise<Pick<User, 'id' | 'phone' | 'username' | 'avatarUrl' | 'bio' | 'createdAt' | 'updatedAt'> | null> {
         if (!id) {
             throw new Error('User ID is required');
         }
         
-        return this.prisma.user.findUnique({
+        return await this.prisma.user.findUnique({
             where: { id },
             select: {
                 id: true,
                 phone: true,
                 username: true,
+                avatarUrl: true,
+                bio: true,
                 createdAt: true,
                 updatedAt: true,
             },
