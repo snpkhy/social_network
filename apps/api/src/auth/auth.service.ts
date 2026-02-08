@@ -14,7 +14,11 @@ export class AuthService {
         private readonly usersService: UsersService,
         private readonly jwtService: JwtService
     ) {
-        this.refreshSecret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'dev_refresh_secret';
+        const secret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
+        if (!secret) {
+            throw new Error('JWT_REFRESH_SECRET or JWT_SECRET must be defined');
+        }
+        this.refreshSecret = secret;
     }
 
     async register(dto: RegisterDto) {
@@ -63,7 +67,7 @@ export class AuthService {
             const payload = jwt.verify(refreshToken, this.refreshSecret) as { sub: string; phone: string };
             
             const user = await this.usersService.findById(payload.sub);
-            
+
             if (!user) {
                 throw new UnauthorizedException('User not found');
             }
