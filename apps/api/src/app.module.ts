@@ -19,7 +19,7 @@ import { MessagesModule } from './messages/messages.module';
     ThrottlerModule.forRoot([
       {
         name: 'auth',
-        ttl: process.env.NODE_ENV === 'production' ? 15 * 60 : 5 * 60,
+        ttl: process.env.NODE_ENV === 'production' ? 15 * 60 * 1000 : 5 * 60 * 1000,
         limit: process.env.NODE_ENV === 'production' ? 5 : 20,
       },
     ]),
