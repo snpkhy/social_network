@@ -30,10 +30,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid token payload');
     }
     
-    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-        throw new UnauthorizedException('Token expired');
-    }
-    
     return {
       id: payload.sub,
       phone: payload.phone,

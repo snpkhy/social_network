@@ -18,17 +18,15 @@ export class AuthService {
     }
 
     async register(dto: RegisterDto) {
-        const user = await this.usersService.create(dto) as User;
+        const user = await this.usersService.create(dto);
         
         const payload = { sub: user.id, phone: user.phone };
         const accessToken = await this.jwtService.signAsync(payload);
         const refreshToken = jwt.sign(payload, this.refreshSecret, { expiresIn: '7d' });
 
-        const { passwordHash, ...safeUser } = user;
-
         return {
             message: 'Account created successfully',
-            user: safeUser,
+            user: user,
             accessToken,
             refreshToken,
         };

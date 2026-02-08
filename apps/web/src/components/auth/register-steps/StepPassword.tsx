@@ -12,11 +12,12 @@ interface StepPasswordProps {
   error?: string | null;
 }
 
-export default function StepPassword({ password, setPassword, onNext, onBack }: StepPasswordProps) {
+export default function StepPassword({ password, setPassword, onNext, onBack, isSubmitting = false, error: externalError }: StepPasswordProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [localError, setLocalError] = useState('');
+  const error = externalError || localError;
 
   const passwordChecks = {
     length: password.length >= 8,
@@ -31,16 +32,16 @@ export default function StepPassword({ password, setPassword, onNext, onBack }: 
     e.preventDefault();
     
     if (!isPasswordValid) {
-      setError('Password does not meet all requirements');
+      setLocalError('Password does not meet all requirements');
       return;
     }
     
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setLocalError('Passwords do not match');
       return;
     }
     
-    setError('');
+    setLocalError('');
     onNext();
   };
 
@@ -67,7 +68,7 @@ export default function StepPassword({ password, setPassword, onNext, onBack }: 
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
-                setError('');
+                setLocalError('');
               }}
               placeholder="Enter your password"
               className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${
@@ -96,11 +97,10 @@ export default function StepPassword({ password, setPassword, onNext, onBack }: 
               value={confirmPassword}
               onChange={(e) => {
                 setConfirmPassword(e.target.value);
-                setError('');
+                setLocalError('');
               }}
               placeholder="Confirm your password"
               className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${
-                confirmPassword && password !== confirmPassword ? 'border-red-500' : 
                 error ? 'border-red-500' : 'border-white/50'
               }`}
               required
@@ -113,8 +113,8 @@ export default function StepPassword({ password, setPassword, onNext, onBack }: 
               {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          {confirmPassword && password !== confirmPassword && (
-            <p className="mt-2 text-sm text-red-600">Passwords do not match</p>
+          {error && (
+            <p className="mt-2 text-sm text-red-600">{error}</p>
           )}
         </div>
 
@@ -153,10 +153,11 @@ export default function StepPassword({ password, setPassword, onNext, onBack }: 
           </button>
           <button
             type="submit"
-            disabled={!isPasswordValid || password !== confirmPassword}
+            disabled={isSubmitting || !isPasswordValid || password !== confirmPassword}
             className="flex-1 bg-gradient-to-r from-purple-600 to-violet-600 text-white py-3 rounded-lg hover:from-purple-700 hover:to-violet-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Create Account
+            {isSubmitting ? "Creating Account..." : "Create Account"}
+            {!isSubmitting && <ArrowRight className="w-5 h-5" />}
             <ArrowRight className="w-5 h-5" />
           </button>
         </div>

@@ -15,7 +15,7 @@ export default function SuccessStep({ phoneNumber, message }: SuccessStepProps) 
   useEffect(() => {
     const timer = setTimeout(() => {
       router.push('/home');
-    }, 10000);
+    }, 5000);
 
     return () => clearTimeout(timer);
   }, [router]);
@@ -47,11 +47,12 @@ export default function SuccessStep({ phoneNumber, message }: SuccessStepProps) 
 
       <div className="space-y-4">
         <button
+          type="button"
           onClick={handleGoToApp}
           className="w-full bg-gradient-to-r from-purple-600 to-violet-600 text-white py-3.5 rounded-xl hover:from-purple-700 hover:to-violet-700 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-lg shadow-purple-500/30 font-medium"
         >
           Go to Feed
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
         </button>
       </div>
 

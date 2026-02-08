@@ -1,4 +1,4 @@
-import { IsPhoneNumber, IsString, MinLength } from 'class-validator';
+import { IsIP, IsOptional, IsPhoneNumber, IsString, MinLength } from 'class-validator';
 
 export class RegisterDto {
     @IsPhoneNumber()
@@ -39,4 +39,10 @@ export class AuthResponse {
 export class RefreshTokenDto {
     @IsString()
     refreshToken!: string;
+}
+
+export class ResetRateLimitDto {
+    @IsOptional()
+    @IsIP()
+    ip?: string;
 }

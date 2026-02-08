@@ -79,7 +79,7 @@ export const api = {
     },
 
     async logout() {
-        return $api.post('/auth/logout');
+        return $api.post('/auth/logout').then(res => res.data);
     },
 
     async getMe() {
