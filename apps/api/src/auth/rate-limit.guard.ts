@@ -19,14 +19,14 @@ export class RateLimitGuard extends ThrottlerGuard {
     context: ExecutionContext,
     throttlerLimitDetail: ThrottlerLimitDetail,
   ): Promise<void> {
-    const ttlSeconds = Math.ceil(throttlerLimitDetail.ttl);
-    const minutes = Math.ceil(ttlSeconds / 60);
-
+    const ttlMs = throttlerLimitDetail.ttl;
+    const minutes = throttlerLimitDetail.ttl;
+    
     throw new HttpException(
       {
         statusCode: HttpStatus.TOO_MANY_REQUESTS,
         error: 'Too Many Requests',
-        message: `Too many login attempts. Please try again in ${minutes} minute(s).`,
+        message: `Too many login attempts. Please try again in ${minutes} ms.`,
       },
       HttpStatus.TOO_MANY_REQUESTS,
     );

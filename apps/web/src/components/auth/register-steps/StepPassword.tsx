@@ -140,8 +140,6 @@ export default function StepPassword({ password, setPassword, onNext, onBack, is
           ))}
         </div>
 
-        {error && <p className="text-sm text-red-600 text-center mb-4">{error}</p>}
-
         <div className="flex gap-3">
           <button
             type="button"
@@ -158,7 +156,6 @@ export default function StepPassword({ password, setPassword, onNext, onBack, is
           >
             {isSubmitting ? "Creating Account..." : "Create Account"}
             {!isSubmitting && <ArrowRight className="w-5 h-5" />}
-            <ArrowRight className="w-5 h-5" />
           </button>
         </div>
       </form>

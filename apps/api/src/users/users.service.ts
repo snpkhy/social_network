@@ -2,6 +2,7 @@ import { Injectable, ConflictException } from '@nestjs/common';
 import { RegisterDto } from '@repo/types';
 import { PrismaService } from 'prisma/prisma.service';
 import * as bcrypt from "bcryptjs";
+import { User } from 'src/generated/prisma';
 
 @Injectable()
 export class UsersService {
@@ -52,7 +53,7 @@ export class UsersService {
         }
     }
 
-    async findByPhone(phone: string) {
+    async findByPhone(phone: string) : Promise<User | null> {
         return this.prisma.user.findUnique({
             where: { phone },
           });

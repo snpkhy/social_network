@@ -102,8 +102,8 @@ import {
   
     @Post('logout')
     logout(@Res({ passthrough: true }) res: Response) {
-      res.clearCookie('auth_token');
-      res.clearCookie('refresh_token', { path: '/auth/refresh' });
+      res.clearCookie('auth_token', { path: '/' });
+      res.clearCookie('refresh_token', { path: '/auth/refresh', httpOnly: true, sameSite: 'lax' });
       return { message: 'Logged out' };
     }
   }

@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto, RegisterDto } from '@repo/types';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
-import { User } from 'src/generated/prisma';
+import { User } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -33,8 +33,8 @@ export class AuthService {
     }
 
     async login(dto: LoginDto) {
-        const user = await this.usersService.findByPhone(dto.phone) as User;
-
+        const user = await this.usersService.findByPhone(dto.phone);
+        
         if (!user) {
             throw new UnauthorizedException('Invalid phone or password');
         }
