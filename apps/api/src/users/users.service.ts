@@ -59,17 +59,20 @@ export class UsersService {
           });
     }
 
-    async findById(id: string) {
+    async findById(id: string) : Promise<User | null> {
         if (!id) {
-            throw new Error('User ID is required');
-        }
+            return null;
+        }   
         
-        return this.prisma.user.findUnique({
+        return await this.prisma.user.findUnique({
             where: { id },
             select: {
                 id: true,
                 phone: true,
                 username: true,
+                passwordHash: true,
+                avatarUrl: true,
+                bio: true,
                 createdAt: true,
                 updatedAt: true,
             },

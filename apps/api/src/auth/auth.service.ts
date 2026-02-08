@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto, RegisterDto } from '@repo/types';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
-import { User } from '@prisma/client';
+import { User } from 'src/generated/prisma';
 
 @Injectable()
 export class AuthService {
@@ -62,7 +62,8 @@ export class AuthService {
         try {
             const payload = jwt.verify(refreshToken, this.refreshSecret) as { sub: string; phone: string };
             
-            const user = await this.usersService.findById(payload.sub) as User;
+            const user = await this.usersService.findById(payload.sub);
+            
             if (!user) {
                 throw new UnauthorizedException('User not found');
             }
