@@ -23,8 +23,8 @@ export default function ChatButton({ chat, isActive, onClick }: any) {
           )}
         </div>
 
-        {/* На вузьких екранах показуємо тільки аватарки, текст ховаємо */}
-        <div className="hidden md:flex flex-1 flex-col min-w-0">
+        {/* Текст: видимий на малих (< md) коли сайдбар на всю ширину, прихований на середніх (md) коли вузький, видимий на великих (lg+) */}
+        <div className="flex md:hidden lg:flex flex-1 flex-col min-w-0">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-gray-800 truncate">{chat.name}</p>
             <p className="text-xs text-gray-600 whitespace-nowrap">{chat.time}</p>
