@@ -1,10 +1,11 @@
 import { Search } from "lucide-react";
-import ChatButton from "./ChatButton";
+import ChatButton from "../chat/chatButton";
 
 export default function Sidebar({ chats, selectedChat, onSelectChat }: any) {
   return (
-    <div className="w-80 backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl flex flex-col overflow-hidden border border-white/20">
-      <div className="p-6 border-b border-white/20">
+    <div className="w-[76px] md:w-80 backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl flex flex-col overflow-hidden border border-white/20">
+      {/* Верхня частина (заголовок + пошук) показується тільки на ширших екранах */}
+      <div className="hidden md:block p-6 border-b border-white/20">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">Повідомлення</h2>
 
         <div className="relative">
@@ -17,7 +18,7 @@ export default function Sidebar({ chats, selectedChat, onSelectChat }: any) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className="flex-1 overflow-y-auto p-2 md:p-3 space-y-2">
         {chats.map((chat: any) => (
           <ChatButton
             key={chat.id}
