@@ -14,6 +14,8 @@ import {
   import { LoginDto, RegisterDto } from '@repo/types';
   import { AuthService } from './auth.service';
   import { RateLimitGuard } from './rate-limit.guard';
+import { PhoneStartDto } from './dto/phone-start.dto';
+import { PhoneVerifyDto } from './dto/phone-verify.dto';
   
   const formatValidationErrors = (errors: any[]) => {
     const messages =
@@ -56,6 +58,20 @@ import {
         path: '/auth/refresh',
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
+    }
+  
+    @UseGuards(RateLimitGuard)
+    @Post('phone-start')
+    @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
+    async phoneStart(@Body() dto: PhoneStartDto) {
+      return this.authService.phoneStart(dto.phone);
+    }
+
+    @UseGuards(RateLimitGuard)
+    @Post('phone-verify')
+    @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
+    async phoneVerify(@Body() dto: PhoneVerifyDto) {
+      return this.authService.phoneVerify(dto.phone, dto.code);
     }
   
     @Post('register')
