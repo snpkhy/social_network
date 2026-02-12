@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Sidebar from "@/components/chat/SideBar";
-import ChatView from "@/components/chat/ChatView";
+import ChatView from "@/components/chat/chatView";
 
 export default function HomePage() {
   const [selectedChat, setSelectedChat] = useState(null);
