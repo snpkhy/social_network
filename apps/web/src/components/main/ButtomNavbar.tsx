@@ -1,5 +1,6 @@
 'use client'
 
+import Link from "next/link";
 import { Brain, Phone, Settings, User } from "lucide-react";
 
 type Tab = "contacts" | "calls" | "chats" | "settings";
@@ -45,7 +46,8 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
         </div>
       </button>
 
-      <button
+      <Link
+        href="/settings"
         className={`flex flex-col items-center justify-center gap-1 text-xs ${
           activeTab === "settings" ? "text-violet-600" : "text-gray-500 hover:text-violet-500"
         } transition-colors`}
@@ -54,17 +56,16 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
         <div className="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center shadow-md">
           <Settings size={19} />
         </div>
-      </button>
+      </Link>
 
-      <div className="relative shrink-0">
+      <Link href="/home" className="relative shrink-0">
         <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-rose-400 overflow-hidden shadow-lg border-2 border-white">
           {/* Тут можна підставити реальний аватар користувача */}
         </div>
         <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-linear-to-r from-violet-400 to-rose-500 flex items-center justify-center border-2 border-white">
           <span className="text-[10px] font-bold text-white">15</span>
         </div>
-      </div>
+      </Link>
     </div>
   );
 }
-
