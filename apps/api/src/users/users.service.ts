@@ -6,7 +6,7 @@ import { User } from 'src/generated/prisma';
 
 @Injectable()
 export class UsersService {
-    constructor(private prisma: PrismaService) {}
+    constructor(private prisma: PrismaService) { }
 
     async create(dto: RegisterDto) {
         const existingUser = await this.prisma.user.findFirst({
@@ -53,17 +53,28 @@ export class UsersService {
         }
     }
 
-    async findByPhone(phone: string) : Promise<User | null> {
+    async findByPhone(phone: string): Promise<User | null> {
         return this.prisma.user.findUnique({
             where: { phone },
-          });
+        });
     }
 
-    async findById(id: string) : Promise<Pick<User, 'id' | 'phone' | 'username' | 'avatarUrl' | 'bio' | 'createdAt' | 'updatedAt'> | null> {
+    async findByUsername(username: string) {
+        return this.prisma.user.findUnique({
+            where: { username },
+            select: {
+                id: true,
+                username: true,
+                avatarUrl: true,
+            },
+        });
+    }
+
+    async findById(id: string): Promise<Pick<User, 'id' | 'phone' | 'username' | 'avatarUrl' | 'bio' | 'createdAt' | 'updatedAt'> | null> {
         if (!id) {
             throw new Error('User ID is required');
         }
-        
+
         return await this.prisma.user.findUnique({
             where: { id },
             select: {

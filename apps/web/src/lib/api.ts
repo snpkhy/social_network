@@ -31,7 +31,7 @@ $api.interceptors.response.use(
         const originalRequest = error.config;
 
         if (error.response?.status === 401 && !originalRequest._retry) {
-            
+
             if (originalRequest.url.includes('/auth/refresh') || originalRequest.url.includes('/auth/login')) {
                 return Promise.reject(error);
             }
@@ -84,5 +84,21 @@ export const api = {
 
     async getMe() {
         return $api.get('/users/me').then(res => res.data);
-    }
+    },
+
+    async getChats() {
+        return $api.get('/chats').then(res => res.data);
+    },
+
+    async getMessages(chatId: string) {
+        return $api.get(`/messages/${chatId}`).then(res => res.data);
+    },
+
+    async searchUser(username: string) {
+        return $api.get(`/users/search?username=${encodeURIComponent(username)}`).then(res => res.data);
+    },
+
+    async createDirectChat(userId: string) {
+        return $api.post('/chats/direct', { userId }).then(res => res.data);
+    },
 }
