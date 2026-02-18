@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import ChatButton from "../chat/chatButton";
-import ButtomNavbar from "../main/ButtomNavbar";
+import ButtomNavbar from "../main/BottomNavbar";
 
 export default function Sidebar({ chats, selectedChat, onSelectChat }: any) {
   const [activeTab, setActiveTab] = useState<"contacts" | "calls" | "chats" | "settings">("chats");

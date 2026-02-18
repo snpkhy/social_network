@@ -1,6 +1,6 @@
 'use client'
 
-import ButtomNavbar from "@/components/main/ButtomNavbar";
+import ButtomNavbar from "@/components/main/BottomNavbar";
 import {
   Bell,
   Camera,
