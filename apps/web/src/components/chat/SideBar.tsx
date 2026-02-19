@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Search, Plus } from "lucide-react";
-import ChatButton from "./ChatButton";
+import ChatButton from "./chatButton";
 import BottomNavbar from "@/components/main/BottomNavbar";
 
 export default function Sidebar({ chats, loading, currentUserId, selectedChat, onSelectChat, onNewChat }: any) {
@@ -17,8 +17,8 @@ export default function Sidebar({ chats, loading, currentUserId, selectedChat, o
   });
 
   return (
-    <div className="w-full md:w-[76px] lg:w-80 h-full backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl flex flex-col overflow-hidden border border-white/20">
-      <div className="block md:hidden lg:block p-4 md:p-6 border-b border-white/20">
+    <div className="w-full md:w-80 lg:w-96 h-full backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300">
+      <div className="p-4 md:p-6 border-b border-white/20">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">Повідомлення</h2>
 
         <div className="flex items-center gap-2">
@@ -34,6 +34,7 @@ export default function Sidebar({ chats, loading, currentUserId, selectedChat, o
           </div>
           {onNewChat && (
             <button
+              type="button"
               onClick={onNewChat}
               className="p-2.5 bg-gradient-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-xl hover:shadow-lg hover:brightness-110 transition-all shadow-md flex-shrink-0"
               title="Новий чат"
@@ -62,7 +63,7 @@ export default function Sidebar({ chats, loading, currentUserId, selectedChat, o
               chat={chat}
               currentUserId={currentUserId}
               isActive={selectedChat === chat.id}
-              onClick={() => onSelectChat(chat.id)}
+              onClick={() => onSelectChat(String(chat.id))}
             />
           ))
         )}

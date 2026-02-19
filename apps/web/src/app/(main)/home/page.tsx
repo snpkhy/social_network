@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Sidebar from "@/components/chat/SideBar";
-import ChatView from "@/components/chat/ChatView";
+import ChatView from "@/components/chat/chatView";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { X, Loader2 } from "lucide-react";
@@ -27,11 +27,11 @@ export default function MessengerApp() {
       .finally(() => setLoading(false));
   }, []);
 
-  const currentChat = chats.find(chat => chat.id === selectedChat);
+  const currentChat = chats.find(chat => String(chat.id) === selectedChat);
 
   const handleChatCreated = (newChat: any) => {
     setChats(prev => prev.some(c => c.id === newChat.id) ? prev : [newChat, ...prev]);
-    setSelectedChat(newChat.id);
+    setSelectedChat(String(newChat.id));
   };
 
   const handleSearch = async () => {
@@ -79,7 +79,7 @@ export default function MessengerApp() {
       <div className="flex h-screen p-4 md:p-6 gap-4 md:gap-6 relative z-10">
         {currentChat ? (
           <>
-            <div className="hidden md:block">
+            <div className="hidden md:block shrink-0">
               <Sidebar
                 chats={chats}
                 loading={loading}
@@ -128,7 +128,7 @@ export default function MessengerApp() {
           <div className="relative w-full max-w-sm bg-white/90 backdrop-blur-xl rounded-[28px] p-6 shadow-2xl border border-white/60">
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-semibold text-slate-800 text-lg">Новий чат</h3>
-              <button onClick={closeModal} className="text-slate-400 hover:text-slate-600 transition-colors p-1">
+              <button type="button" onClick={closeModal} className="text-slate-400 hover:text-slate-600 transition-colors p-1">
                 <X size={20} />
               </button>
             </div>
@@ -144,6 +144,7 @@ export default function MessengerApp() {
                 autoFocus
               />
               <button
+                type="button"
                 onClick={handleSearch}
                 disabled={searching || !searchUsername.trim()}
                 className="px-4 py-3 bg-gradient-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-2xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
@@ -165,6 +166,7 @@ export default function MessengerApp() {
                   <span className="text-sm font-medium text-slate-700">{foundUser.username}</span>
                 </div>
                 <button
+                  type="button"
                   onClick={handleStartChat}
                   disabled={creating}
                   className="px-4 py-2 bg-gradient-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"

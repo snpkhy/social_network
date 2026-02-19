@@ -114,10 +114,11 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
     };
 
     return (
-        <div className="flex-1 backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl flex flex-col overflow-hidden border border-white/20">
+        <div className="flex-1 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl flex flex-col overflow-hidden border border-white/20">
             <div className="p-5 border-b border-white/20 flex items-center justify-between backdrop-blur-xl bg-white/20">
                 <div className="flex items-center gap-4">
                     <button
+                        type="button"
                         onClick={onClose}
                         className="md:hidden p-2 text-gray-600 hover:text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all"
                     >
@@ -142,16 +143,17 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                 </div>
 
                 <div className="flex gap-2">
-                    <button className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
                         <Phone size={20} />
                     </button>
-                    <button className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
                         <Video size={20} />
                     </button>
-                    <button className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
                         <MoreVertical size={20} />
                     </button>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="p-2.5 text-rose-500 hover:bg-rose-100/50 rounded-xl transition-all ml-2"
                     >
@@ -176,7 +178,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                             <div key={msg.id} className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}>
                                 <div
                                     className={`max-w-md px-5 py-3 rounded-2xl shadow-xl backdrop-blur-xl ${isSent
-                                        ? 'bg-gradient-to-r from-violet-400 to-rose-400 text-white rounded-br-md'
+                                        ? 'bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-br-md'
                                         : 'bg-white/50 border border-white/30 text-gray-800 rounded-bl-md'
                                         }`}
                                 >
@@ -199,7 +201,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
 
             <div className="p-5 border-t border-white/20 backdrop-blur-xl bg-white/20">
                 <div className="flex items-center gap-2 md:gap-3">
-                    <button className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
                         <Paperclip size={20} />
                     </button>
 
@@ -212,13 +214,14 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                         className="flex-1 h-12 px-5 backdrop-blur-xl bg-white/50 border border-white/40 rounded-full focus:outline-none focus:border-violet-400/60 transition-all text-gray-800 placeholder-gray-600 shadow-inner"
                     />
 
-                    <button className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
                         <Smile size={20} />
                     </button>
 
                     <button
+                        type="button"
                         onClick={handleSendMessage}
-                        className="h-12 w-12 bg-gradient-to-r from-violet-400 to-rose-400 text-white rounded-2xl hover:from-violet-500 hover:to-rose-500 transition-all shadow-xl flex items-center justify-center shrink-0"
+                        className="h-12 w-12 bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-2xl hover:from-violet-500 hover:to-rose-500 transition-all shadow-xl flex items-center justify-center shrink-0"
                     >
                         <Send size={20} />
                     </button>
