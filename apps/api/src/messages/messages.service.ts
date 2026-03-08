@@ -3,7 +3,7 @@ import { PrismaService } from "prisma/prisma.service";
 
 @Injectable()
 export class MessagesService {
-    constructor(private prisma: PrismaService) {}
+    constructor(private prisma: PrismaService) { }
 
     async getMessages(chatId: string) {
         return this.prisma.message.findMany({
@@ -15,6 +15,8 @@ export class MessagesService {
                         id: true,
                         username: true,
                         avatarUrl: true,
+                        online: true,
+                        lastSeen: true,
                     },
                 },
             },
@@ -29,13 +31,15 @@ export class MessagesService {
             throw new ForbiddenException('You are not a member of this chat');
         }
         return this.prisma.message.create({
-            data: { chatId, senderId, text, mediaUrl},
+            data: { chatId, senderId, text, mediaUrl },
             include: {
                 sender: {
                     select: {
                         id: true,
                         username: true,
                         avatarUrl: true,
+                        online: true,
+                        lastSeen: true,
                     },
                 },
             },

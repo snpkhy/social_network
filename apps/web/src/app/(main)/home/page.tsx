@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Sidebar from "@/components/chat/SideBar";
-import ChatView from "@/components/chat/chatView";
+import ChatView from "@/components/chat/СhatView";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
+import { useSocket } from "@/hooks/useSocket";
 import { X, Loader2 } from "lucide-react";
 
 export default function MessengerApp() {
@@ -20,12 +21,77 @@ export default function MessengerApp() {
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
 
+  const socketRef = useSocket();
+
   useEffect(() => {
     api.getChats()
       .then(setChats)
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !user?.id) return;
+
+    socket.emit('userConnected', user.id);
+
+    const handleGlobalNewMessage = (msg: any) => {
+      setChats(prevChats => prevChats.map(chat => {
+        if (chat.id === msg.chatId) {
+          return {
+            ...chat,
+            messages: [msg]
+          };
+        }
+        return chat;
+      }));
+    };
+
+    const handleUserOnline = (userId: string) => {
+      setChats(prev => prev.map(chat => {
+        const hasMember = chat.members?.some((m: any) => m.userId === userId);
+        if (!hasMember) return chat;
+
+        return {
+          ...chat,
+          members: chat.members.map((m: any) =>
+            m.userId === userId ? { ...m, user: { ...m.user, online: true } } : m
+          )
+        };
+      }));
+    };
+
+    const handleUserOffline = (userId: string) => {
+      setChats(prev => prev.map(chat => {
+        const hasMember = chat.members?.some((m: any) => m.userId === userId);
+        if (!hasMember) return chat;
+
+        return {
+          ...chat,
+          members: chat.members.map((m: any) =>
+            m.userId === userId ? { ...m, user: { ...m.user, online: false } } : m
+          )
+        };
+      }));
+    };
+
+    const handleNewChat = (newChat: any) => {
+      setChats(prev => prev.some(c => c.id === newChat.id) ? prev : [newChat, ...prev]);
+    };
+
+    socket.on('newMessage', handleGlobalNewMessage);
+    socket.on('newChat', handleNewChat);
+    socket.on('userOnline', handleUserOnline);
+    socket.on('userOffline', handleUserOffline);
+
+    return () => {
+      socket.off('newMessage', handleGlobalNewMessage);
+      socket.off('newChat', handleNewChat);
+      socket.off('userOnline', handleUserOnline);
+      socket.off('userOffline', handleUserOffline);
+    };
+  }, [user?.id]); // Removed socketRef from deps to prevent infinite re-renders
 
   const currentChat = chats.find(chat => String(chat.id) === selectedChat);
 
@@ -54,6 +120,7 @@ export default function MessengerApp() {
     setCreating(true);
     try {
       const chat = await api.createDirectChat(foundUser.id);
+      console.log('Created chat data via API:', JSON.stringify(chat, null, 2));
       handleChatCreated(chat);
       closeModal();
     } catch {

@@ -17,6 +17,9 @@ model User {
   avatarUrl    String?
   bio          String?
 
+  online       Boolean  @default(false)
+  lastSeen     DateTime?
+
   chatMembers  ChatMember[]
   messages     Message[]
   media        Media[]

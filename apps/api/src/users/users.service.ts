@@ -66,11 +66,13 @@ export class UsersService {
                 id: true,
                 username: true,
                 avatarUrl: true,
+                online: true,
+                lastSeen: true,
             },
         });
     }
 
-    async findById(id: string): Promise<Pick<User, 'id' | 'phone' | 'username' | 'avatarUrl' | 'bio' | 'createdAt' | 'updatedAt'> | null> {
+    async findById(id: string): Promise<Pick<User, 'id' | 'phone' | 'username' | 'avatarUrl' | 'bio' | 'createdAt' | 'updatedAt' | 'online' | 'lastSeen'> | null> {
         if (!id) {
             throw new Error('User ID is required');
         }
@@ -85,6 +87,8 @@ export class UsersService {
                 bio: true,
                 createdAt: true,
                 updatedAt: true,
+                online: true,
+                lastSeen: true,
             },
         });
     }

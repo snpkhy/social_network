@@ -4,6 +4,9 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Phone, Video, MoreVertical, Smile, Paperclip, Send, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSocket } from '@/hooks/useSocket';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '@/store/store';
+import { setMessages, setLoading, addMessage } from '@/store/chatsSlice';
 
 interface Message {
     id: string;
@@ -21,8 +24,16 @@ interface Message {
 
 export default function ChatView({ chat, currentUserId, onClose }: any) {
     const [message, setMessage] = useState('');
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [loadingMessages, setLoadingMessages] = useState(true);
+    const dispatch = useDispatch();
+    const storedMessages = useSelector((state: RootState) => state.chats.messagesByChatId[chat?.id] || []);
+    const isLoading = useSelector((state: RootState) => state.chats.loadingStates[chat?.id]);
+
+    // Default to true only if we've never loaded this chat before
+    const isFirstTimeLoading = isLoading === undefined;
+    const loadingMessages = isFirstTimeLoading || isLoading;
+
+    const messages = storedMessages;
+
     const isInitialLoad = useRef(true);
     const socketRef = useSocket();
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -32,12 +43,21 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
         if (!chat?.id) return;
 
         isInitialLoad.current = true;
-        setLoadingMessages(true);
-        api.getMessages(chat.id)
-            .then((data: Message[]) => setMessages(data))
-            .catch((err: any) => console.error('Failed to load messages', err))
-            .finally(() => setLoadingMessages(false));
-    }, [chat?.id]);
+
+        if (storedMessages.length === 0 && isFirstTimeLoading) {
+            dispatch(setLoading({ chatId: chat.id, isLoading: true }));
+            api.getMessages(chat.id)
+                .then((data: Message[]) => {
+                    dispatch(setMessages({ chatId: chat.id, messages: data }));
+                })
+                .catch((err: any) => {
+                    console.error('Failed to load messages', err);
+                    dispatch(setLoading({ chatId: chat.id, isLoading: false }));
+                });
+        } else if (chat.messages && chat.messages.length === 0 && isFirstTimeLoading) {
+            dispatch(setMessages({ chatId: chat.id, messages: [] }));
+        }
+    }, [chat?.id, dispatch, isFirstTimeLoading, storedMessages.length]);
 
     useEffect(() => {
         const socket = socketRef.current;
@@ -46,10 +66,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
         socket.emit('joinChat', chat.id);
 
         const handleNewMessage = (msg: Message) => {
-            setMessages(prev => {
-                if (prev.some(m => m.id === msg.id)) return prev;
-                return [...prev, msg];
-            });
+            dispatch(addMessage({ chatId: chat.id, message: msg }));
         };
 
         socket.on('newMessage', handleNewMessage);
@@ -57,7 +74,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
         return () => {
             socket.off('newMessage', handleNewMessage);
         };
-    }, [chat?.id, socketRef]);
+    }, [chat?.id, dispatch]);
 
     useEffect(() => {
         if (!messagesContainerRef.current) return;
@@ -86,18 +103,32 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
         const text = message.trim();
         if (!text || !socketRef.current || !currentUserId) return;
 
+        const tempId = `temp-${Date.now()}`;
+        const optimisticMessage: Message = {
+            id: tempId,
+            chatId: chat.id,
+            senderId: currentUserId,
+            text,
+            createdAt: new Date().toISOString(),
+            sender: {
+                id: currentUserId,
+                username: 'Ви',
+            }
+        };
+
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+
         socketRef.current.emit('sendMessage', {
             chatId: chat.id,
             senderId: currentUserId,
             text,
+            tempId,
         });
 
         setMessage('');
     };
 
-    const otherMember = currentUserId
-        ? chat.members?.find((m: any) => m.userId !== currentUserId)
-        : chat.members?.[0];
+    const otherMember = chat.members?.find((m: any) => m.userId !== currentUserId) || chat.members?.[0];
     const displayName = otherMember?.user?.username ?? 'Чат';
     const avatarInitials = displayName.slice(0, 2).toUpperCase();
 
@@ -115,34 +146,45 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
 
     return (
         <div className="flex-1 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl flex flex-col overflow-hidden border border-white/20">
-            <div className="p-5 border-b border-white/20 flex items-center justify-between backdrop-blur-xl bg-white/20">
-                <div className="flex items-center gap-4">
+            <div className="px-5 py-3 border-b border-white/20 flex items-center justify-between backdrop-blur-xl bg-white/20">
+                <div className="flex items-center gap-4 min-w-0 pr-4">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="md:hidden p-2 text-gray-600 hover:text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all"
+                        className="md:hidden p-2 text-gray-600 hover:text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0"
                     >
                         <ArrowLeft size={20} />
                     </button>
 
-                    <div className="relative">
-                        <div className={`w-12 h-12 ${avatarColors[colorIndex]} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}>
+                    <div className="relative shrink-0">
+                        <div className={`w-10 h-10 ${avatarColors[colorIndex]} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}>
                             {avatarInitials}
                         </div>
                         {otherMember?.user?.online && (
-                            <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full"></div>
+                            <div className="absolute bottom-0 right-0 flex items-center justify-center">
+                                <span className="absolute w-3.5 h-3.5 bg-emerald-400 rounded-full animate-ping opacity-75"></span>
+                                <span className="relative w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                            </div>
                         )}
                     </div>
 
-                    <div>
-                        <h3 className="font-semibold text-gray-800">{displayName}</h3>
-                        <p className="text-sm text-emerald-600">
-                            {otherMember?.user?.online ? 'Онлайн' : 'Офлайн'}
-                        </p>
+                    <div className="min-w-0">
+                        <h3 className="font-semibold text-gray-800 truncate">{displayName}</h3>
+                        {otherMember?.user?.online && (
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="relative flex h-2 w-2">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                </span>
+                                <p className="text-xs text-emerald-600 font-medium truncate">
+                                    В мережі
+                                </p>
+                            </div>
+                        )}
                     </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-1 sm:gap-2 shrink-0">
                     <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
                         <Phone size={20} />
                     </button>
@@ -199,9 +241,9 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                 <div ref={messagesEndRef} />
             </div>
 
-            <div className="p-5 border-t border-white/20 backdrop-blur-xl bg-white/20">
-                <div className="flex items-center gap-2 md:gap-3">
-                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
+            <div className="px-5 py-3 border-t border-white/20 backdrop-blur-xl bg-white/20">
+                <div className="flex items-center gap-2 md:gap-3 pr-2">
+                    <button type="button" className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
                         <Paperclip size={20} />
                     </button>
 
@@ -211,19 +253,19 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                         onChange={(e) => setMessage(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                         placeholder="Введіть повідомлення..."
-                        className="flex-1 h-12 px-5 backdrop-blur-xl bg-white/50 border border-white/40 rounded-full focus:outline-none focus:border-violet-400/60 transition-all text-gray-800 placeholder-gray-600 shadow-inner"
+                        className="flex-1 h-10 px-5 backdrop-blur-xl bg-white/50 border border-white/40 rounded-full focus:outline-none focus:border-violet-400/60 transition-all text-gray-800 placeholder-gray-600 shadow-inner"
                     />
 
-                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
+                    <button type="button" className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
                         <Smile size={20} />
                     </button>
 
                     <button
                         type="button"
                         onClick={handleSendMessage}
-                        className="h-12 w-12 bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-2xl hover:from-violet-500 hover:to-rose-500 transition-all shadow-xl flex items-center justify-center shrink-0"
+                        className="h-10 w-10 bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-xl hover:from-violet-500 hover:to-rose-500 transition-all shadow-xl flex items-center justify-center shrink-0 ml-1"
                     >
-                        <Send size={20} />
+                        <Send size={18} />
                     </button>
                 </div>
             </div>

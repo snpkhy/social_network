@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Search, Plus } from "lucide-react";
-import ChatButton from "./chatButton";
+import ChatButton from "./ChatButton";
 import BottomNavbar from "@/components/main/BottomNavbar";
 
 export default function Sidebar({ chats, loading, currentUserId, selectedChat, onSelectChat, onNewChat }: any) {

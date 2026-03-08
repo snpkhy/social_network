@@ -7,6 +7,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { MessagesService } from './messages.service';
+import { PrismaService } from 'prisma/prisma.service';
 
 @WebSocketGateway({
   cors: {
@@ -18,7 +19,10 @@ export class MessagesGateway {
   @WebSocketServer()
   server: Server;
 
-  constructor(private readonly messagesService: MessagesService) { }
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly prisma: PrismaService,
+  ) { }
 
   @SubscribeMessage('joinChat')
   handleJoinChat(
@@ -52,7 +56,20 @@ export class MessagesGateway {
         body.mediaUrl,
       );
 
+      // Emit to the specific chat room for users actively looking at it
       this.server.to(body.chatId).emit('newMessage', message);
+
+      // Also emit to all chat members' personal rooms so they get it if they haven't joined the chat room
+      const chat = await this.prisma.chat.findUnique({
+        where: { id: body.chatId },
+        include: { members: true },
+      });
+
+      if (chat && chat.members) {
+        chat.members.forEach((member) => {
+          this.server.to(member.userId).emit('newMessage', message);
+        });
+      }
 
       return message;
     } catch (error) {

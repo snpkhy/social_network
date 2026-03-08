@@ -7,9 +7,7 @@ const AVATAR_COLORS = [
 ];
 
 export default function ChatButton({ chat, currentUserId, isActive, onClick }: any) {
-  const otherMember = currentUserId
-    ? chat.members?.find((m: any) => m.userId !== currentUserId)
-    : chat.members?.[0];
+  const otherMember = chat.members?.find((m: any) => m.userId !== currentUserId) || chat.members?.[0];
   const displayName = otherMember?.user?.username ?? 'Чат';
   const avatarInitials = displayName.slice(0, 2).toUpperCase();
   const colorIndex = displayName.charCodeAt(0) % 3;
@@ -35,7 +33,10 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: a
             {avatarInitials}
           </div>
           {isOnline && (
-            <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full"></div>
+            <div className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center">
+              <span className="absolute w-3.5 h-3.5 bg-emerald-400 rounded-full animate-ping opacity-75"></span>
+              <span className="relative w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+            </div>
           )}
           {unreadCount > 0 && (
             <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-violet-400 to-rose-500 rounded-full flex items-center justify-center border-2 border-white">
@@ -44,7 +45,6 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: a
           )}
         </div>
 
-        {/* Текст: видимий на малих (< md) коли сайдбар на всю ширину, прихований на середніх (md) коли вузький, видимий на великих (lg+) */}
         <div className="flex md:hidden lg:flex flex-1 flex-col min-w-0">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-gray-800 truncate">{displayName}</p>
