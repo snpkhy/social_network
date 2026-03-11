@@ -1,9 +1,8 @@
 'use client';
 
 import {
-    Bell,
+    Settings2,
     ChevronRight,
-    FileText,
     Globe,
     Lock,
     Palette,
@@ -20,7 +19,7 @@ interface SideBarSettingsProps {
 
 export default function SideBarSettings({ activeSection, onSelectSection }: SideBarSettingsProps) {
     return (
-        <aside className="w-full md:w-80 lg:w-96 h-full backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300">
+        <aside className="w-full md:w-80 lg:w-96 h-full shrink-0 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300">
             <div className="p-5 border-b border-white/20">
                 <div className="flex items-center gap-4">
                     <div className="relative">
@@ -72,9 +71,9 @@ export default function SideBarSettings({ activeSection, onSelectSection }: Side
 
                         <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
                             <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <Bell size={18} />
+                                <Settings2 size={18} />
                             </div>
-                            Сповіщення
+                            Загальні параметри
                         </button>
 
                         <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
@@ -108,12 +107,6 @@ export default function SideBarSettings({ activeSection, onSelectSection }: Side
                                 <Globe size={18} />
                             </div>
                             Мова
-                        </button>
-                        <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <FileText size={18} />
-                            </div>
-                            Сховище
                         </button>
                     </div>
                 </div>

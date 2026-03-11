@@ -39,7 +39,7 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: a
             </div>
           )}
           {unreadCount > 0 && (
-            <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-violet-400 to-rose-500 rounded-full flex items-center justify-center border-2 border-white">
+            <div className="absolute -top-1 -right-1 w-5 h-5 bg-linear-to-r from-violet-400 to-rose-500 rounded-full flex items-center justify-center border-2 border-white">
               <span className="text-xs text-white font-bold">{unreadCount}</span>
             </div>
           )}
