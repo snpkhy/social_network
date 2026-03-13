@@ -1,5 +1,9 @@
 'use client';
 
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState } from '@/store/store';
+import { setActiveSection } from '@/store/settingsSlice';
+
 import {
     Settings2,
     ChevronRight,
@@ -12,12 +16,19 @@ import {
 } from "lucide-react";
 import ButtomNavbar from "@/components/main/BottomNavbar";
 
-interface SideBarSettingsProps {
-    activeSection: string;
-    onSelectSection: (section: string) => void;
-}
+export default function SideBarSettings() {
+    const activeSection = useSelector((state: RootState) => state.settings.activeSection);
+    const dispatch = useDispatch();
 
-export default function SideBarSettings({ activeSection, onSelectSection }: SideBarSettingsProps) {
+    const menuItems = [
+        { key: 'profile' as const, label: 'Профіль', icon: User },
+        { key: 'privacy' as const, label: 'Конфіденційність', icon: Lock },
+        { key: 'general' as const, label: 'Загальні параметри', icon: Settings2 },
+        { key: 'appearance' as const, label: 'Зовнішній вигляд', icon: Palette },
+        { key: 'security' as const, label: 'Безпека', icon: Shield },
+        { key: 'devices' as const, label: 'Пристрої', icon: Phone },
+    ];
+
     return (
         <aside className="w-full md:w-80 lg:w-96 h-full shrink-0 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300">
             <div className="p-5 border-b border-white/20">
@@ -39,74 +50,44 @@ export default function SideBarSettings({ activeSection, onSelectSection }: Side
                 <div>
                     <div className="text-xs uppercase tracking-[0.2em] text-gray-500 mb-3">Налаштування</div>
                     <div className="space-y-2">
-                        <button
-                            type="button"
-                            onClick={() => onSelectSection('profile')}
-                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeSection === 'profile'
-                                ? 'bg-white/80 text-violet-700 font-semibold shadow-sm border border-white'
-                                : 'text-gray-600 hover:bg-white/50'
-                                }`}
-                        >
-                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${activeSection === 'profile' ? 'bg-violet-100 text-violet-600' : 'bg-white/70 text-gray-500'
-                                }`}>
-                                <User size={18} />
-                            </div>
-                            Профіль
-                            <ChevronRight className={`ml-auto ${activeSection === 'profile' ? 'text-violet-400' : 'text-transparent'}`} size={18} />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => onSelectSection('privacy')}
-                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeSection === 'privacy'
-                                ? 'bg-white/80 text-violet-700 font-semibold shadow-sm border border-white'
-                                : 'text-gray-600 hover:bg-white/50'
-                                }`}
-                        >
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <Lock size={18} />
-                            </div>
-                            Конфіденційність
-                        </button>
-
-                        <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <Settings2 size={18} />
-                            </div>
-                            Загальні параметри
-                        </button>
-
-                        <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <Palette size={18} />
-                            </div>
-                            Зовнішній вигляд
-                        </button>
-
-                        <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <Shield size={18} />
-                            </div>
-                            Безпека
-                        </button>
-
-                        <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
-                                <Phone size={18} />
-                            </div>
-                            Пристрої
-                        </button>
+                        {menuItems.map(({ key, label, icon: Icon }) => (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => dispatch(setActiveSection(key))}
+                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeSection === key
+                                    ? 'bg-white/80 text-violet-700 font-semibold shadow-sm border border-white'
+                                    : 'text-gray-600 hover:bg-white/50'
+                                    }`}
+                            >
+                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${activeSection === key ? 'bg-violet-100 text-violet-600' : 'bg-white/70 text-gray-500'
+                                    }`}>
+                                    <Icon size={18} />
+                                </div>
+                                {label}
+                                <ChevronRight className={`ml-auto ${activeSection === key ? 'text-violet-400' : 'text-transparent'}`} size={18} />
+                            </button>
+                        ))}
                     </div>
                 </div>
 
                 <div>
                     <div className="text-xs uppercase tracking-[0.2em] text-gray-500 mb-3">Загальне</div>
                     <div className="space-y-2">
-                        <button type="button" className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-white/50 transition">
-                            <div className="w-9 h-9 rounded-xl bg-white/70 text-gray-500 flex items-center justify-center">
+                        <button
+                            type="button"
+                            onClick={() => dispatch(setActiveSection('language'))}
+                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeSection === 'language'
+                                ? 'bg-white/80 text-violet-700 font-semibold shadow-sm border border-white'
+                                : 'text-gray-600 hover:bg-white/50'
+                                }`}
+                        >
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${activeSection === 'language' ? 'bg-violet-100 text-violet-600' : 'bg-white/70 text-gray-500'
+                                }`}>
                                 <Globe size={18} />
                             </div>
                             Мова
+                            <ChevronRight className={`ml-auto ${activeSection === 'language' ? 'text-violet-400' : 'text-transparent'}`} size={18} />
                         </button>
                     </div>
                 </div>

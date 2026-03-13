@@ -138,10 +138,10 @@ export default function MessengerApp() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-200 via-pink-100 to-blue-200 overflow-hidden relative">
-      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-violet-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob"></div>
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-rose-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob animation-delay-2000"></div>
-      <div className="absolute bottom-0 left-1/2 w-[500px] h-[500px] bg-fuchsia-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob animation-delay-4000"></div>
+    <div className="min-h-screen bg-linear-to-br from-purple-200 via-pink-100 to-blue-200 overflow-hidden relative">
+      <div className="absolute top-0 left-0 w-125 h-125 bg-violet-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob"></div>
+      <div className="absolute top-0 right-0 w-125 h-125 bg-rose-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob animation-delay-2000"></div>
+      <div className="absolute bottom-0 left-1/2 w-125 h-125 bg-fuchsia-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob animation-delay-4000"></div>
 
       <div className="flex h-screen p-4 md:p-6 gap-4 md:gap-6 relative z-10">
         {currentChat ? (
@@ -174,9 +174,9 @@ export default function MessengerApp() {
                 onNewChat={() => setShowNewChat(true)}
               />
             </div>
-            <div className="hidden md:flex flex-1 backdrop-blur-2xl bg-white/30 rounded-[32px] shadow-2xl items-center justify-center border border-white/20">
+            <div className="hidden md:flex flex-1 backdrop-blur-2xl bg-white/30 rounded-4xladow-2xl items-center justify-center border border-white/20">
               <div className="text-center">
-                <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-violet-400/20 to-rose-400/20 rounded-3xl flex items-center justify-center backdrop-blur-xl border border-white/30">
+                <div className="w-24 h-24 mx-auto mb-6 bg-linear-to-br from-violet-400/20 to-rose-400/20 rounded-3xl flex items-center justify-center backdrop-blur-xl border border-white/30">
                   <svg className="w-12 h-12 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                   </svg>
@@ -214,7 +214,7 @@ export default function MessengerApp() {
                 type="button"
                 onClick={handleSearch}
                 disabled={searching || !searchUsername.trim()}
-                className="px-4 py-3 bg-gradient-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-2xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
+                className="px-4 py-3 bg-linear-to-rrom-[#8B5CF6] to-[#D946EF] text-white rounded-2xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
               >
                 {searching ? <Loader2 size={16} className="animate-spin" /> : 'Знайти'}
               </button>
@@ -227,7 +227,7 @@ export default function MessengerApp() {
             {foundUser && (
               <div className="flex items-center justify-between p-4 bg-white/60 rounded-2xl border border-slate-100 mt-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-400 flex items-center justify-center text-white text-sm font-semibold">
+                  <div className="w-10 h-10 rounded-full bg-linear-to-br from-violet-400 to-fuchsia-400 flex items-center justify-center text-white text-sm font-semibold">
                     {foundUser.username.slice(0, 2).toUpperCase()}
                   </div>
                   <span className="text-sm font-medium text-slate-700">{foundUser.username}</span>
@@ -236,7 +236,7 @@ export default function MessengerApp() {
                   type="button"
                   onClick={handleStartChat}
                   disabled={creating}
-                  className="px-4 py-2 bg-gradient-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
+                  className="px-4 py-2 bg-linear-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
                 >
                   {creating ? <Loader2 size={14} className="animate-spin" /> : 'Написати'}
                 </button>

@@ -78,7 +78,7 @@ export default function Profile() {
             <div className="mt-4">
               <label className="text-xs uppercase tracking-[0.2em] text-violet-600">Про себе</label>
               <textarea
-                className={`${inputBase} min-h-[120px] resize-none`}
+                className={`${inputBase} min-h-30 resize-none`}
                 defaultValue="Привіт! Я завжди на зв'язку 💜"
               />
             </div>
