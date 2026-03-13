@@ -34,7 +34,7 @@ export default function SettingsPage() {
       <div className="absolute bottom-0 left-1/2 w-125 h-125 bg-fuchsia-400 rounded-full mix-blend-multiply filter blur-3xl opacity-60 animate-blob animation-delay-4000" />
 
       <div className="relative z-10 h-full">
-        <div className="flex h-full p-4 md:p-6 gap-4 md:gap-6">
+        <div className="flex h-full p-4 md:p-6 gap-4 md:gap-6 overflow-hidden">
           <SideBarSettings />
 
           {renderContent()}

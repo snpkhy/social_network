@@ -1,6 +1,7 @@
 'use client'
 
-import { Camera, Check, Settings, Trash2 } from "lucide-react";
+import { Camera, Check, Trash2 } from "lucide-react";
+import HeaderForSettings from "@/components/settings/componentsForSettings/HeaderForSettings";
 
 const inputBase =
   "w-full px-4 py-3 rounded-2xl bg-white/60 border border-white/60 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-300/70 focus:border-transparent transition";
@@ -8,17 +9,7 @@ const inputBase =
 export default function Profile() {
   return (
     <main className="flex-1 min-w-0 h-full backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl border border-white/20 p-5 md:p-8 overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-white/70 flex items-center justify-center shadow-sm">
-            <Settings className="w-5 h-5 text-violet-600" />
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Налаштування</h1>
-        </div>
-        <div className="w-11 h-11 rounded-full bg-linear-to-br from-violet-400 to-rose-400 flex items-center justify-center text-white font-semibold shadow-md">
-          НВ
-        </div>
-      </div>
+      <HeaderForSettings />
 
       <div className="flex-1 overflow-y-auto pr-2 scrollbar-hide">
         <section className="mb-6">
