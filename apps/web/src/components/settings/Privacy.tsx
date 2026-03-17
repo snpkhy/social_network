@@ -32,10 +32,15 @@ export default function Privacy() {
             ]}
             defaultValue="contacts"
           />
-          <ToggleItem
-            label="Час останнього відвідування"
-            description="Показувати дату останньої активності"
-            defaultValue={true}
+           <SelectItem
+            label="Опис профілю"
+            description="Хто може бачити ваш опис профілю"
+            options={[
+              { value: 'all', label: 'Всі' },
+              { value: 'contacts', label: 'Контакти' },
+              { value: 'nobody', label: 'Ніхто' },
+            ]}
+            defaultValue="all"
           />
           <SelectItem
             label="Номер телефону"
@@ -47,6 +52,99 @@ export default function Privacy() {
             ]}
             defaultValue="nobody"
           />
+           <SelectItem
+            label="Дата народження"
+            description="Хто може бачити вашу дату народження"
+            options={[
+              { value: 'all', label: 'Всі' },
+              { value: 'contacts', label: 'Контакти' },
+              { value: 'nobody', label: 'Ніхто' },
+            ]}
+            defaultValue="all"
+          />
+          <ToggleItem
+            label="Час останнього відвідування"
+            description="Показувати дату останньої активності"
+            defaultValue={true}
+          />
+        </SettingsCard>
+
+        <SettingsCard title="Повідомлення">
+            <SelectItem
+            label="Голосові повідомлення"
+            description="Хто може надсилати вам голосові повідомлення"
+            options={[
+              { value: 'all', label: 'Всі' },
+              { value: 'contacts', label: 'Контакти' },
+              { value: 'nobody', label: 'Ніхто' },
+            ]}
+            defaultValue="all"
+          />
+          <ToggleItem
+            label="Підтвердження прочитання"
+            description="Показувати, коли ви прочитали повідомлення"
+            defaultValue={true}
+          />
+          <ToggleItem
+            label="Статус набору"
+            description="Показувати індикатор друкування"
+            defaultValue={true}
+          />
+          <ToggleItem
+            label="Пересилати мої повідомлення"
+            description="Дозволити іншим пересилати ваші повідомлення"
+            defaultValue={true}
+          />
+          <ToggleItem
+            label="Архівувати невідомі чати"
+            description="Автоматично приховувати чати від незнайомців"
+            defaultValue={true}
+          />
+        </SettingsCard>
+
+        <SettingsCard title="Групи та канали">
+          <SelectItem
+            label="Хто може додавати мене"
+            description="Контроль запрошень у групи"
+            options={[
+              { value: 'all', label: 'Всі' },
+              { value: 'contacts', label: 'Контакти' },
+              { value: 'nobody', label: 'Ніхто' },
+            ]}
+            defaultValue="contacts"
+          />
+          <ToggleItem
+            label="Затвердження нових учасників"
+            description="Запитувати підтвердження перед додаванням"
+            defaultValue={true}
+          />
+        </SettingsCard>
+
+        <SettingsCard title="Дані та приватність">
+          <SelectItem
+            label="Автоматичне видалення повідомлень"
+            description="Видаляти старі повідомлення через"
+            options={[
+              { value: 'never', label: 'Ніколи' },
+              { value: '1week', label: '1 тиждень' },
+              { value: '1month', label: '1 місяць' },
+              { value: '3month', label: '3 місяці' },
+              { value: '1year', label: '1 рік' },
+            ]}
+            defaultValue="never"
+          />
+            <ToggleItem
+            label="Зберігати історію чатів"
+            description="Зберігати повідомлення на сервері"
+            defaultValue={true}
+          />
+         { /* Ету кнопку естественно даже к бекенду подключать не надо один хуй она только для вида ))))))*/ }
+          <ToggleItem
+            label="Аналітика використання"
+            description="Допомагати покращувати додаток"
+            defaultValue={true}
+          />
+
         </SettingsCard>
       </div>
     </main>

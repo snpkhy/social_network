@@ -30,7 +30,7 @@ export default function ToggleItem({ label, description, defaultValue = false, o
                 type="button"
                 onClick={handleToggle}
                 className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${enabled
-                    ? 'bg-gradient-to-r from-violet-400 to-rose-400'
+                    ? 'bg-violet-500'
                     : 'bg-gray-300'
                     }`}
             >
