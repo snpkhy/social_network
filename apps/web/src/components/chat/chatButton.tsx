@@ -23,7 +23,17 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: a
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (e.key === ' ') {
+            e.preventDefault();
+          }
+          onClick(e);
+        }
+      }}
       className={`backdrop-blur-xl bg-white/40 border border-white/30 rounded-2xl shadow-xl p-2 md:p-3 transition-all duration-300 cursor-pointer hover:bg-white/50 hover:border-purple-300/50 ${isActive ? 'bg-white/60 border-purple-400/60 shadow-2xl' : ''
         }`}
     >

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Brain, Phone, Settings, User } from "lucide-react";
 
-type Tab = "contacts" | "calls" | "chats" | "settings";
+import { Tab } from "@/types/navigation";
 
 interface ButtomNavbarProps {
   activeTab?: Tab;
@@ -14,6 +14,7 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
   return (
     <div className="backdrop-blur-xl bg-white/30 border-t border-white/20 px-6 py-2 w-full rounded-3xl flex items-center justify-between">
       <button
+        type="button"
         className={`flex flex-col items-center justify-center gap-1 text-xs ${activeTab === "contacts" ? "text-violet-600" : "text-gray-500 hover:text-violet-500"
           } transition-colors`}
         onClick={() => onChangeTab?.("contacts")}
@@ -24,6 +25,7 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
       </button>
 
       <button
+        type="button"
         className={`flex flex-col items-center justify-center gap-1 text-xs ${activeTab === "calls" ? "text-violet-600" : "text-gray-500 hover:text-violet-500"
           } transition-colors`}
         onClick={() => onChangeTab?.("calls")}
@@ -34,6 +36,7 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
       </button>
 
       <button
+        type="button"
         className={`flex flex-col items-center justify-center gap-1 text-xs ${activeTab === "chats" ? "text-violet-600" : "text-gray-500 hover:text-violet-500"
           } transition-colors`}
         onClick={() => onChangeTab?.("chats")}
@@ -44,6 +47,7 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
       </button>
 
       <Link
+        type="button"
         href="/settings"
         className={`flex flex-col items-center justify-center gap-1 text-xs ${activeTab === "settings" ? "text-violet-600" : "text-gray-500 hover:text-violet-500"
           } transition-colors`}
