@@ -1,4 +1,4 @@
-import { IsIP, IsOptional, IsPhoneNumber, IsString, MinLength } from 'class-validator';
+import { IsIP, IsOptional, IsPhoneNumber, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
     @IsPhoneNumber()
@@ -45,4 +45,27 @@ export class ResetRateLimitDto {
     @IsOptional()
     @IsIP()
     ip?: string;
+}
+
+/** Часткове оновлення профілю (усі поля опційні). */
+export class UpdateProfileDto {
+    @IsOptional()
+    @IsString()
+    @MinLength(2)
+    @MaxLength(32)
+    username?: string;
+
+    @IsOptional()
+    @IsPhoneNumber()
+    phone?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(500)
+    bio?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(2048)
+    avatarUrl?: string;
 }
