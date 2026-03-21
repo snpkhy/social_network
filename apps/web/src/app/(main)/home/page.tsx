@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Sidebar from "@/components/chat/SideBar";
-import ChatView from "@/components/chat/СhatView";
+import ChatView from "@/components/chat/ChatView";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
@@ -156,11 +156,13 @@ export default function MessengerApp() {
                 onNewChat={() => setShowNewChat(true)}
               />
             </div>
-            <ChatView
-              chat={currentChat}
-              currentUserId={user?.id}
-              onClose={() => setSelectedChat(null)}
-            />
+            <div className="flex-1 min-h-0 min-w-0 h-full w-full flex flex-col">
+              <ChatView
+                chat={currentChat}
+                currentUserId={user?.id}
+                onClose={() => setSelectedChat(null)}
+              />
+            </div>
           </>
         ) : (
           <>
@@ -174,7 +176,7 @@ export default function MessengerApp() {
                 onNewChat={() => setShowNewChat(true)}
               />
             </div>
-            <div className="hidden md:flex flex-1 backdrop-blur-2xl bg-white/30 rounded-4xladow-2xl items-center justify-center border border-white/20">
+            <div className="hidden md:flex flex-1 min-h-0 min-w-0 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl items-center justify-center border border-white/20">
               <div className="text-center">
                 <div className="w-24 h-24 mx-auto mb-6 bg-linear-to-br from-violet-400/20 to-rose-400/20 rounded-3xl flex items-center justify-center backdrop-blur-xl border border-white/30">
                   <svg className="w-12 h-12 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -214,7 +216,7 @@ export default function MessengerApp() {
                 type="button"
                 onClick={handleSearch}
                 disabled={searching || !searchUsername.trim()}
-                className="px-4 py-3 bg-linear-to-rrom-[#8B5CF6] to-[#D946EF] text-white rounded-2xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
+                className="px-4 py-3 bg-linear-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-2xl text-sm font-medium hover:brightness-110 transition-all disabled:opacity-50 flex items-center gap-1"
               >
                 {searching ? <Loader2 size={16} className="animate-spin" /> : 'Знайти'}
               </button>

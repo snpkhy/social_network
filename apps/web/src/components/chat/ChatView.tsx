@@ -28,7 +28,6 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
     const storedMessages = useSelector((state: RootState) => state.chats.messagesByChatId[chat?.id] || []);
     const isLoading = useSelector((state: RootState) => state.chats.loadingStates[chat?.id]);
 
-    // Default to true only if we've never loaded this chat before
     const isFirstTimeLoading = isLoading === undefined;
     const loadingMessages = isFirstTimeLoading || isLoading;
 
@@ -145,7 +144,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
     };
 
     return (
-        <div className="flex-1 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl flex flex-col overflow-hidden border border-white/20">
+        <div className="flex-1 h-full min-h-0 w-full min-w-0 backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300 [isolation:isolate]">
             <div className="px-5 py-3 border-b border-white/20 flex items-center justify-between backdrop-blur-xl bg-white/20">
                 <div className="flex items-center gap-4 min-w-0 pr-4">
                     <button
@@ -204,7 +203,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                 </div>
             </div>
 
-            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
                 {loadingMessages ? (
                     <div className="flex items-center justify-center h-full">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-400"></div>
@@ -219,7 +218,7 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                         return (
                             <div key={msg.id} className={`flex ${isSent ? 'justify-end' : 'justify-start'}`}>
                                 <div
-                                    className={`max-w-md px-5 py-3 rounded-2xl shadow-xl backdrop-blur-xl ${isSent
+                                    className={`max-w-md min-w-0 px-5 py-3 rounded-2xl shadow-xl backdrop-blur-xl ${isSent
                                         ? 'bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-br-md'
                                         : 'bg-white/50 border border-white/30 text-gray-800 rounded-bl-md'
                                         }`}
@@ -229,7 +228,10 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                                             {msg.sender?.username}
                                         </p>
                                     )}
-                                    <p className="text-sm mb-1">{msg.text}</p>
+
+                                    <p className="text-sm mb-1 break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                        {msg.text}
+                                    </p>
                                     <span className={`text-xs ${isSent ? 'text-white/80' : 'text-gray-600'}`}>
                                         {formatTime(msg.createdAt)}
                                     </span>
@@ -241,9 +243,9 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                 <div ref={messagesEndRef} />
             </div>
 
-            <div className="px-5 py-3 border-t border-white/20 backdrop-blur-xl bg-white/20">
-                <div className="flex items-center gap-2 md:gap-3 pr-2">
-                    <button type="button" className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
+            <div className="px-4 md:px-6 py-3 border-t border-white/20 backdrop-blur-xl bg-white/20">
+                <div className="flex items-center gap-2">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
                         <Paperclip size={20} />
                     </button>
 
@@ -253,17 +255,17 @@ export default function ChatView({ chat, currentUserId, onClose }: any) {
                         onChange={(e) => setMessage(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                         placeholder="Введіть повідомлення..."
-                        className="flex-1 h-10 px-5 backdrop-blur-xl bg-white/50 border border-white/40 rounded-full focus:outline-none focus:border-violet-400/60 transition-all text-gray-800 placeholder-gray-600 shadow-inner"
+                        className="flex-1 min-w-0 py-2.5 px-4 backdrop-blur-xl bg-white/40 border border-white/30 rounded-xl focus:outline-none focus:border-violet-400/50 transition-all text-sm text-gray-800 placeholder-gray-500"
                     />
 
-                    <button type="button" className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
+                    <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0">
                         <Smile size={20} />
                     </button>
 
                     <button
                         type="button"
                         onClick={handleSendMessage}
-                        className="h-10 w-10 bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-xl hover:from-violet-500 hover:to-rose-500 transition-all shadow-xl flex items-center justify-center shrink-0 ml-1"
+                        className="p-2.5 bg-linear-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-xl hover:shadow-lg hover:brightness-110 transition-all shadow-md shrink-0 flex items-center justify-center"
                     >
                         <Send size={18} />
                     </button>
