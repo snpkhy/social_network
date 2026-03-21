@@ -35,7 +35,12 @@ export default function SuccessStep({ phoneNumber, message }: SuccessStepProps) 
         <CheckCircle className="w-8 h-8 text-green-700" />
       </div>
 
-      <h2 className="text-center mb-2 text-gray-800">All set!</h2>
+      <h2
+        className="text-center mb-2 text-gray-800"
+        data-testid="register-success-title"
+      >
+        All set!
+      </h2>
       <p className="text-center text-gray-700 mb-2">
         {message || "Your account has been created successfully!"}
       </p>

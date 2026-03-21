@@ -173,6 +173,15 @@ export default function RegisterPage() {
           </div>
 
           <div className="bg-white/20 backdrop-blur-xl rounded-2xl shadow-2xl p-8 border border-white/30">
+            {currentStep === 3 && status?.type === 'error' && (
+              <p
+                className="mb-4 rounded-lg bg-red-500/15 px-4 py-3 text-center text-sm text-red-700"
+                role="alert"
+                data-testid="register-error"
+              >
+                {status.message}
+              </p>
+            )}
             {currentStep === 1 && (
               <StepPhone 
                 phone={formData.phone}
