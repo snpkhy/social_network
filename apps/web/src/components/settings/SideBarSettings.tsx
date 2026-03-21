@@ -16,7 +16,11 @@ import {
 } from "lucide-react";
 import ButtomNavbar from "@/components/main/BottomNavbar";
 
-export default function SideBarSettings() {
+type Props = {
+    onItemSelect?: () => void;
+};
+
+export default function SideBarSettings({ onItemSelect }: Props) {
     const activeSection = useSelector((state: RootState) => state.settings.activeSection);
     const dispatch = useDispatch();
 
@@ -30,7 +34,7 @@ export default function SideBarSettings() {
     ];
 
     return (
-        <aside className="w-full md:w-80 lg:w-96 h-full shrink-0 backdrop-blur-2xl bg-white/30 rounded-4xl shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300">
+        <aside className="w-full md:w-80 lg:w-96 h-full min-h-0 shrink-0 backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300 [isolation:isolate]">
             <div className="p-5 border-b border-white/20">
                 <div className="flex items-center gap-4">
                     <div className="relative">
@@ -54,7 +58,10 @@ export default function SideBarSettings() {
                             <button
                                 key={key}
                                 type="button"
-                                onClick={() => dispatch(setActiveSection(key))}
+                                onClick={() => {
+                                    dispatch(setActiveSection(key));
+                                    onItemSelect?.();
+                                }}
                                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeSection === key
                                     ? 'bg-white/80 text-violet-700 font-semibold shadow-sm border border-white'
                                     : 'text-gray-600 hover:bg-white/50'
@@ -76,7 +83,10 @@ export default function SideBarSettings() {
                     <div className="space-y-2">
                         <button
                             type="button"
-                            onClick={() => dispatch(setActiveSection('language'))}
+                            onClick={() => {
+                                dispatch(setActiveSection('language'));
+                                onItemSelect?.();
+                            }}
                             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeSection === 'language'
                                 ? 'bg-white/80 text-violet-700 font-semibold shadow-sm border border-white'
                                 : 'text-gray-600 hover:bg-white/50'
