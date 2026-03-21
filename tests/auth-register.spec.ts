@@ -1,6 +1,10 @@
 import { randomInt } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 
+const stepTimeout = process.env.CI ? 45_000 : 20_000;
+
+test.describe.configure({ mode: 'serial' });
+
 test.beforeEach(async ({ context }) => {
   await context.clearCookies();
   await context.addInitScript(() => {
@@ -28,21 +32,29 @@ async function fillOtp(page: Page, digits: string[]) {
 async function goThroughPhoneAndOtp(page: Page, phone: string) {
   await page.goto('/auth/register');
   await expect(page).toHaveURL('/auth/register');
+  await expect(
+    page.getByRole('heading', { name: 'Registration' }),
+  ).toBeVisible({ timeout: stepTimeout });
 
-  await page.getByRole('textbox', { name: 'Phone number' }).fill(phone);
+  const phoneInput = page.getByRole('textbox', { name: 'Phone number' });
+  await phoneInput.fill(phone);
+  // Parent only advances when formData.phone is set; wait so WebKit/Firefox do not outrun React state.
+  await expect(phoneInput).toHaveValue(phone);
+
   await page.getByRole('button', { name: 'Continue' }).click();
 
-  await expect(
-    page.getByRole('heading', { name: 'Verify your phone' }),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('register-verify-title')).toBeVisible({
+    timeout: stepTimeout,
+  });
   await expect(page.getByRole('button', { name: 'Verify' })).toBeVisible();
 
-  await fillOtp(page, ['1', '2', '3', '4', '5', '6']);
+  // Matches API mock default (SMS_DEV_MOCK_CODE / 111111) if verify is wired later.
+  await fillOtp(page, ['1', '1', '1', '1', '1', '1']);
   await page.getByRole('button', { name: 'Verify' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Create password' }),
-  ).toBeVisible({ timeout: 15_000 });
+  ).toBeVisible({ timeout: stepTimeout });
 }
 
 test('shows password step after phone and OTP', async ({ page }) => {

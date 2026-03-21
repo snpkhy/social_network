@@ -75,7 +75,12 @@ export default function VerificationStep({ phoneNumber, onNext, onBack }: Verifi
         <ShieldCheck className="w-8 h-8 text-purple-700 animate-pulse" />
       </div>
 
-      <h2 className="text-center mb-2 text-gray-800">Verify your phone</h2>
+      <h2
+        className="text-center mb-2 text-gray-800"
+        data-testid="register-verify-title"
+      >
+        Verify your phone
+      </h2>
       <p className="text-center text-gray-700 mb-8">
         Enter the verification code sent to {phoneNumber}
       </p>
