@@ -35,7 +35,7 @@ async function goThroughPhoneAndOtp(page: Page, phone: string) {
   ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Verify' })).toBeVisible();
 
-  await fillOtp(page, ['1', '1', '1', '1', '1', '1']);
+  await fillOtp(page, ['1', '2', '3', '4', '5', '6']);
   await page.getByRole('button', { name: 'Verify' }).click();
 
   await expect(
@@ -44,7 +44,7 @@ async function goThroughPhoneAndOtp(page: Page, phone: string) {
 }
 
 test('shows password step after phone and OTP', async ({ page }) => {
-  await goThroughPhoneAndOtp(page, '+380635135971');
+  await goThroughPhoneAndOtp(page, uniqueUaPhone());
 
   await expect(page.locator('#password')).toBeVisible();
 });
