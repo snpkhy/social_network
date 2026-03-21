@@ -30,7 +30,6 @@ export default function RegisterPage() {
       } else if (currentStep === 2) {
         setCurrentStep(3);
       } else if (currentStep === 3) {
-        // Password step - register and move to success
         handleRegister();
       }
     };
@@ -40,7 +39,6 @@ export default function RegisterPage() {
       setIsSubmitting(true);
 
       try {
-        // Generate username from phone if not set
         const username = `user_${formData.phone.replace(/\D/g, '').slice(-8)}`;
 
         await api.register({
@@ -77,7 +75,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="w-full max-w-lg relative z-10">
-          {/* Steps Indicator */}
+          {/* Steps Indicator */} 
           <div className="mb-8">
             <div className="flex items-center justify-between relative">
               {/* Progress Line */}
@@ -204,6 +202,8 @@ export default function RegisterPage() {
                 setPassword={(value) => updateFormData('password', value)}
                 onNext={handleNext}
                 onBack={handleBack}
+                isSubmitting={isSubmitting}
+                error={status?.type === "error" ? status.message : null}
               />
             )}
 
