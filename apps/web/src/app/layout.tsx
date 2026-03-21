@@ -18,6 +18,7 @@ export const metadata: Metadata = {
 };
 
 import StoreProvider from "@/store/StoreProvider";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 
 export default function RootLayout({
   children,
@@ -30,7 +31,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-hidden`}
       >
         <StoreProvider>
-          {children}
+          <AuthProvider>{children}</AuthProvider>
         </StoreProvider>
       </body>
     </html>

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { RegisterDto, LoginDto } from '@repo/types';
+import { RegisterDto, LoginDto, UpdateProfileDto } from '@repo/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -84,6 +84,28 @@ export const api = {
 
     async getMe() {
         return $api.get('/users/me').then(res => res.data);
+    },
+
+    async updateMe(data: UpdateProfileDto) {
+        return $api.patch('/users/me', data).then(res => res.data);
+    },
+
+    async uploadAvatar(file: File) {
+        const form = new FormData();
+        form.append('file', file);
+        // Instance default is application/json — that breaks multipart; let the browser set boundary.
+        return $api
+            .post('/users/me/avatar', form, {
+                transformRequest: [
+                    (data, headers) => {
+                        if (data instanceof FormData) {
+                            delete (headers as Record<string, string>)['Content-Type'];
+                        }
+                        return data;
+                    },
+                ],
+            })
+            .then((res) => res.data);
     },
 
     async getChats() {

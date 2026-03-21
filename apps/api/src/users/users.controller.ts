@@ -1,6 +1,23 @@
-import { Controller, Get, Query, UseGuards, Request, NotFoundException } from '@nestjs/common';
+import {
+    Body,
+    Controller,
+    Get,
+    MaxFileSizeValidator,
+    ParseFilePipe,
+    Patch,
+    Post,
+    Query,
+    Request,
+    UploadedFile,
+    UseGuards,
+    UseInterceptors,
+    NotFoundException,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from 'src/auth/auth.guard';
+import { UpdateProfileDto } from '@repo/types';
+import type { MemoryUploadedFile } from './uploaded-file.type';
 
 @Controller('users')
 export class UsersController {
@@ -20,6 +37,34 @@ export class UsersController {
         }
 
         return user;
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Patch('me')
+    async patchMe(@Request() req, @Body() dto: UpdateProfileDto) {
+        if (!req.user?.id) {
+            throw new Error('User not found in request');
+        }
+        return this.usersService.updateProfile(req.user.id, dto);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('me/avatar')
+    @UseInterceptors(FileInterceptor('file'))
+    async uploadAvatar(
+        @Request() req,
+        @UploadedFile(
+            new ParseFilePipe({
+                fileIsRequired: true,
+                validators: [new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 })],
+            }),
+        )
+        file: MemoryUploadedFile,
+    ) {
+        if (!req.user?.id) {
+            throw new Error('User not found in request');
+        }
+        return this.usersService.saveAvatar(req.user.id, file);
     }
 
     @UseGuards(JwtAuthGuard)
