@@ -11,12 +11,11 @@ async function bootstrap() {
     whitelist: true,
   }));
 
-  // `origin: '*'` is invalid with `credentials: true` (browser blocks). Reflect request origin when unset.
   const clientUrl = process.env.CLIENT_URL;
   app.enableCors({
     origin: clientUrl
       ? clientUrl.split(',').map((o) => o.trim())
-      : true,
+      : ['http://localhost:3001'],
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['Authorization'],
