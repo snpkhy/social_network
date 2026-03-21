@@ -24,6 +24,12 @@ export default function RegisterPage() {
       if (status) setStatus(null);
     };
 
+    const continueFromPhoneStep = (phone: string) => {
+      setFormData((prev) => ({ ...prev, phone }));
+      setCurrentStep(2);
+      if (status) setStatus(null);
+    };
+
     const handleNext = () => {
       if (currentStep === 1 && formData.phone) {
         setCurrentStep(2);
@@ -181,10 +187,10 @@ export default function RegisterPage() {
               </p>
             )}
             {currentStep === 1 && (
-              <StepPhone 
+              <StepPhone
                 phone={formData.phone}
                 onPhoneChange={(value) => updateFormData('phone', value)}
-                onNext={handleNext}
+                onContinueWithPhone={continueFromPhoneStep}
               />
             )}
 

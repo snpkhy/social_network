@@ -5,12 +5,13 @@ import { Phone } from "lucide-react";
 import Link from "next/link";
 
 interface StepPhoneProps {
-    phone: string; 
-    onPhoneChange: (phone: string) => void
-    onNext: () => void
+    phone: string;
+    onPhoneChange: (phone: string) => void;
+    /** Called with the validated phone so the parent can advance even if state is one frame behind (e.g. E2E). */
+    onContinueWithPhone: (phone: string) => void;
 }
 
-export default function StepPhone({ phone, onPhoneChange, onNext }: StepPhoneProps) {
+export default function StepPhone({ phone, onPhoneChange, onContinueWithPhone }: StepPhoneProps) {
     const [error, setError] = useState('');
 
     const validatePhone = (phone: string) => {
@@ -29,7 +30,7 @@ export default function StepPhone({ phone, onPhoneChange, onNext }: StepPhonePro
           return;
         }
         setError('');
-        onNext();
+        onContinueWithPhone(phone);
     };
       
     return (
