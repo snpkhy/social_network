@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, ForbiddenException, forwardRef, Inject } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
+import { Prisma } from "src/generated/prisma";
 import { ChatsGateway } from "./chats.gateway";
 
 @Injectable()
@@ -91,7 +92,7 @@ export class ChatsService {
   }
 
   async getUserChats(userId: string) {
-    return this.prisma.chat.findMany({
+    const chats = await this.prisma.chat.findMany({
       where: {
         members: {
           some: {
@@ -124,6 +125,36 @@ export class ChatsService {
         },
       },
     });
+
+    return Promise.all(
+      chats.map(async (chat) => {
+        const member = chat.members.find((m) => m.userId === userId);
+        const since = member?.lastReadAt ?? member?.joinedAt ?? new Date(0);
+        const unreadCount = await this.prisma.message.count({
+          where: {
+            chatId: chat.id,
+            senderId: { not: userId },
+            createdAt: { gt: since },
+          },
+        });
+        return { ...chat, unreadCount };
+      }),
+    );
+  }
+
+  /** Усі непрочитані вхідні повідомлення по чатах користувача (один запит). */
+  async getTotalUnreadCount(userId: string): Promise<number> {
+    const rows = await this.prisma.$queryRaw<[{ count: bigint }]>(
+      Prisma.sql`
+        SELECT COUNT(*)::bigint AS count
+        FROM "Message" m
+        INNER JOIN "ChatMember" cm
+          ON cm."chatId" = m."chatId" AND cm."userId" = ${userId}
+        WHERE m."senderId" <> ${userId}
+          AND m."createdAt" > COALESCE(cm."lastReadAt", cm."joinedAt", TIMESTAMP '1970-01-01')
+      `,
+    );
+    return Number(rows[0]?.count ?? 0);
   }
 
   async mardAsRead(chatId: string, userId: string) {

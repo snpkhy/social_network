@@ -112,6 +112,10 @@ export const api = {
         return $api.get('/chats').then(res => res.data);
     },
 
+    async getUnreadMessagesCount() {
+        return $api.get('/chats/unread-count').then((res) => res.data.total as number);
+    },
+
     async getMessages(chatId: string) {
         return $api.get(`/messages/${chatId}`).then(res => res.data);
     },

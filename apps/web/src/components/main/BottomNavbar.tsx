@@ -1,9 +1,14 @@
 'use client'
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { Brain, Phone, Settings, User } from "lucide-react";
 
 import { Tab } from "@/types/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { initialsFromUsername } from "@/lib/userDisplay";
+import { api } from "@/lib/api";
 
 interface ButtomNavbarProps {
   activeTab?: Tab;
@@ -11,6 +16,43 @@ interface ButtomNavbarProps {
 }
 
 export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: ButtomNavbarProps) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const avatar = user?.avatarUrl?.trim();
+  const initials = initialsFromUsername(user?.username);
+  const [unreadTotal, setUnreadTotal] = useState(0);
+
+  const loadUnread = useCallback(() => {
+    if (!user?.id) return;
+    api
+      .getUnreadMessagesCount()
+      .then(setUnreadTotal)
+      .catch(() => setUnreadTotal(0));
+  }, [user?.id]);
+
+  useEffect(() => {
+    loadUnread();
+  }, [loadUnread, pathname]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const interval = setInterval(loadUnread, 12000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadUnread();
+    };
+    const onSocketHint = () => loadUnread();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("social:unread-refresh", onSocketHint);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("social:unread-refresh", onSocketHint);
+    };
+  }, [user?.id, loadUnread]);
+
+  const badgeText =
+    unreadTotal > 99 ? "99+" : unreadTotal > 0 ? String(unreadTotal) : null;
+
   return (
     <div className="backdrop-blur-xl bg-white/30 border-t border-white/20 px-6 py-2 w-full rounded-3xl flex items-center justify-between">
       <button
@@ -58,12 +100,19 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
         </div>
       </Link>
 
-      <Link href="/home" className="relative shrink-0">
-        <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-rose-400 overflow-hidden shadow-lg border-2 border-white">
+      <Link href="/home" className="relative shrink-0" title="Профіль">
+        <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-rose-400 overflow-hidden shadow-lg border-2 border-white flex items-center justify-center text-[10px] font-bold text-white">
+          {avatar ? (
+            <img src={avatar} alt="" className="w-full h-full object-cover" />
+          ) : (
+            initials
+          )}
         </div>
-        <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-linear-to-r from-violet-400 to-rose-500 flex items-center justify-center border-2 border-white">
-          <span className="text-[10px] font-bold text-white">15</span>
-        </div>
+        {badgeText ? (
+          <div className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-0.5 rounded-full bg-linear-to-r from-violet-400 to-rose-500 flex items-center justify-center border-2 border-white">
+            <span className="text-[10px] font-bold text-white tabular-nums leading-none">{badgeText}</span>
+          </div>
+        ) : null}
       </Link>
     </div>
   );

@@ -36,6 +36,12 @@ export default function MessengerApp() {
 
     socket.emit('userConnected', user.id);
 
+    const bumpUnreadBadge = () => {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('social:unread-refresh'));
+      }
+    };
+
     const handleGlobalNewMessage = (msg: any) => {
       setChats(prevChats => prevChats.map(chat => {
         if (chat.id === msg.chatId) {
@@ -46,6 +52,7 @@ export default function MessengerApp() {
         }
         return chat;
       }));
+      bumpUnreadBadge();
     };
 
     const handleUserOnline = (userId: string) => {
@@ -78,6 +85,7 @@ export default function MessengerApp() {
 
     const handleNewChat = (newChat: any) => {
       setChats(prev => prev.some(c => c.id === newChat.id) ? prev : [newChat, ...prev]);
+      bumpUnreadBadge();
     };
 
     socket.on('newMessage', handleGlobalNewMessage);
