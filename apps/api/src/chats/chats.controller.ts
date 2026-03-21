@@ -1,19 +1,25 @@
-import { Controller, Get, Post, Body } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
 import { ChatsService } from './chats.service';
+import { JwtAuthGuard } from 'src/auth/auth.guard';
 
 @Controller('chats')
+@UseGuards(JwtAuthGuard)
 export class ChatsController {
-  constructor(private chatsService: ChatsService) {}
+  constructor(private chatsService: ChatsService) { }
+
+  @Get('unread-count')
+  async getUnreadCount(@Request() req: any) {
+    const total = await this.chatsService.getTotalUnreadCount(req.user.id);
+    return { total };
+  }
 
   @Get()
-  getMyChats() {
-    const userId = 'mock-user-id'; // потім з JWT
-    return this.chatsService.getUserChats(userId);
+  getMyChats(@Request() req: any) {
+    return this.chatsService.getUserChats(req.user.id);
   }
 
   @Post('direct')
-  createDirectChat(@Body('userId') otherUserId: string) {
-    const myId = 'mock-user-id';
-    return this.chatsService.getOrCreateDirectChat(myId, otherUserId);
+  createDirectChat(@Request() req: any, @Body('userId') otherUserId: string) {
+    return this.chatsService.getOrCreateDirectChat(req.user.id, otherUserId);
   }
 }

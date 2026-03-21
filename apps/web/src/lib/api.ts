@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { RegisterDto, LoginDto, AuthResponse } from '@repo/types';
+import { RegisterDto, LoginDto, UpdateProfileDto } from '@repo/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -11,87 +11,35 @@ const $api = axios.create({
     }
 });
 
-// Token management
-const ACCESS_TOKEN_KEY = 'auth_token';
-const REFRESH_TOKEN_KEY = 'refresh_token';
-
-export const tokenStorage = {
-    getAccessToken: () => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem(ACCESS_TOKEN_KEY);
-        }
-        return null;
-    },
-    setAccessToken: (token: string) => {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(ACCESS_TOKEN_KEY, token);
-        }
-    },
-    getRefreshToken: () => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem(REFRESH_TOKEN_KEY);
-        }
-        return null;
-    },
-    setRefreshToken: (token: string) => {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(REFRESH_TOKEN_KEY, token);
-        }
-    },
-    setTokens: (accessToken: string, refreshToken: string) => {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-            localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-            document.cookie = `auth_token=${accessToken}; path=/; max-age=${15 * 60}; SameSite=Lax`;
-            document.cookie = `refresh_token=${refreshToken}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
-        }
-    },
-    remove: () => {
-        if (typeof window !== 'undefined') {
-            localStorage.removeItem(ACCESS_TOKEN_KEY);
-            localStorage.removeItem(REFRESH_TOKEN_KEY);
-            // Remove cookies
-            document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-            document.cookie = 'refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-        }
-    }
-};
-
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value?: any) => void; reject: (reason?: any) => void }> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: any) => {
     failedQueue.forEach(prom => {
         if (error) {
             prom.reject(error);
         } else {
-            prom.resolve(token);
+            prom.resolve();
         }
     });
     failedQueue = [];
 };
 
-// Add token to requests
-$api.interceptors.request.use((config) => {
-    const token = tokenStorage.getAccessToken();
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-});
-
-// Handle 401 errors and refresh token
 $api.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
 
         if (error.response?.status === 401 && !originalRequest._retry) {
+
+            if (originalRequest.url.includes('/auth/refresh') || originalRequest.url.includes('/auth/login')) {
+                return Promise.reject(error);
+            }
+
             if (isRefreshing) {
                 return new Promise((resolve, reject) => {
                     failedQueue.push({ resolve, reject });
-                }).then(token => {
-                    originalRequest.headers.Authorization = `Bearer ${token}`;
+                }).then(() => {
                     return $api(originalRequest);
                 }).catch(err => {
                     return Promise.reject(err);
@@ -101,30 +49,13 @@ $api.interceptors.response.use(
             originalRequest._retry = true;
             isRefreshing = true;
 
-            const refreshToken = tokenStorage.getRefreshToken();
-            if (!refreshToken) {
-                tokenStorage.remove();
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/auth/login';
-                }
-                processQueue(error, null);
-                return Promise.reject(error);
-            }
-
             try {
-                const response = await axios.post(`${API_URL}/auth/refresh`, {
-                    refreshToken
-                });
+                await $api.post('/auth/refresh');
 
-                const { accessToken, refreshToken: newRefreshToken } = response.data;
-                tokenStorage.setTokens(accessToken, newRefreshToken);
-
-                originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-                processQueue(null, accessToken);
+                processQueue(null);
                 return $api(originalRequest);
             } catch (refreshError) {
-                processQueue(refreshError, null);
-                tokenStorage.remove();
+                processQueue(refreshError);
                 if (typeof window !== 'undefined') {
                     window.location.href = '/auth/login';
                 }
@@ -139,65 +70,61 @@ $api.interceptors.response.use(
 );
 
 export const api = {
-    async register(data: RegisterDto): Promise<string> {
-        const response = await $api.post<string>('/auth/register', data);
-        return response.data;
+    async register(data: RegisterDto) {
+        return $api.post('/auth/register', data).then(res => res.data);
     },
 
-    async login(data: LoginDto): Promise<AuthResponse> {
-        const response = await $api.post<any>('/auth/login', data);
-        
-        let accessToken: string | undefined;
-        let refreshToken: string | undefined;
-        
-        if (response.data.accessToken && response.data.refreshToken) {
-            accessToken = response.data.accessToken;
-            refreshToken = response.data.refreshToken;
-        } else if (response.data.token) {
-            accessToken = response.data.token;
-            refreshToken = response.data.token;
-        }
-        
-        if (!accessToken) {
-            throw new Error('Invalid response from server: missing tokens');
-        }
-        
-        tokenStorage.setTokens(accessToken, refreshToken || accessToken);
-        
-        return {
-            message: response.data.message || 'Login successful',
-            accessToken,
-            refreshToken: refreshToken || accessToken,
-            user: response.data.user,
-        };
-    },
-
-    async refresh(refreshToken: string) {
-        try {
-            const response = await $api.post<{ accessToken: string; refreshToken: string }>('/auth/refresh', {
-                refreshToken
-            });
-            if (response.data.accessToken && response.data.refreshToken) {
-                tokenStorage.setTokens(response.data.accessToken, response.data.refreshToken);
-            }
-            return response.data;
-        }
-        catch (err) {
-            throw err;
-        }
+    async login(data: LoginDto) {
+        return $api.post('/auth/login', data).then(res => res.data);
     },
 
     async logout() {
-        tokenStorage.remove();
+        return $api.post('/auth/logout').then(res => res.data);
     },
 
     async getMe() {
-        try {
-            const response = await $api.get('/users/me');
-            return response.data;
-        }
-        catch (err) {
-            throw err;
-        }
-    }
+        return $api.get('/users/me').then(res => res.data);
+    },
+
+    async updateMe(data: UpdateProfileDto) {
+        return $api.patch('/users/me', data).then(res => res.data);
+    },
+
+    async uploadAvatar(file: File) {
+        const form = new FormData();
+        form.append('file', file);
+        // Instance default is application/json — that breaks multipart; let the browser set boundary.
+        return $api
+            .post('/users/me/avatar', form, {
+                transformRequest: [
+                    (data, headers) => {
+                        if (data instanceof FormData) {
+                            delete (headers as Record<string, string>)['Content-Type'];
+                        }
+                        return data;
+                    },
+                ],
+            })
+            .then((res) => res.data);
+    },
+
+    async getChats() {
+        return $api.get('/chats').then(res => res.data);
+    },
+
+    async getUnreadMessagesCount() {
+        return $api.get('/chats/unread-count').then((res) => res.data.total as number);
+    },
+
+    async getMessages(chatId: string) {
+        return $api.get(`/messages/${chatId}`).then(res => res.data);
+    },
+
+    async searchUser(username: string) {
+        return $api.get(`/users/search?username=${encodeURIComponent(username)}`).then(res => res.data);
+    },
+
+    async createDirectChat(userId: string) {
+        return $api.post('/chats/direct', { userId }).then(res => res.data);
+    },
 }

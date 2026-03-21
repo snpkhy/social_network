@@ -285,8 +285,8 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 7.2.0
-   * Query Engine version: 0c8ef2ce45c83248ab3df073180d5eda9e8be7a3
+   * Prisma Client JS version: 7.3.0
+   * Query Engine version: 9d6ad21cbbceab97458517b147a6a09ff43aa735
    */
   export type PrismaVersion = {
     client: string
@@ -1361,6 +1361,8 @@ export namespace Prisma {
     passwordHash: string | null
     avatarUrl: string | null
     bio: string | null
+    online: boolean | null
+    lastSeen: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1372,6 +1374,8 @@ export namespace Prisma {
     passwordHash: string | null
     avatarUrl: string | null
     bio: string | null
+    online: boolean | null
+    lastSeen: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1383,6 +1387,8 @@ export namespace Prisma {
     passwordHash: number
     avatarUrl: number
     bio: number
+    online: number
+    lastSeen: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -1396,6 +1402,8 @@ export namespace Prisma {
     passwordHash?: true
     avatarUrl?: true
     bio?: true
+    online?: true
+    lastSeen?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1407,6 +1415,8 @@ export namespace Prisma {
     passwordHash?: true
     avatarUrl?: true
     bio?: true
+    online?: true
+    lastSeen?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1418,6 +1428,8 @@ export namespace Prisma {
     passwordHash?: true
     avatarUrl?: true
     bio?: true
+    online?: true
+    lastSeen?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -1502,6 +1514,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl: string | null
     bio: string | null
+    online: boolean
+    lastSeen: Date | null
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
@@ -1530,6 +1544,8 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    online?: boolean
+    lastSeen?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     chatMembers?: boolean | User$chatMembersArgs<ExtArgs>
@@ -1545,6 +1561,8 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    online?: boolean
+    lastSeen?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -1556,6 +1574,8 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    online?: boolean
+    lastSeen?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -1567,11 +1587,13 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    online?: boolean
+    lastSeen?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "phone" | "passwordHash" | "avatarUrl" | "bio" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "phone" | "passwordHash" | "avatarUrl" | "bio" | "online" | "lastSeen" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chatMembers?: boolean | User$chatMembersArgs<ExtArgs>
     messages?: boolean | User$messagesArgs<ExtArgs>
@@ -1595,6 +1617,8 @@ export namespace Prisma {
       passwordHash: string
       avatarUrl: string | null
       bio: string | null
+      online: boolean
+      lastSeen: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -2029,6 +2053,8 @@ export namespace Prisma {
     readonly passwordHash: FieldRef<"User", 'String'>
     readonly avatarUrl: FieldRef<"User", 'String'>
     readonly bio: FieldRef<"User", 'String'>
+    readonly online: FieldRef<"User", 'Boolean'>
+    readonly lastSeen: FieldRef<"User", 'DateTime'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -6805,6 +6831,8 @@ export namespace Prisma {
     passwordHash: 'passwordHash',
     avatarUrl: 'avatarUrl',
     bio: 'bio',
+    online: 'online',
+    lastSeen: 'lastSeen',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -6899,6 +6927,13 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Boolean'
+   */
+  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
    * Reference to a field of type 'DateTime'
    */
   export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -6967,6 +7002,8 @@ export namespace Prisma {
     passwordHash?: StringFilter<"User"> | string
     avatarUrl?: StringNullableFilter<"User"> | string | null
     bio?: StringNullableFilter<"User"> | string | null
+    online?: BoolFilter<"User"> | boolean
+    lastSeen?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     chatMembers?: ChatMemberListRelationFilter
@@ -6981,6 +7018,8 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrderInput | SortOrder
     bio?: SortOrderInput | SortOrder
+    online?: SortOrder
+    lastSeen?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     chatMembers?: ChatMemberOrderByRelationAggregateInput
@@ -6998,6 +7037,8 @@ export namespace Prisma {
     passwordHash?: StringFilter<"User"> | string
     avatarUrl?: StringNullableFilter<"User"> | string | null
     bio?: StringNullableFilter<"User"> | string | null
+    online?: BoolFilter<"User"> | boolean
+    lastSeen?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     chatMembers?: ChatMemberListRelationFilter
@@ -7012,6 +7053,8 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrderInput | SortOrder
     bio?: SortOrderInput | SortOrder
+    online?: SortOrder
+    lastSeen?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
@@ -7029,6 +7072,8 @@ export namespace Prisma {
     passwordHash?: StringWithAggregatesFilter<"User"> | string
     avatarUrl?: StringNullableWithAggregatesFilter<"User"> | string | null
     bio?: StringNullableWithAggregatesFilter<"User"> | string | null
+    online?: BoolWithAggregatesFilter<"User"> | boolean
+    lastSeen?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
   }
@@ -7265,6 +7310,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
@@ -7279,6 +7326,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
@@ -7293,6 +7342,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
@@ -7307,6 +7358,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
@@ -7321,6 +7374,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -7332,6 +7387,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -7343,6 +7400,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -7597,6 +7656,22 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type DateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -7650,6 +7725,8 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrder
     bio?: SortOrder
+    online?: SortOrder
+    lastSeen?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -7661,6 +7738,8 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrder
     bio?: SortOrder
+    online?: SortOrder
+    lastSeen?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -7672,6 +7751,8 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrder
     bio?: SortOrder
+    online?: SortOrder
+    lastSeen?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -7710,6 +7791,28 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -7761,17 +7864,6 @@ export namespace Prisma {
     _max?: NestedEnumChatTypeFilter<$PrismaModel>
   }
 
-  export type DateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
   export type ChatScalarRelationFilter = {
     is?: ChatWhereInput
     isNot?: ChatWhereInput
@@ -7809,20 +7901,6 @@ export namespace Prisma {
     userId?: SortOrder
     joinedAt?: SortOrder
     lastReadAt?: SortOrder
-  }
-
-  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type MessageCountOrderByAggregateInput = {
@@ -7941,6 +8019,14 @@ export namespace Prisma {
 
   export type NullableStringFieldUpdateOperationsInput = {
     set?: string | null
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
   }
 
   export type DateTimeFieldUpdateOperationsInput = {
@@ -8131,10 +8217,6 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput
   }
 
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
-  }
-
   export type ChatUpdateOneRequiredWithoutMembersNestedInput = {
     create?: XOR<ChatCreateWithoutMembersInput, ChatUncheckedCreateWithoutMembersInput>
     connectOrCreate?: ChatCreateOrConnectWithoutMembersInput
@@ -8225,6 +8307,22 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type NestedDateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -8292,6 +8390,28 @@ export namespace Prisma {
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
   export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -8321,31 +8441,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumChatTypeFilter<$PrismaModel>
     _max?: NestedEnumChatTypeFilter<$PrismaModel>
-  }
-
-  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
-  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type NestedEnumMediaTypeFilter<$PrismaModel = never> = {
@@ -8629,6 +8724,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: MessageCreateNestedManyWithoutSenderInput
@@ -8642,6 +8739,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
@@ -8696,6 +8795,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: MessageUpdateManyWithoutSenderNestedInput
@@ -8709,6 +8810,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -8741,6 +8844,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
@@ -8754,6 +8859,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
@@ -8808,6 +8915,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
@@ -8821,6 +8930,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
@@ -8834,6 +8945,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
@@ -8847,6 +8960,8 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
@@ -8876,6 +8991,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
@@ -8889,6 +9006,8 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
