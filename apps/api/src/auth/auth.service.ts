@@ -1,10 +1,11 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto, RegisterDto } from '@repo/types';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
 import { User } from 'src/generated/prisma';
+import { TwilioVerifyService } from './twilio-verify.service';
 
 @Injectable()
 export class AuthService {
@@ -12,13 +13,44 @@ export class AuthService {
 
     constructor (
         private readonly usersService: UsersService,
-        private readonly jwtService: JwtService
+        private readonly jwtService: JwtService,
+        private readonly twilioVerifyService: TwilioVerifyService,
     ) {
         const secret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
         if (!secret) {
             throw new Error('JWT_REFRESH_SECRET or JWT_SECRET must be defined');
         }
         this.refreshSecret = secret;
+    }
+
+    async phoneStart(phone: string) {
+        try {
+            const res = await this.twilioVerifyService.startSms(phone);
+            if (!res?.sid) {
+                throw new BadRequestException('Failed to send code');
+            }
+            return { ok: true };
+        } catch (error) {
+            if (error instanceof BadRequestException) {
+                throw error;
+            }
+            throw new BadGatewayException('SMS provider error');
+        }
+    }
+
+    async phoneVerify(phone: string, code: string) {
+        try {
+            const res = await this.twilioVerifyService.checkCode(phone, code);
+            if (!res?.valid) {
+                throw new BadRequestException('Invalid code');
+            }
+            return { ok: true };
+        } catch (error) {
+            if (error instanceof BadRequestException) {
+                throw error;
+            }
+            throw new BadGatewayException('SMS provider error');
+        }
     }
 
     async register(dto: RegisterDto) {

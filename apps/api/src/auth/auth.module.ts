@@ -6,6 +6,7 @@ import { JwtStrategy } from './jwt.strategy';
 import { JwtAuthGuard } from './auth.guard';
 import { RateLimitGuard } from './rate-limit.guard';
 import { UsersModule } from '../users/users.module';
+import { TwilioVerifyService } from './twilio-verify.service';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret';
  
@@ -22,6 +23,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret';
     JwtStrategy, 
     JwtAuthGuard, 
     RateLimitGuard,
+    TwilioVerifyService,
     {
       provide: 'JWT_SECRET',
       useValue: JWT_SECRET,
