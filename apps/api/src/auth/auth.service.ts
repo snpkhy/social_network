@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto, RegisterDto } from '@repo/types';
@@ -24,19 +24,27 @@ export class AuthService {
     }
 
     async phoneStart(phone: string) {
-        const res = await this.twilioVerifyService.startSms(phone);
-        if (!res?.sid) {
-            throw new BadRequestException('Failed to send code');
+        try {
+            const res = await this.twilioVerifyService.startSms(phone);
+            if (!res?.sid) {
+                throw new BadRequestException('Failed to send code');
+            }
+            return { ok: true };
+        } catch {
+            throw new BadGatewayException('SMS provider error');
         }
-        return { ok: true };
     }
 
     async phoneVerify(phone: string, code: string) {
-        const res = await this.twilioVerifyService.checkCode(phone, code);
-        if (!res?.valid) {
+        try {
+            const res = await this.twilioVerifyService.checkCode(phone, code);
+            if (!res?.valid) {
             throw new BadRequestException('Invalid code');
         }
-        return { ok: true };
+            return { ok: true };
+        } catch {
+            throw new BadGatewayException('SMS provider error');
+        }
     }
 
     async register(dto: RegisterDto) {

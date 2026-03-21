@@ -62,14 +62,22 @@ import { PhoneVerifyDto } from './dto/phone-verify.dto';
   
     @UseGuards(RateLimitGuard)
     @Post('phone-start')
-    @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
+    @UsePipes(new ValidationPipe({ 
+      whitelist: true, 
+      transform: true,
+      exceptionFactory: formatValidationErrors,
+    }))
     async phoneStart(@Body() dto: PhoneStartDto) {
       return this.authService.phoneStart(dto.phone);
     }
 
     @UseGuards(RateLimitGuard)
     @Post('phone-verify')
-    @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
+    @UsePipes(new ValidationPipe({ 
+      whitelist: true, 
+      transform: true,
+      exceptionFactory: formatValidationErrors,
+    }))
     async phoneVerify(@Body() dto: PhoneVerifyDto) {
       return this.authService.phoneVerify(dto.phone, dto.code);
     }

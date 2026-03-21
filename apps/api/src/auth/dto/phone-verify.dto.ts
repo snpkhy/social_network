@@ -1,8 +1,7 @@
-import { IsString, Matches } from 'class-validator';
+import { IsPhoneNumber, IsString, Matches } from 'class-validator';
 
 export class PhoneVerifyDto {
-  @IsString()
-  @Matches(/^\+\d{8,15}$/)
+  @IsPhoneNumber()
   phone!: string;
 
   @IsString()
