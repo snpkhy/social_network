@@ -36,9 +36,8 @@ async function goThroughPhoneAndOtp(page: Page, phone: string) {
     page.getByRole('heading', { name: 'Registration' }),
   ).toBeVisible({ timeout: stepTimeout });
 
-  const phoneInput = page.getByRole('textbox', { name: 'Phone number' });
+  const phoneInput = page.getByTestId('register-phone-input');
   await phoneInput.fill(phone);
-  // Parent only advances when formData.phone is set; wait so WebKit/Firefox do not outrun React state.
   await expect(phoneInput).toHaveValue(phone);
 
   await page.getByRole('button', { name: 'Continue' }).click();

@@ -57,7 +57,10 @@ $api.interceptors.response.use(
             } catch (refreshError) {
                 processQueue(refreshError);
                 if (typeof window !== 'undefined') {
-                    window.location.href = '/auth/login';
+                    const path = window.location.pathname;
+                    if (!path.startsWith('/auth/')) {
+                        window.location.href = '/auth/login';
+                    }
                 }
                 return Promise.reject(refreshError);
             } finally {

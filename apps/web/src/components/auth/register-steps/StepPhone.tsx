@@ -52,6 +52,7 @@ export default function StepPhone({ phone, onPhoneChange, onContinueWithPhone }:
                 <input
                     type="tel"
                     id="phone"
+                    data-testid="register-phone-input"
                     value={phone}
                     onChange={(e) => {
                     onPhoneChange(e.target.value);
