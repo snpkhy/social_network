@@ -1,8 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 
-test.describe.configure({ mode: 'serial' });
-
 test.beforeEach(async ({ context }) => {
   await context.clearCookies();
   await context.addInitScript(() => {
@@ -16,10 +14,14 @@ function uniqueUaPhone(): string {
 }
 
 async function fillOtp(page: Page, digits: string[]) {
+  if (digits.length !== 6) {
+    throw new Error(`OTP must contain exactly 6 digits, got ${digits.length}`);
+  }
+
   const otpInputs = page.locator('input[inputmode="numeric"]');
   await expect(otpInputs).toHaveCount(6, { timeout: 15_000 });
-  for (let i = 0; i < digits.length; i++) {
-    await otpInputs.nth(i).fill(digits[i]);
+  for (const [i, digit] of digits.entries()) {
+    await otpInputs.nth(i).fill(digit);
   }
 }
 
