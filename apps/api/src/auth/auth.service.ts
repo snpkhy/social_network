@@ -30,7 +30,10 @@ export class AuthService {
                 throw new BadRequestException('Failed to send code');
             }
             return { ok: true };
-        } catch {
+        } catch (error) {
+            if (error instanceof BadRequestException) {
+                throw error;
+            }
             throw new BadGatewayException('SMS provider error');
         }
     }
@@ -39,10 +42,13 @@ export class AuthService {
         try {
             const res = await this.twilioVerifyService.checkCode(phone, code);
             if (!res?.valid) {
-            throw new BadRequestException('Invalid code');
-        }
+                throw new BadRequestException('Invalid code');
+            }
             return { ok: true };
-        } catch {
+        } catch (error) {
+            if (error instanceof BadRequestException) {
+                throw error;
+            }
             throw new BadGatewayException('SMS provider error');
         }
     }
