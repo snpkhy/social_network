@@ -10,7 +10,7 @@ interface VerificationScreenProps {
     onBack: () => void;
   }
 
-export default function StepVerification({ verificationCode: _verificationCode, onCodeChange, onSubmit, onBack }: VerificationScreenProps) {
+export default function StepVerification({ onCodeChange, onSubmit, onBack }: VerificationScreenProps) {
 
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const inputRefs = useRef<HTMLInputElement[]>([]);
@@ -115,7 +115,7 @@ export default function StepVerification({ verificationCode: _verificationCode, 
       </form>
 
       <p className="text-center text-sm text-gray-700 mt-6">
-        Didn't receive a code?{' '}
+        Didn&apos;t receive a code?{' '}
         <button className="text-purple-700 hover:text-purple-800">
           Resend
         </button>

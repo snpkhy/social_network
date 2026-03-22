@@ -94,7 +94,7 @@ export default function MessengerApp() {
       socket.off('userOnline', handleUserOnline);
       socket.off('userOffline', handleUserOffline);
     };
-  }, [user?.id]); // Removed socketRef from deps to prevent infinite re-renders
+  }, [user?.id, socketRef]);
 
   const currentChat = chats.find(chat => String(chat.id) === selectedChat);
 

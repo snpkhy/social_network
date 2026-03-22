@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       socket.off('connect', announce);
     };
-  }, [user?.id]);
+  }, [user?.id, socketRef]);
 
   const logout = useCallback(async () => {
     try {

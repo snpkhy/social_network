@@ -7,18 +7,21 @@ const SOCKET_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 let socketInstance: Socket | null = null;
 
-export function useSocket() {
+function getSocket() {
     if (typeof window !== 'undefined' && !socketInstance) {
         socketInstance = io(SOCKET_URL, {
             withCredentials: true,
             transports: ['websocket'],
         });
     }
+    return socketInstance;
+}
 
-    const socketRef = useRef<Socket | null>(socketInstance);
+export function useSocket() {
+    const socketRef = useRef<Socket | null>(null);
 
     useEffect(() => {
-        socketRef.current = socketInstance;
+        socketRef.current = getSocket();
     }, []);
 
     return socketRef;

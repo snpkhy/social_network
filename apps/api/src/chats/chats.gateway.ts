@@ -19,7 +19,7 @@ export class ChatsGateway implements OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
-  private connectedUsers = new Map<string, string>(); // socketId -> userId
+  private connectedUsers = new Map<string, string>();
 
   constructor(private prisma: PrismaService) { }
 
@@ -33,12 +33,14 @@ export class ChatsGateway implements OnGatewayDisconnect {
 
     client.join(userId);
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { online: true },
-    });
-
-    this.server.emit('userOnline', userId);
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { online: true },
+      });
+      this.server.emit('userOnline', userId);
+    } catch (error) {
+    }
   }
 
   async handleDisconnect(client: Socket) {
@@ -49,11 +51,14 @@ export class ChatsGateway implements OnGatewayDisconnect {
       setTimeout(async () => {
         const isStillOnline = Array.from(this.connectedUsers.values()).includes(userId);
         if (!isStillOnline) {
-          await this.prisma.user.update({
-            where: { id: userId },
-            data: { online: false, lastSeen: new Date() },
-          });
-          this.server.emit('userOffline', userId);
+          try {
+            await this.prisma.user.update({
+              where: { id: userId },
+              data: { online: false, lastSeen: new Date() },
+            });
+            this.server.emit('userOffline', userId);
+          } catch (error) {
+          }
         }
       }, 2000);
     }

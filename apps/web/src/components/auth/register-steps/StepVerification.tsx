@@ -130,7 +130,7 @@ export default function VerificationStep({ phoneNumber, onNext, onBack }: Verifi
           type="button"
           className="w-full text-sm text-gray-700 hover:text-purple-700 transition-colors mt-4"
         >
-          Didn't receive code? Resend
+          Didn&apos;t receive code? Resend
         </button>
       </form>
     </div>
