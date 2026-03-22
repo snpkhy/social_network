@@ -104,7 +104,7 @@ jobs:
           cd $GITHUB_WORKSPACE
 
           # Чекаємо поки обидва сервери готові
-          npx wait-on http://localhost:8000 http://localhost:3001 --timeout 60000
+          npx wait-on tcp:8000 tcp:3001 --timeout 60000
 
           # Запускаємо тести
           npx playwright test
