@@ -89,8 +89,9 @@
     "coverageDirectory": "../coverage",
     "moduleNameMapper": {
       "^src/(.*)$": "<rootDir>/$1",
-      "^@repo/types$": "<rootDir>/../../packages/types/src/auth.ts",
-      "^@repo/types/(.*)$": "<rootDir>/../../packages/types/src/$1"
+      "^prisma/(.*)$": "<rootDir>/../prisma/$1",
+      "^@repo/types$": "<rootDir>/../../../packages/types/src/auth.ts",
+      "^@repo/types/(.*)$": "<rootDir>/../../../packages/types/src/$1"
     },
     "testEnvironment": "node"
   }
