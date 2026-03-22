@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import Profile from "@/components/settings/Profile";
@@ -46,18 +46,15 @@ export default function SettingsPage() {
   const activeSection = useSelector((state: RootState) => state.settings.activeSection);
   const isMd = useSyncExternalStore(subscribeMd, getMdSnapshot, () => true);
 
-  const [mobileShowMenu, setMobileShowMenu] = useState(true);
-
-  useEffect(() => {
-    if (isMd) setMobileShowMenu(true);
-  }, [isMd]);
+  const [mobileShowMenuInternal, setMobileShowMenuInternal] = useState(true);
+  const mobileShowMenu = isMd ? true : mobileShowMenuInternal;
 
   const handleMobilePickSection = useCallback(() => {
-    if (!isMd) setMobileShowMenu(false);
+    if (!isMd) setMobileShowMenuInternal(false);
   }, [isMd]);
 
   const handleMobileBack = useCallback(() => {
-    setMobileShowMenu(true);
+    setMobileShowMenuInternal(true);
   }, []);
 
   const renderContent = () => {
