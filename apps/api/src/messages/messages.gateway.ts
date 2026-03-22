@@ -31,7 +31,7 @@ export class MessagesGateway {
   ) {
     if (!chatId) return;
 
-    client.join(chatId);
+    void client.join(chatId);
     client.emit('joinedChat', { chatId, message: 'You joined the room' });
   }
 
@@ -73,6 +73,7 @@ export class MessagesGateway {
 
       return message;
     } catch (error) {
+      console.error(error);
       client.emit('error', { message: 'Failed to send message' });
     }
   }
