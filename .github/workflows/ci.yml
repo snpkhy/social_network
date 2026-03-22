@@ -43,9 +43,7 @@ jobs:
         run: npx prisma generate --schema=apps/api/prisma/schema.prisma
 
       - name: Run DB Migrations
-        run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
+        run: DATABASE_URL=postgresql://user:password@localhost:5432/social_network npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
 
       - name: Lint and Type Check
         run: |
@@ -93,10 +91,7 @@ jobs:
           NEXT_PUBLIC_API_URL: http://localhost:8000
 
       - name: Start API server
-        run: |
-          cd apps/api
-          node dist/main.js &
-          echo "API_PID=$!" >> $GITHUB_ENV
+        run: cd apps/api && node dist/main.js &
         env:
           DATABASE_URL: postgresql://user:password@localhost:5432/social_network
           JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
@@ -108,16 +103,12 @@ jobs:
           CLIENT_URL: http://localhost:3001
 
       - name: Start Web server
-        run: |
-          cd apps/web
-          npx next start -p 3001 &
-          echo "WEB_PID=$!" >> $GITHUB_ENV
+        run: cd apps/web && npx next start -p 3001 &
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
 
       - name: Wait for servers to be ready
-        run: |
-          npx wait-on http://localhost:8000 http://localhost:3001 --timeout 60000
+        run: npx wait-on http://localhost:8000 http://localhost:3001 --timeout 60000
 
       - name: Run Playwright E2E Tests
         run: npx playwright test
