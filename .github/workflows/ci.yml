@@ -43,7 +43,10 @@ jobs:
         run: npx prisma generate --schema=apps/api/prisma/schema.prisma
 
       - name: Run DB Migrations
-        run: DATABASE_URL=postgresql://user:password@localhost:5432/social_network npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+        working-directory: apps/api 
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
 
       - name: Lint and Type Check
         run: |
