@@ -1,16 +1,33 @@
-'use client'
+'use client';
 
-import { useState } from "react";
-import { Search, Plus } from "lucide-react";
-import ChatButton from "@/components/chat/ChatButton";
-import BottomNavbar from "@/components/main/BottomNavbar";
+import { useState } from 'react';
+import { Search, Plus } from 'lucide-react';
+import ChatButton from '@/components/chat/ChatButton';
+import BottomNavbar from '@/components/main/BottomNavbar';
+import type { Chat } from '@/types/chat';
 
-export default function Sidebar({ chats, loading, currentUserId, selectedChat, onSelectChat, onNewChat }: any) {
+interface SidebarProps {
+  chats: Chat[];
+  loading: boolean;
+  currentUserId: string | undefined;
+  selectedChat: string | null;
+  onSelectChat: (chatId: string) => void;
+  onNewChat?: () => void;
+}
+
+export default function Sidebar({
+  chats,
+  loading,
+  currentUserId,
+  selectedChat,
+  onSelectChat,
+  onNewChat,
+}: SidebarProps) {
   const [search, setSearch] = useState('');
 
-  const filteredChats = chats.filter((chat: any) => {
+  const filteredChats = chats.filter((chat) => {
     const otherMember = currentUserId
-      ? chat.members?.find((m: any) => m.userId !== currentUserId)
+      ? chat.members?.find((m) => m.userId !== currentUserId)
       : chat.members?.[0];
     const name = otherMember?.user?.username ?? '';
     return name.toLowerCase().includes(search.toLowerCase());
@@ -48,7 +65,7 @@ export default function Sidebar({ chats, loading, currentUserId, selectedChat, o
       <div className="flex-1 min-h-0 overflow-y-auto p-2 md:p-3 space-y-2 scrollbar-hide">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-400"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-400" />
           </div>
         ) : filteredChats.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 gap-3">
@@ -57,7 +74,7 @@ export default function Sidebar({ chats, loading, currentUserId, selectedChat, o
             </p>
           </div>
         ) : (
-          filteredChats.map((chat: any) => (
+          filteredChats.map((chat) => (
             <ChatButton
               key={chat.id}
               chat={chat}

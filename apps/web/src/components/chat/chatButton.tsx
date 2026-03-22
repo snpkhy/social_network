@@ -1,16 +1,22 @@
-'use client'
+'use client';
 
-const AVATAR_COLORS = [
-  'bg-gradient-to-br from-violet-400 to-fuchsia-400',
-  'bg-gradient-to-br from-blue-400 to-indigo-400',
-  'bg-gradient-to-br from-pink-400 to-rose-400',
-];
+import { getAvatarColorClass } from '@/lib/avatarColors';
+import { initialsFromUsername } from '@/lib/userDisplay';
+import type { Chat, ChatMember } from '@/types/chat';
 
-export default function ChatButton({ chat, currentUserId, isActive, onClick }: any) {
-  const otherMember = chat.members?.find((m: any) => m.userId !== currentUserId) || chat.members?.[0];
+interface ChatButtonProps {
+  chat: Chat;
+  currentUserId: string | undefined;
+  isActive: boolean;
+  onClick: (e: React.MouseEvent | React.KeyboardEvent) => void;
+}
+
+export default function ChatButton({ chat, currentUserId, isActive, onClick }: ChatButtonProps) {
+  const otherMember: ChatMember | undefined =
+    chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
   const displayName = otherMember?.user?.username ?? 'Чат';
-  const avatarInitials = displayName.slice(0, 2).toUpperCase();
-  const colorIndex = displayName.charCodeAt(0) % 3;
+  const avatarInitials = initialsFromUsername(displayName);
+  const colorClass = getAvatarColorClass(displayName);
 
   const lastMessage = chat.messages?.[0];
   const lastMessageText = lastMessage?.text ?? 'Немає повідомлень';
@@ -39,13 +45,13 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: a
     >
       <div className="flex items-center gap-2 md:gap-3 justify-center md:justify-start">
         <div className="relative shrink-0">
-          <div className={`w-12 h-12 ${AVATAR_COLORS[colorIndex]} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}>
+          <div className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}>
             {avatarInitials}
           </div>
           {isOnline && (
             <div className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center">
-              <span className="absolute w-3.5 h-3.5 bg-emerald-400 rounded-full animate-ping opacity-75"></span>
-              <span className="relative w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+              <span className="absolute w-3.5 h-3.5 bg-emerald-400 rounded-full animate-ping opacity-75" />
+              <span className="relative w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full" />
             </div>
           )}
           {unreadCount > 0 && (

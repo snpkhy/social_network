@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import ButtomNavbar from "@/components/main/BottomNavbar";
 import { useAuth } from "@/hooks/useAuth";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import SidebarUserCard from "./componentsForSettings/SidebarUserCard";
 
 type Props = {
     onItemSelect?: () => void;
@@ -26,10 +26,6 @@ export default function SideBarSettings({ onItemSelect }: Props) {
     const activeSection = useSelector((state: RootState) => state.settings.activeSection);
     const dispatch = useDispatch();
     const { user, loading } = useAuth();
-
-    const initials = initialsFromUsername(user?.username);
-    const avatar = user?.avatarUrl?.trim();
-    const statusLabel = user?.online ? 'В мережі' : 'Не в мережі';
 
     const menuItems = [
         { key: 'profile' as const, label: 'Профіль', icon: User },
@@ -43,26 +39,7 @@ export default function SideBarSettings({ onItemSelect }: Props) {
     return (
         <aside className="w-full md:w-80 lg:w-96 h-full min-h-0 shrink-0 backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300 [isolation:isolate]">
             <div className="p-5 border-b border-white/20">
-                <div className="flex items-center gap-4">
-                    <div className="relative shrink-0">
-                        <div className="w-14 h-14 rounded-2xl overflow-hidden bg-linear-to-br from-violet-400 to-rose-400 flex items-center justify-center text-white font-semibold shadow-lg">
-                            {avatar ? (
-                                <img src={avatar} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                                loading ? '…' : initials
-                            )}
-                        </div>
-                        {user?.online ? (
-                            <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white" />
-                        ) : null}
-                    </div>
-                    <div className="min-w-0">
-                        <div className="text-gray-900 font-semibold truncate">
-                            {loading ? '…' : (user?.username ?? 'Користувач')}
-                        </div>
-                        <div className="text-sm text-gray-500">{loading ? 'Завантаження…' : statusLabel}</div>
-                    </div>
-                </div>
+                <SidebarUserCard user={user} loading={loading} />
             </div>
 
             <div className="flex-1 min-h-0 px-4 py-5 space-y-6 overflow-hidden overflow-y-auto scrollbar-hide">

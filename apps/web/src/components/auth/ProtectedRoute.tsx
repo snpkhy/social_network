@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import Spinner from '@/components/ui/Spinner';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -19,27 +20,12 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }, [isAuthenticated, loading, router]);
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-100 dark:bg-gray-900">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#51bbfe] mx-auto"></div>
-          <p className="mt-4 text-zinc-600 dark:text-zinc-400">Loading...</p>
-        </div>
-      </div>
-    );
+    return <Spinner fullScreen label="Loading..." />;
   }
 
   if (!isAuthenticated) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-100 dark:bg-gray-900">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#51bbfe] mx-auto"></div>
-          <p className="mt-4 text-zinc-600 dark:text-zinc-400">Redirecting...</p>
-        </div>
-      </div>
-    );
+    return <Spinner fullScreen label="Redirecting..." />;
   }
 
   return <>{children}</>;
 }
-

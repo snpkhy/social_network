@@ -1,13 +1,14 @@
 'use client'
 
 import HeaderForSettings from "@/components/settings/componentsForSettings/HeaderForSettings";
+import SettingsContentLayout from "@/components/settings/componentsForSettings/SettingsContentLayout";
 import SettingsCard from "@/components/settings/componentsForSettings/SettingsCard";
 import ToggleItem from "@/components/settings/componentsForSettings/ToggleItem";
 import SelectItem from "@/components/settings/componentsForSettings/SelectItem";
 
 export default function Privacy() {
   return (
-    <main className="flex-1 min-w-0 min-h-0 h-full w-full backdrop-blur-2xl bg-white/30 rounded-2xl md:rounded-[2rem] shadow-2xl border border-white/20 p-4 sm:p-5 md:p-8 overflow-hidden flex flex-col [isolation:isolate]">
+    <SettingsContentLayout>
       <HeaderForSettings />
 
       <div className="flex-1 overflow-y-auto pr-2 scrollbar-hide">
@@ -147,6 +148,6 @@ export default function Privacy() {
 
         </SettingsCard>
       </div>
-    </main>
+    </SettingsContentLayout>
   );
 }
