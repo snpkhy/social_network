@@ -43,7 +43,7 @@ jobs:
         run: npx prisma generate --schema=apps/api/prisma/schema.prisma
 
       - name: Run DB Migrations
-        working-directory: apps/api 
+        working-directory: apps/api
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://user:password@localhost:5432/social_network
@@ -93,9 +93,23 @@ jobs:
           CLIENT_URL: http://localhost:3001
           NEXT_PUBLIC_API_URL: http://localhost:8000
 
-      - name: Start API server
-        run: cd apps/api && node dist/main.js &
+      - name: Start servers and run Playwright E2E Tests
+        run: |
+          # Стартуємо API
+          cd apps/api && node dist/main.js &
+          cd $GITHUB_WORKSPACE
+
+          # Стартуємо Web
+          cd apps/web && npx next start -p 3001 &
+          cd $GITHUB_WORKSPACE
+
+          # Чекаємо поки обидва сервери готові
+          npx wait-on http://localhost:8000 http://localhost:3001 --timeout 60000
+
+          # Запускаємо тести
+          npx playwright test
         env:
+          CI: true
           DATABASE_URL: postgresql://user:password@localhost:5432/social_network
           JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
           JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
@@ -104,23 +118,7 @@ jobs:
           TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           PORT: 8000
           CLIENT_URL: http://localhost:3001
-
-      - name: Start Web server
-        run: cd apps/web && npx next start -p 3001 &
-        env:
           NEXT_PUBLIC_API_URL: http://localhost:8000
-
-      - name: Wait for servers to be ready
-        run: npx wait-on http://localhost:8000 http://localhost:3001 --timeout 60000
-
-      - name: Run Playwright E2E Tests
-        run: npx playwright test
-        env:
-          CI: true
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
-          JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
-          PORT: 8000
-          CLIENT_URL: http://localhost:3001
 
       - name: Upload Playwright Report
         uses: actions/upload-artifact@v4
