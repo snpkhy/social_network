@@ -10,7 +10,7 @@ interface VerificationScreenProps {
     onBack: () => void;
   }
 
-export default function StepVerification({ verificationCode, onCodeChange, onSubmit, onBack }: VerificationScreenProps) {
+export default function StepVerification({ verificationCode: _verificationCode, onCodeChange, onSubmit, onBack }: VerificationScreenProps) {
 
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const inputRefs = useRef<HTMLInputElement[]>([]);

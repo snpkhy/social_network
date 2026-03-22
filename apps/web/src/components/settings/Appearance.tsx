@@ -1,11 +1,12 @@
 'use client'
 
 import HeaderForSettings from "@/components/settings/componentsForSettings/HeaderForSettings";
+import SettingsContentLayout from "@/components/settings/componentsForSettings/SettingsContentLayout";
 
 export default function Appearance() {
   return (
-    <main className="flex-1 min-w-0 min-h-0 h-full w-full backdrop-blur-2xl bg-white/30 rounded-2xl md:rounded-[2rem] shadow-2xl border border-white/20 p-4 sm:p-5 md:p-8 overflow-hidden flex flex-col [isolation:isolate]">
+    <SettingsContentLayout>
       <HeaderForSettings />
-    </main>
+    </SettingsContentLayout>
   );
 }

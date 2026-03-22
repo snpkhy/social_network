@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Lock, Eye, EyeOff, ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 
+import { validatePasswordStrength } from '@/lib/validators/auth';
+
 interface StepPasswordProps {
   password: string;
   setPassword: (password: string) => void;
@@ -19,28 +21,22 @@ export default function StepPassword({ password, setPassword, onNext, onBack, is
   const [localError, setLocalError] = useState('');
   const error = externalError || localError;
 
-  const passwordChecks = {
-    length: password.length >= 8,
-    uppercase: /[A-Z]/.test(password),
-    lowercase: /[a-z]/.test(password),
-    number: /[0-9]/.test(password),
-  };
-
-  const isPasswordValid = Object.values(passwordChecks).every(Boolean);
+  const passwordChecks = validatePasswordStrength(password);
+  const isPasswordValid = passwordChecks.isValid;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!isPasswordValid) {
       setLocalError('Password does not meet all requirements');
       return;
     }
-    
+
     if (password !== confirmPassword) {
       setLocalError('Passwords do not match');
       return;
     }
-    
+
     setLocalError('');
     onNext();
   };
@@ -71,9 +67,8 @@ export default function StepPassword({ password, setPassword, onNext, onBack, is
                 setLocalError('');
               }}
               placeholder="Enter your password"
-              className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${
-                error ? 'border-red-500' : 'border-white/50'
-              }`}
+              className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${error ? 'border-red-500' : 'border-white/50'
+                }`}
               required
             />
             <button
@@ -100,9 +95,8 @@ export default function StepPassword({ password, setPassword, onNext, onBack, is
                 setLocalError('');
               }}
               placeholder="Confirm your password"
-              className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${
-                error ? 'border-red-500' : 'border-white/50'
-              }`}
+              className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all pr-12 placeholder:text-gray-500 text-gray-900 ${error ? 'border-red-500' : 'border-white/50'
+                }`}
               required
             />
             <button
@@ -118,7 +112,6 @@ export default function StepPassword({ password, setPassword, onNext, onBack, is
           )}
         </div>
 
-        {/* Password Requirements */}
         <div className="bg-white/20 backdrop-blur-md border border-white/30 rounded-lg p-4 mb-6 space-y-2">
           <p className="text-sm font-medium text-gray-800 mb-2">Password requirements:</p>
           {[
