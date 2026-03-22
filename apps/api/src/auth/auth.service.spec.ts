@@ -8,6 +8,9 @@ describe('AuthService', () => {
   let service: AuthService;
 
   beforeEach(async () => {
+    process.env.JWT_SECRET = 'test-secret-key-at-least-32-characters-long';
+    process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-key-at-least-32-characters-long';
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
