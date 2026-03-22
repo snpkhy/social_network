@@ -28,4 +28,4 @@ jobs:
         run: npm ci
 
       - name: Run Unit Tests
-        run: npm run test
+        run: npx turbo run test --filter=web
