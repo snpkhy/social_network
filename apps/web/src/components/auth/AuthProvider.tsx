@@ -60,35 +60,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, [checkAuth]);
 
-  /** Позначити себе онлайн у БД на всіх сторінках (раніше лише /home викликав userConnected). */
   useEffect(() => {
-    if (!user?.id) return;
     const socket = socketRef.current;
-    if (!socket) return;
+    if (!socket || isAuthenticated === null) return;
 
-    const uid = user.id;
-    const announce = () => {
-      socket.emit('userConnected', uid);
-      setUser((prev) => (prev?.id === uid ? { ...prev, online: true } : prev));
-    };
+    if (isAuthenticated) {
+      if (!socket.connected) {
+        socket.connect();
+      }
+      setUser((prev) => (prev ? { ...prev, online: true } : prev));
+      return;
+    }
 
-    if (socket.connected) announce();
-    socket.on('connect', announce);
-    return () => {
-      socket.off('connect', announce);
-    };
-  }, [user?.id, socketRef]);
+    socket.disconnect();
+  }, [isAuthenticated, socketRef]);
 
   const logout = useCallback(async () => {
+    const socket = socketRef.current;
     try {
       await api.logout();
     } catch (e) {
       console.error('Logout failed', e);
     }
+    socket?.disconnect();
     setIsAuthenticated(false);
     setUser(null);
     router.push('/auth/login');
-  }, [router]);
+  }, [router, socketRef]);
 
   const value = useMemo(
     () => ({

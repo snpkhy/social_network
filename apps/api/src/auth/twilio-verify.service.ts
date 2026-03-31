@@ -10,7 +10,9 @@ export class TwilioVerifyService {
   constructor(private readonly config: ConfigService) {
     const sid = this.config.getOrThrow<string>('TWILIO_ACCOUNT_SID');
     const token = this.config.getOrThrow<string>('TWILIO_AUTH_TOKEN');
-    this.verifyServiceSid = this.config.getOrThrow<string>('TWILIO_VERIFY_SERVICE_SID');
+    this.verifyServiceSid = this.config.getOrThrow<string>(
+      'TWILIO_VERIFY_SERVICE_SID',
+    );
 
     this.client = new Twilio(sid, token);
   }

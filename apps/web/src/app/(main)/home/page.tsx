@@ -29,8 +29,6 @@ export default function MessengerApp() {
     const socket = socketRef.current;
     if (!socket || !user?.id) return;
 
-    socket.emit('userConnected', user.id);
-
     const bumpUnreadBadge = () => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('social:unread-refresh'));

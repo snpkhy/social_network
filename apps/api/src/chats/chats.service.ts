@@ -1,94 +1,104 @@
-import { BadRequestException, Injectable, ForbiddenException, forwardRef, Inject } from "@nestjs/common";
-import { PrismaService } from "prisma/prisma.service";
-import { Prisma } from "src/generated/prisma";
-import { ChatsGateway } from "./chats.gateway";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { PrismaService } from 'prisma/prisma.service';
+import { Prisma } from 'src/generated/prisma';
 
 @Injectable()
 export class ChatsService {
-  constructor(
-    private prisma: PrismaService,
-    @Inject(forwardRef(() => ChatsGateway))
-    private chatsGateway: ChatsGateway
-  ) { }
+  private readonly memberUserSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  constructor(private readonly prisma: PrismaService) {}
 
   async getOrCreateDirectChat(userAId: string, userBId: string) {
     if (userAId === userBId) {
       throw new BadRequestException('Cannot create chat with yourself');
     }
 
-    const existingChat = await this.prisma.chat.findFirst({
+    const existingChats = await this.prisma.chat.findMany({
       where: {
         type: 'DIRECT',
-        members: {
-          every: {
-            userId: { in: [userAId, userBId] },
-          },
-        },
+        AND: [
+          { members: { some: { userId: userAId } } },
+          { members: { some: { userId: userBId } } },
+        ],
       },
       include: {
         members: {
           include: {
             user: {
-              select: {
-                id: true,
-                username: true,
-                avatarUrl: true,
-                online: true,
-                lastSeen: true,
-              },
+              select: this.memberUserSelect,
             },
           },
         },
       },
     });
 
+    const existingChat = existingChats.find((chat) => {
+      if (chat.members.length !== 2) {
+        return false;
+      }
+
+      const memberIds = new Set(chat.members.map((member) => member.userId));
+      return memberIds.has(userAId) && memberIds.has(userBId);
+    });
+
     if (existingChat) {
-      return existingChat;
+      return { chat: existingChat, created: false };
     }
 
     const newChat = await this.prisma.chat.create({
       data: {
         type: 'DIRECT',
         members: {
-          create: [
-            { userId: userAId },
-            { userId: userBId },
-          ],
+          create: [{ userId: userAId }, { userId: userBId }],
         },
       },
       include: {
         members: {
           include: {
             user: {
-              select: {
-                id: true,
-                username: true,
-                avatarUrl: true,
-                online: true,
-                lastSeen: true,
-              },
+              select: this.memberUserSelect,
             },
           },
         },
       },
     });
 
-    // Notify both users of the new chat
-    [userAId, userBId].forEach(userId => {
-      this.chatsGateway.server.to(userId).emit('newChat', newChat);
-    });
-
-    return newChat;
+    return { chat: newChat, created: true };
   }
 
-  async isMember(chatId: string, userId: string) {
-    const member = await this.prisma.chatMember.findFirst({
+  async getMembership(chatId: string, userId: string) {
+    return this.prisma.chatMember.findFirst({
       where: {
-        chatId: chatId,
-        userId: userId,
+        chatId,
+        userId,
       },
     });
-    return member;
+  }
+
+  async assertMember(chatId: string, userId: string): Promise<void> {
+    const member = await this.getMembership(chatId, userId);
+    if (!member) {
+      throw new ForbiddenException('Access denied');
+    }
+  }
+
+  async getChatMemberIds(chatId: string): Promise<string[]> {
+    const members = await this.prisma.chatMember.findMany({
+      where: { chatId },
+      select: { userId: true },
+    });
+
+    return members.map((member) => member.userId);
   }
 
   async getUserChats(userId: string) {
@@ -107,13 +117,7 @@ export class ChatsService {
         members: {
           include: {
             user: {
-              select: {
-                id: true,
-                username: true,
-                avatarUrl: true,
-                online: true,
-                lastSeen: true,
-              },
+              select: this.memberUserSelect,
             },
           },
         },
@@ -157,7 +161,7 @@ export class ChatsService {
     return Number(rows[0]?.count ?? 0);
   }
 
-  async mardAsRead(chatId: string, userId: string) {
+  async markAsRead(chatId: string, userId: string) {
     return this.prisma.chatMember.update({
       where: {
         chatId_userId: {
@@ -168,7 +172,7 @@ export class ChatsService {
       data: {
         lastReadAt: new Date(),
       },
-    })
+    });
   }
 
   async getChatById(chatId: string, userId: string) {
@@ -183,13 +187,7 @@ export class ChatsService {
         members: {
           include: {
             user: {
-              select: {
-                id: true,
-                username: true,
-                avatarUrl: true,
-                online: true,
-                lastSeen: true,
-              },
+              select: this.memberUserSelect,
             },
           },
         },

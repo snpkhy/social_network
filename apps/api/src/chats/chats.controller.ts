@@ -1,25 +1,44 @@
-import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { JwtAuthGuard } from 'src/auth/auth.guard';
+import { CurrentUser } from 'src/auth/current-user.decorator';
+import type { AuthenticatedUser } from 'src/auth/auth.types';
+import { CreateDirectChatDto } from './dto/create-direct-chat.dto';
+import { RealtimeService } from 'src/realtime/realtime.service';
 
 @Controller('chats')
 @UseGuards(JwtAuthGuard)
 export class ChatsController {
-  constructor(private chatsService: ChatsService) { }
+  constructor(
+    private readonly chatsService: ChatsService,
+    private readonly realtimeService: RealtimeService,
+  ) {}
 
   @Get('unread-count')
-  async getUnreadCount(@Request() req: any) {
-    const total = await this.chatsService.getTotalUnreadCount(req.user.id);
+  async getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
+    const total = await this.chatsService.getTotalUnreadCount(user.id);
     return { total };
   }
 
   @Get()
-  getMyChats(@Request() req: any) {
-    return this.chatsService.getUserChats(req.user.id);
+  getMyChats(@CurrentUser() user: AuthenticatedUser) {
+    return this.chatsService.getUserChats(user.id);
   }
 
   @Post('direct')
-  createDirectChat(@Request() req: any, @Body('userId') otherUserId: string) {
-    return this.chatsService.getOrCreateDirectChat(req.user.id, otherUserId);
+  async createDirectChat(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateDirectChatDto,
+  ) {
+    const result = await this.chatsService.getOrCreateDirectChat(
+      user.id,
+      dto.userId,
+    );
+
+    if (result.created) {
+      this.realtimeService.emitNewChat([user.id, dto.userId], result.chat);
+    }
+
+    return result.chat;
   }
 }

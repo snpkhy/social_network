@@ -69,7 +69,6 @@ export function useChatMessages(chatId: string | undefined, currentUserId: strin
 
       socketRef.current.emit('sendMessage', {
         chatId,
-        senderId: currentUserId,
         text,
         tempId,
       });
