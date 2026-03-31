@@ -1,134 +1,173 @@
-import axios from 'axios';
-import { RegisterDto, LoginDto, UpdateProfileDto } from '@repo/types';
+import axios from "axios";
+import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const $api = axios.create({
-    baseURL: API_URL,
-    withCredentials: true,
-    headers: {
-        "Content-Type": "application/json",
-    }
+  baseURL: API_URL,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value?: any) => void; reject: (reason?: any) => void }> = [];
+let failedQueue: Array<{
+  resolve: (value?: any) => void;
+  reject: (reason?: any) => void;
+}> = [];
 
 const processQueue = (error: any) => {
-    failedQueue.forEach(prom => {
-        if (error) {
-            prom.reject(error);
-        } else {
-            prom.resolve();
-        }
-    });
-    failedQueue = [];
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve();
+    }
+  });
+  failedQueue = [];
 };
 
 $api.interceptors.response.use(
-    (response) => response,
-    async (error) => {
-        const originalRequest = error.config;
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
-
-            if (originalRequest.url.includes('/auth/refresh') || originalRequest.url.includes('/auth/login')) {
-                return Promise.reject(error);
-            }
-
-            if (isRefreshing) {
-                return new Promise((resolve, reject) => {
-                    failedQueue.push({ resolve, reject });
-                }).then(() => {
-                    return $api(originalRequest);
-                }).catch(err => {
-                    return Promise.reject(err);
-                });
-            }
-
-            originalRequest._retry = true;
-            isRefreshing = true;
-
-            try {
-                await $api.post('/auth/refresh');
-
-                processQueue(null);
-                return $api(originalRequest);
-            } catch (refreshError) {
-                processQueue(refreshError);
-                if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth')) {
-                    window.location.href = '/auth/login';
-                }
-                return Promise.reject(refreshError);
-            } finally {
-                isRefreshing = false;
-            }
-        }
-
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (
+        originalRequest.url.includes("/auth/refresh") ||
+        originalRequest.url.includes("/auth/login")
+      ) {
         return Promise.reject(error);
+      }
+
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then(() => {
+            return $api(originalRequest);
+          })
+          .catch((err) => {
+            return Promise.reject(err);
+          });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        await $api.post("/auth/refresh");
+
+        processQueue(null);
+        return $api(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError);
+        if (
+          typeof window !== "undefined" &&
+          !window.location.pathname.startsWith("/auth")
+        ) {
+          window.location.href = "/auth/login";
+        }
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
     }
+
+    return Promise.reject(error);
+  },
 );
 
 export const api = {
-    async register(data: RegisterDto) {
-        return $api.post('/auth/register', data).then(res => res.data);
-    },
+  async register(data: RegisterDto) {
+    return $api.post("/auth/register", data).then((res) => res.data);
+  },
 
-    async login(data: LoginDto) {
-        return $api.post('/auth/login', data).then(res => res.data);
-    },
+  async login(data: LoginDto) {
+    return $api.post("/auth/login", data).then((res) => res.data);
+  },
 
-    async logout() {
-        return $api.post('/auth/logout').then(res => res.data);
-    },
+  async logout() {
+    return $api.post("/auth/logout").then((res) => res.data);
+  },
 
-    async getMe() {
-        return $api.get('/users/me').then(res => res.data);
-    },
+  async getMe() {
+    return $api.get("/users/me").then((res) => res.data);
+  },
 
-    async updateMe(data: UpdateProfileDto) {
-        return $api.patch('/users/me', data).then(res => res.data);
-    },
+  async updateMe(data: UpdateProfileDto) {
+    return $api.patch("/users/me", data).then((res) => res.data);
+  },
 
-    async uploadAvatar(file: File) {
-        const form = new FormData();
-        form.append('file', file);
-        // Instance default is application/json — that breaks multipart; let the browser set boundary.
-        return $api
-            .post('/users/me/avatar', form, {
-                transformRequest: [
-                    (data, headers) => {
-                        if (data instanceof FormData) {
-                            delete (headers as Record<string, string>)['Content-Type'];
-                        }
-                        return data;
-                    },
-                ],
-            })
-            .then((res) => res.data);
-    },
+  async updateMyEncryptionKey(data: {
+    publicKey: string;
+    algorithm: string;
+    fingerprint: string;
+  }) {
+    return $api.put("/users/me/encryption-key", data).then((res) => res.data);
+  },
 
-    async getChats() {
-        return $api.get('/chats').then(res => res.data);
-    },
+  async uploadAvatar(file: File) {
+    const form = new FormData();
+    form.append("file", file);
+    // Instance default is application/json — that breaks multipart; let the browser set boundary.
+    return $api
+      .post("/users/me/avatar", form, {
+        transformRequest: [
+          (data, headers) => {
+            if (data instanceof FormData) {
+              delete (headers as Record<string, string>)["Content-Type"];
+            }
+            return data;
+          },
+        ],
+      })
+      .then((res) => res.data);
+  },
 
-    async getUnreadMessagesCount() {
-        return $api.get('/chats/unread-count').then((res) => res.data.total as number);
-    },
+  async getChats() {
+    return $api.get("/chats").then((res) => res.data);
+  },
 
-    async markChatAsRead(chatId: string) {
-        return $api.post(`/chats/${chatId}/read`).then(res => res.data);
-    },
+  async getChat(chatId: string) {
+    return $api.get(`/chats/${chatId}`).then((res) => res.data);
+  },
 
-    async getMessages(chatId: string) {
-        return $api.get(`/messages/${chatId}`).then(res => res.data);
-    },
+  async getUnreadMessagesCount() {
+    return $api
+      .get("/chats/unread-count")
+      .then((res) => res.data.total as number);
+  },
 
-    async searchUser(username: string) {
-        return $api.get(`/users/search?username=${encodeURIComponent(username)}`).then(res => res.data);
-    },
+  async markChatAsRead(chatId: string) {
+    return $api.post(`/chats/${chatId}/read`).then((res) => res.data);
+  },
 
-    async createDirectChat(userId: string) {
-        return $api.post('/chats/direct', { userId }).then(res => res.data);
+  async getMessages(chatId: string) {
+    return $api.get(`/messages/${chatId}`).then((res) => res.data);
+  },
+
+  async searchUser(username: string) {
+    return $api
+      .get(`/users/search?username=${encodeURIComponent(username)}`)
+      .then((res) => res.data);
+  },
+
+  async createDirectChat(userId: string) {
+    return $api.post("/chats/direct", { userId }).then((res) => res.data);
+  },
+
+  async syncChatEncryption(
+    chatId: string,
+    data: {
+      keyVersion: number;
+      algorithm: "AES-GCM-256";
+      wrappedKeys: Array<{ userId: string; wrappedKey: string }>;
     },
-}
+  ) {
+    return $api
+      .post(`/chats/${chatId}/encryption/sync`, data)
+      .then((res) => res.data);
+  },
+};

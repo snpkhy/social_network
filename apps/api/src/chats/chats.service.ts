@@ -5,18 +5,21 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from 'prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma';
+import { SyncChatEncryptionDto } from './dto/sync-chat-encryption.dto';
+import { RealtimeService } from 'src/realtime/realtime.service';
 
-type TotalUnreadCountRow = {
-  count: bigint;
+type UnreadCountRow = {
+  chatId: string;
+  unreadCount: number;
 };
 
-type UserChatListRow = {
-  id: string;
-  type: string;
+type SerializedChatKeyEnvelope = {
+  keyVersion: number;
+  wrappedKey: string;
+  algorithm: string;
+  createdByUserId: string;
   createdAt: Date;
-  members: unknown;
-  messages: unknown;
-  unreadCount: number | null;
+  updatedAt: Date;
 };
 
 @Injectable()
@@ -27,9 +30,32 @@ export class ChatsService {
     avatarUrl: true,
     online: true,
     lastSeen: true,
+    encryptionPublicKey: true,
+    encryptionPublicKeyAlgorithm: true,
+    encryptionKeyFingerprint: true,
   } as const;
 
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly senderSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  private readonly chatKeyEnvelopeSelect = {
+    keyVersion: true,
+    wrappedKey: true,
+    algorithm: true,
+    createdByUserId: true,
+    createdAt: true,
+    updatedAt: true,
+  } as const;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtimeService: RealtimeService,
+  ) {}
 
   async getOrCreateDirectChat(userAId: string, userBId: string) {
     if (userAId === userBId) {
@@ -44,15 +70,7 @@ export class ChatsService {
           { members: { some: { userId: userBId } } },
         ],
       },
-      include: {
-        members: {
-          include: {
-            user: {
-              select: this.memberUserSelect,
-            },
-          },
-        },
-      },
+      include: this.getChatInclude(userAId, false),
     });
 
     const existingChat = existingChats.find((chat) => {
@@ -65,7 +83,10 @@ export class ChatsService {
     });
 
     if (existingChat) {
-      return { chat: existingChat, created: false };
+      return {
+        chat: this.serializeChat(existingChat, 0),
+        created: false,
+      };
     }
 
     const newChat = await this.prisma.chat.create({
@@ -75,18 +96,13 @@ export class ChatsService {
           create: [{ userId: userAId }, { userId: userBId }],
         },
       },
-      include: {
-        members: {
-          include: {
-            user: {
-              select: this.memberUserSelect,
-            },
-          },
-        },
-      },
+      include: this.getChatInclude(userAId, false),
     });
 
-    return { chat: newChat, created: true };
+    return {
+      chat: this.serializeChat(newChat, 0),
+      created: true,
+    };
   }
 
   async getMembership(chatId: string, userId: string) {
@@ -115,88 +131,38 @@ export class ChatsService {
   }
 
   async getUserChats(userId: string) {
-    const rows = await this.prisma.$queryRaw<UserChatListRow[]>(
-      Prisma.sql`
-        SELECT
-          c.id,
-          c.type,
-          c."createdAt",
-          COALESCE(members.members, '[]'::json) AS members,
-          COALESCE(last_message.messages, '[]'::json) AS messages,
-          COALESCE(unread."unreadCount", 0) AS "unreadCount"
-        FROM "ChatMember" self_member
-        INNER JOIN "Chat" c
-          ON c.id = self_member."chatId"
-        LEFT JOIN LATERAL (
-          SELECT json_agg(
-            json_build_object(
-              'userId', cm."userId",
-              'user', json_build_object(
-                'id', u.id,
-                'username', u.username,
-                'avatarUrl', u."avatarUrl",
-                'online', u.online,
-                'lastSeen', u."lastSeen"
-              )
-            )
-            ORDER BY cm."joinedAt"
-          ) AS members
-          FROM "ChatMember" cm
-          INNER JOIN "User" u
-            ON u.id = cm."userId"
-          WHERE cm."chatId" = c.id
-        ) members ON true
-        LEFT JOIN LATERAL (
-          SELECT json_agg(
-            json_build_object(
-              'id', m.id,
-              'chatId', m."chatId",
-              'senderId', m."senderId",
-              'text', m.text,
-              'mediaUrl', m."mediaUrl",
-              'createdAt', m."createdAt"
-            )
-          ) AS messages
-          FROM (
-            SELECT *
-            FROM "Message"
-            WHERE "chatId" = c.id
-            ORDER BY "createdAt" DESC
-            LIMIT 1
-          ) m
-        ) last_message ON true
-        LEFT JOIN LATERAL (
-          SELECT COUNT(*)::int AS "unreadCount"
-          FROM "Message" m
-          WHERE m."chatId" = c.id
-            AND m."senderId" <> ${userId}
-            AND m."createdAt" > COALESCE(
-              self_member."lastReadAt",
-              self_member."joinedAt",
-              TIMESTAMP '1970-01-01'
-            )
-        ) unread ON true
-        WHERE self_member."userId" = ${userId}
-        ORDER BY COALESCE(
-          (last_message.messages -> 0 ->> 'createdAt')::timestamp,
-          c."createdAt"
-        ) DESC
-      `,
+    const [chats, unreadRows] = await Promise.all([
+      this.prisma.chat.findMany({
+        where: {
+          members: {
+            some: { userId },
+          },
+        },
+        include: this.getChatInclude(userId, true),
+      }),
+      this.getUnreadCountsByChat(userId),
+    ]);
+
+    const unreadByChatId = new Map(
+      unreadRows.map((row) => [row.chatId, Number(row.unreadCount)]),
     );
 
-    return rows.map((row) => ({
-      id: row.id,
-      type: row.type,
-      createdAt: row.createdAt,
-      members: Array.isArray(row.members) ? row.members : [],
-      messages: Array.isArray(row.messages) ? row.messages : [],
-      unreadCount: Number(row.unreadCount ?? 0),
-    }));
+    return [...chats]
+      .sort((left, right) => {
+        const leftTimestamp =
+          left.messages[0]?.createdAt.getTime() ?? left.createdAt.getTime();
+        const rightTimestamp =
+          right.messages[0]?.createdAt.getTime() ?? right.createdAt.getTime();
+
+        return rightTimestamp - leftTimestamp;
+      })
+      .map((chat) =>
+        this.serializeChat(chat, unreadByChatId.get(chat.id) ?? 0),
+      );
   }
 
-  /** Усі непрочитані вхідні повідомлення по чатах користувача (один запит). */
   async getTotalUnreadCount(userId: string): Promise<number> {
-    const rows = await this.prisma.$queryRaw<TotalUnreadCountRow[]>(
+    const rows = await this.prisma.$queryRaw<{ count: bigint }[]>(
       Prisma.sql`
         SELECT COUNT(*)::bigint AS count
         FROM "Message" m
@@ -206,6 +172,7 @@ export class ChatsService {
           AND m."createdAt" > COALESCE(cm."lastReadAt", cm."joinedAt", TIMESTAMP '1970-01-01')
       `,
     );
+
     return Number(rows[0]?.count ?? 0);
   }
 
@@ -236,12 +203,34 @@ export class ChatsService {
           some: { userId },
         },
       },
-      include: {
+      include: this.getChatInclude(userId, false),
+    });
+
+    if (!chat) {
+      throw new ForbiddenException('Access denied');
+    }
+
+    return this.serializeChat(chat, 0);
+  }
+
+  async syncChatEncryption(
+    chatId: string,
+    userId: string,
+    dto: SyncChatEncryptionDto,
+  ) {
+    const chat = await this.prisma.chat.findFirst({
+      where: {
+        id: chatId,
         members: {
-          include: {
-            user: {
-              select: this.memberUserSelect,
-            },
+          some: { userId },
+        },
+      },
+      select: {
+        id: true,
+        activeKeyVersion: true,
+        members: {
+          select: {
+            userId: true,
           },
         },
       },
@@ -251,6 +240,166 @@ export class ChatsService {
       throw new ForbiddenException('Access denied');
     }
 
-    return chat;
+    const expectedKeyVersion = chat.activeKeyVersion + 1;
+    if (dto.keyVersion !== expectedKeyVersion) {
+      throw new BadRequestException(
+        `Expected key version ${expectedKeyVersion}`,
+      );
+    }
+
+    const memberIds = new Set(chat.members.map((member) => member.userId));
+    const wrappedKeyIds = new Set(dto.wrappedKeys.map((item) => item.userId));
+
+    if (
+      memberIds.size !== wrappedKeyIds.size ||
+      dto.wrappedKeys.some((item) => !memberIds.has(item.userId))
+    ) {
+      throw new BadRequestException(
+        'Wrapped chat keys must match the exact current chat members',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.chat.update({
+        where: { id: chatId },
+        data: {
+          activeKeyVersion: dto.keyVersion,
+        },
+      });
+
+      await tx.chatKeyEnvelope.createMany({
+        data: dto.wrappedKeys.map((item) => ({
+          chatId,
+          userId: item.userId,
+          createdByUserId: userId,
+          keyVersion: dto.keyVersion,
+          wrappedKey: item.wrappedKey,
+          algorithm: dto.algorithm,
+        })),
+      });
+    });
+
+    const envelopes = await this.prisma.chatKeyEnvelope.findMany({
+      where: {
+        chatId,
+        keyVersion: dto.keyVersion,
+      },
+      select: {
+        userId: true,
+        ...this.chatKeyEnvelopeSelect,
+      },
+    });
+
+    this.realtimeService.emitChatKeyUpdated(
+      envelopes.map((envelope) => ({
+        userId: envelope.userId,
+        chatId,
+        activeKeyVersion: dto.keyVersion,
+        myChatKey: this.serializeChatKeyEnvelope(envelope),
+      })),
+    );
+
+    return this.getChatById(chatId, userId);
+  }
+
+  private getChatInclude(
+    userId: string,
+    includeLastMessage: boolean,
+  ): Prisma.ChatInclude {
+    return {
+      members: {
+        include: {
+          user: {
+            select: this.memberUserSelect,
+          },
+        },
+      },
+      ...(includeLastMessage
+        ? {
+            messages: {
+              orderBy: { createdAt: 'desc' as const },
+              take: 1,
+              include: {
+                sender: {
+                  select: this.senderSelect,
+                },
+              },
+            },
+          }
+        : {}),
+      keyEnvelopes: {
+        where: {
+          userId,
+        },
+        orderBy: {
+          keyVersion: 'desc',
+        },
+        take: 1,
+        select: this.chatKeyEnvelopeSelect,
+      },
+    };
+  }
+
+  private async getUnreadCountsByChat(userId: string) {
+    return this.prisma.$queryRaw<UnreadCountRow[]>(
+      Prisma.sql`
+        SELECT
+          m."chatId" AS "chatId",
+          COUNT(*)::int AS "unreadCount"
+        FROM "Message" m
+        INNER JOIN "ChatMember" cm
+          ON cm."chatId" = m."chatId"
+        WHERE cm."userId" = ${userId}
+          AND m."senderId" <> ${userId}
+          AND m."createdAt" > COALESCE(
+            cm."lastReadAt",
+            cm."joinedAt",
+            TIMESTAMP '1970-01-01'
+          )
+        GROUP BY m."chatId"
+      `,
+    );
+  }
+
+  private serializeChatKeyEnvelope(
+    envelope: SerializedChatKeyEnvelope | null | undefined,
+  ) {
+    if (!envelope) {
+      return null;
+    }
+
+    return {
+      keyVersion: envelope.keyVersion,
+      wrappedKey: envelope.wrappedKey,
+      algorithm: envelope.algorithm,
+      createdByUserId: envelope.createdByUserId,
+      createdAt: envelope.createdAt,
+      updatedAt: envelope.updatedAt,
+    };
+  }
+
+  private serializeChat(chat: any, unreadCount: number) {
+    return {
+      id: chat.id,
+      type: chat.type,
+      activeKeyVersion: chat.activeKeyVersion,
+      createdAt: chat.createdAt,
+      members: chat.members,
+      messages: (chat.messages ?? []).map((message: any) => ({
+        id: message.id,
+        chatId: message.chatId,
+        senderId: message.senderId,
+        text: message.text,
+        mediaUrl: message.mediaUrl,
+        encryptedPayload: message.encryptedPayload,
+        encryptionIv: message.encryptionIv,
+        encryptionVersion: message.encryptionVersion,
+        keyVersion: message.keyVersion,
+        createdAt: message.createdAt,
+        sender: message.sender,
+      })),
+      myChatKey: this.serializeChatKeyEnvelope(chat.keyEnvelopes?.[0]),
+      unreadCount,
+    };
   }
 }

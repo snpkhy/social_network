@@ -40,6 +40,10 @@ export class MessagesGateway implements OnGatewayInit {
       chatId: string;
       text?: string;
       mediaUrl?: string;
+      encryptedPayload?: string;
+      encryptionIv?: string;
+      encryptionVersion?: number;
+      keyVersion?: number;
       tempId?: string;
     },
     @ConnectedSocket() client: SocketWithUser,
@@ -51,8 +55,14 @@ export class MessagesGateway implements OnGatewayInit {
       const message = await this.messagesService.createMessage(
         body.chatId,
         user.id,
-        body.text,
-        body.mediaUrl,
+        {
+          text: body.text,
+          mediaUrl: body.mediaUrl,
+          encryptedPayload: body.encryptedPayload,
+          encryptionIv: body.encryptionIv,
+          encryptionVersion: body.encryptionVersion,
+          keyVersion: body.keyVersion,
+        },
       );
       const memberIds = await this.chatsService.getChatMemberIds(body.chatId);
       this.realtimeService.emitNewMessage(body.chatId, memberIds, message);

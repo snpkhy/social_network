@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import ChatHeader from '@/components/chat/ChatHeader';
-import MessageList from '@/components/chat/MessageList';
-import MessageInput from '@/components/chat/MessageInput';
-import { useChatMessages } from '@/hooks/useChatMessages';
-import type { Chat, ChatMember } from '@/types/chat';
+import { useEffect } from "react";
+import ChatHeader from "@/components/chat/ChatHeader";
+import MessageList from "@/components/chat/MessageList";
+import MessageInput from "@/components/chat/MessageInput";
+import { useChatMessages } from "@/hooks/useChatMessages";
+import type { Chat, ChatMember } from "@/types/chat";
 
 interface ChatViewProps {
   chat: Chat;
@@ -13,20 +13,25 @@ interface ChatViewProps {
   onClose: () => void;
 }
 
-export default function ChatView({ chat, currentUserId, onClose }: ChatViewProps) {
-  const { messages, loading, sendMessage } = useChatMessages(chat?.id, currentUserId);
+export default function ChatView({
+  chat,
+  currentUserId,
+  onClose,
+}: ChatViewProps) {
+  const { messages, loading, sendMessage, sendError, sending } =
+    useChatMessages(chat, currentUserId);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === "Escape") onClose();
     };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
   }, [onClose]);
 
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
-  const displayName = otherMember?.user?.username ?? 'Чат';
+  const displayName = otherMember?.user?.username ?? "Чат";
 
   return (
     <div className="flex-1 h-full min-h-0 w-full min-w-0 backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300 [isolation:isolate]">
@@ -42,7 +47,13 @@ export default function ChatView({ chat, currentUserId, onClose }: ChatViewProps
         loading={loading}
       />
 
-      <MessageInput onSend={sendMessage} />
+      <MessageInput onSend={sendMessage} disabled={sending} />
+
+      {sendError && (
+        <div className="px-4 md:px-6 pb-4">
+          <p className="text-sm text-rose-600">{sendError}</p>
+        </div>
+      )}
     </div>
   );
 }

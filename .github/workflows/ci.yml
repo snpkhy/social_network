@@ -106,8 +106,8 @@ jobs:
           # Чекаємо поки обидва сервери готові
           npx wait-on tcp:8000 tcp:3001 --timeout 60000
 
-          # Запускаємо тести
-          npx playwright test
+          # Запускаємо тести тим самим шляхом, що й локально
+          npm run test:e2e --workspace=web
         env:
           CI: true
           DATABASE_URL: postgresql://user:password@localhost:5432/social_network

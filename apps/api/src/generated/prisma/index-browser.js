@@ -127,6 +127,9 @@ exports.Prisma.UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   avatarUrl: 'avatarUrl',
   bio: 'bio',
+  encryptionPublicKey: 'encryptionPublicKey',
+  encryptionPublicKeyAlgorithm: 'encryptionPublicKeyAlgorithm',
+  encryptionKeyFingerprint: 'encryptionKeyFingerprint',
   online: 'online',
   lastSeen: 'lastSeen',
   createdAt: 'createdAt',
@@ -136,6 +139,7 @@ exports.Prisma.UserScalarFieldEnum = {
 exports.Prisma.ChatScalarFieldEnum = {
   id: 'id',
   type: 'type',
+  activeKeyVersion: 'activeKeyVersion',
   createdAt: 'createdAt'
 };
 
@@ -153,7 +157,23 @@ exports.Prisma.MessageScalarFieldEnum = {
   senderId: 'senderId',
   text: 'text',
   mediaUrl: 'mediaUrl',
+  encryptedPayload: 'encryptedPayload',
+  encryptionIv: 'encryptionIv',
+  encryptionVersion: 'encryptionVersion',
+  keyVersion: 'keyVersion',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.ChatKeyEnvelopeScalarFieldEnum = {
+  id: 'id',
+  chatId: 'chatId',
+  userId: 'userId',
+  createdByUserId: 'createdByUserId',
+  keyVersion: 'keyVersion',
+  wrappedKey: 'wrappedKey',
+  algorithm: 'algorithm',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.MediaScalarFieldEnum = {
@@ -194,6 +214,7 @@ exports.Prisma.ModelName = {
   Chat: 'Chat',
   ChatMember: 'ChatMember',
   Message: 'Message',
+  ChatKeyEnvelope: 'ChatKeyEnvelope',
   Media: 'Media'
 };
 

@@ -4,11 +4,23 @@ export interface ChatUser {
   avatarUrl?: string;
   online?: boolean;
   lastSeen?: string | null;
+  encryptionPublicKey?: string | null;
+  encryptionPublicKeyAlgorithm?: string | null;
+  encryptionKeyFingerprint?: string | null;
 }
 
 export interface ChatMember {
   userId: string;
   user: ChatUser;
+}
+
+export interface ChatKeyEnvelope {
+  keyVersion: number;
+  wrappedKey: string;
+  algorithm: string;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Message {
@@ -17,14 +29,22 @@ export interface Message {
   senderId: string;
   text?: string;
   mediaUrl?: string;
+  encryptedPayload?: string | null;
+  encryptionIv?: string | null;
+  encryptionVersion?: number;
+  keyVersion?: number;
+  decryptionError?: string | null;
   createdAt: string;
   sender?: ChatUser;
 }
 
 export interface Chat {
   id: string;
+  type?: "DIRECT" | "GROUP";
   members: ChatMember[];
   messages?: Message[];
   createdAt?: string;
   unreadCount?: number;
+  activeKeyVersion?: number;
+  myChatKey?: ChatKeyEnvelope | null;
 }

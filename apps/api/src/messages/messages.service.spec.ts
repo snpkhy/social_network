@@ -52,28 +52,42 @@ describe('MessagesService', () => {
 
   it('rejects empty messages', async () => {
     await expect(
-      service.createMessage('chat-1', 'user-1', '   ', '   '),
+      service.createMessage('chat-1', 'user-1', {
+        text: '   ',
+        mediaUrl: '   ',
+      }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('trims message payloads before saving', async () => {
-    prisma.message.create.mockResolvedValue({ id: 'message-1' });
+  it('rejects non-encrypted plaintext sends', async () => {
+    await expect(
+      service.createMessage('chat-1', 'user-1', {
+        text: 'hello',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 
-    await service.createMessage(
-      'chat-1',
-      'user-1',
-      '  hello  ',
-      '  /file.png  ',
-    );
+  it('accepts encrypted message payloads', async () => {
+    prisma.message.create.mockResolvedValue({ id: 'message-enc-1' });
 
-    expect(chatsService.assertMember).toHaveBeenCalledWith('chat-1', 'user-1');
+    await service.createMessage('chat-1', 'user-1', {
+      encryptedPayload: ' encrypted-ciphertext ',
+      encryptionIv: ' iv-value ',
+      encryptionVersion: 1,
+      keyVersion: 2,
+    });
+
     expect(prisma.message.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: {
           chatId: 'chat-1',
           senderId: 'user-1',
-          text: 'hello',
-          mediaUrl: '/file.png',
+          text: undefined,
+          mediaUrl: undefined,
+          encryptedPayload: 'encrypted-ciphertext',
+          encryptionIv: 'iv-value',
+          encryptionVersion: 1,
+          keyVersion: 2,
         },
       }),
     );
