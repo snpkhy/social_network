@@ -24,6 +24,7 @@ export interface Message {
 export interface Chat {
   id: string;
   members: ChatMember[];
-  messages: Message[];
+  messages?: Message[];
+  createdAt?: string;
   unreadCount?: number;
 }

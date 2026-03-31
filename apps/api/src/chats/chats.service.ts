@@ -6,6 +6,19 @@ import {
 import { PrismaService } from 'prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma';
 
+type TotalUnreadCountRow = {
+  count: bigint;
+};
+
+type UserChatListRow = {
+  id: string;
+  type: string;
+  createdAt: Date;
+  members: unknown;
+  messages: unknown;
+  unreadCount: number | null;
+};
+
 @Injectable()
 export class ChatsService {
   private readonly memberUserSelect = {
@@ -102,53 +115,88 @@ export class ChatsService {
   }
 
   async getUserChats(userId: string) {
-    const chats = await this.prisma.chat.findMany({
-      where: {
-        members: {
-          some: {
-            userId,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-      include: {
-        members: {
-          include: {
-            user: {
-              select: this.memberUserSelect,
-            },
-          },
-        },
-        messages: {
-          take: 1,
-          orderBy: {
-            createdAt: 'desc',
-          },
-        },
-      },
-    });
-
-    return Promise.all(
-      chats.map(async (chat) => {
-        const member = chat.members.find((m) => m.userId === userId);
-        const since = member?.lastReadAt ?? member?.joinedAt ?? new Date(0);
-        const unreadCount = await this.prisma.message.count({
-          where: {
-            chatId: chat.id,
-            senderId: { not: userId },
-            createdAt: { gt: since },
-          },
-        });
-        return { ...chat, unreadCount };
-      }),
+    const rows = await this.prisma.$queryRaw<UserChatListRow[]>(
+      Prisma.sql`
+        SELECT
+          c.id,
+          c.type,
+          c."createdAt",
+          COALESCE(members.members, '[]'::json) AS members,
+          COALESCE(last_message.messages, '[]'::json) AS messages,
+          COALESCE(unread."unreadCount", 0) AS "unreadCount"
+        FROM "ChatMember" self_member
+        INNER JOIN "Chat" c
+          ON c.id = self_member."chatId"
+        LEFT JOIN LATERAL (
+          SELECT json_agg(
+            json_build_object(
+              'userId', cm."userId",
+              'user', json_build_object(
+                'id', u.id,
+                'username', u.username,
+                'avatarUrl', u."avatarUrl",
+                'online', u.online,
+                'lastSeen', u."lastSeen"
+              )
+            )
+            ORDER BY cm."joinedAt"
+          ) AS members
+          FROM "ChatMember" cm
+          INNER JOIN "User" u
+            ON u.id = cm."userId"
+          WHERE cm."chatId" = c.id
+        ) members ON true
+        LEFT JOIN LATERAL (
+          SELECT json_agg(
+            json_build_object(
+              'id', m.id,
+              'chatId', m."chatId",
+              'senderId', m."senderId",
+              'text', m.text,
+              'mediaUrl', m."mediaUrl",
+              'createdAt', m."createdAt"
+            )
+          ) AS messages
+          FROM (
+            SELECT *
+            FROM "Message"
+            WHERE "chatId" = c.id
+            ORDER BY "createdAt" DESC
+            LIMIT 1
+          ) m
+        ) last_message ON true
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*)::int AS "unreadCount"
+          FROM "Message" m
+          WHERE m."chatId" = c.id
+            AND m."senderId" <> ${userId}
+            AND m."createdAt" > COALESCE(
+              self_member."lastReadAt",
+              self_member."joinedAt",
+              TIMESTAMP '1970-01-01'
+            )
+        ) unread ON true
+        WHERE self_member."userId" = ${userId}
+        ORDER BY COALESCE(
+          (last_message.messages -> 0 ->> 'createdAt')::timestamp,
+          c."createdAt"
+        ) DESC
+      `,
     );
+
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      createdAt: row.createdAt,
+      members: Array.isArray(row.members) ? row.members : [],
+      messages: Array.isArray(row.messages) ? row.messages : [],
+      unreadCount: Number(row.unreadCount ?? 0),
+    }));
   }
 
   /** Усі непрочитані вхідні повідомлення по чатах користувача (один запит). */
   async getTotalUnreadCount(userId: string): Promise<number> {
-    const rows = await this.prisma.$queryRaw<[{ count: bigint }]>(
+    const rows = await this.prisma.$queryRaw<TotalUnreadCountRow[]>(
       Prisma.sql`
         SELECT COUNT(*)::bigint AS count
         FROM "Message" m
@@ -162,17 +210,22 @@ export class ChatsService {
   }
 
   async markAsRead(chatId: string, userId: string) {
-    return this.prisma.chatMember.update({
+    const lastReadAt = new Date();
+    const result = await this.prisma.chatMember.updateMany({
       where: {
-        chatId_userId: {
-          chatId,
-          userId,
-        },
+        chatId,
+        userId,
       },
       data: {
-        lastReadAt: new Date(),
+        lastReadAt,
       },
     });
+
+    if (result.count === 0) {
+      throw new ForbiddenException('Access denied');
+    }
+
+    return { chatId, lastReadAt };
   }
 
   async getChatById(chatId: string, userId: string) {

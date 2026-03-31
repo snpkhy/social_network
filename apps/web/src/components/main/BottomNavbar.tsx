@@ -13,28 +13,35 @@ import { api } from "@/lib/api";
 interface ButtomNavbarProps {
   activeTab?: Tab;
   onChangeTab?: (tab: Tab) => void;
+  unreadTotal?: number;
 }
 
-export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: ButtomNavbarProps) {
+export default function ButtomNavbar({
+  activeTab = "chats",
+  onChangeTab,
+  unreadTotal,
+}: ButtomNavbarProps) {
   const { user } = useAuth();
   const pathname = usePathname();
   const avatar = user?.avatarUrl?.trim();
   const initials = initialsFromUsername(user?.username);
-  const [unreadTotal, setUnreadTotal] = useState(0);
+  const [fetchedUnreadTotal, setFetchedUnreadTotal] = useState(0);
 
   const loadUnread = useCallback(() => {
     if (!user?.id) return;
     api
       .getUnreadMessagesCount()
-      .then(setUnreadTotal)
-      .catch(() => setUnreadTotal(0));
+      .then(setFetchedUnreadTotal)
+      .catch(() => setFetchedUnreadTotal(0));
   }, [user?.id]);
 
   useEffect(() => {
+    if (unreadTotal !== undefined) return;
     loadUnread();
-  }, [loadUnread, pathname]);
+  }, [loadUnread, pathname, unreadTotal]);
 
   useEffect(() => {
+    if (unreadTotal !== undefined || !user?.id) return;
     if (!user?.id) return;
     const interval = setInterval(loadUnread, 12000);
     const onVisible = () => {
@@ -48,10 +55,16 @@ export default function ButtomNavbar({ activeTab = "chats", onChangeTab }: Butto
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("social:unread-refresh", onSocketHint);
     };
-  }, [user?.id, loadUnread]);
+  }, [user?.id, loadUnread, unreadTotal]);
+
+  const resolvedUnreadTotal = unreadTotal ?? fetchedUnreadTotal;
 
   const badgeText =
-    unreadTotal > 99 ? "99+" : unreadTotal > 0 ? String(unreadTotal) : null;
+    resolvedUnreadTotal > 99
+      ? "99+"
+      : resolvedUnreadTotal > 0
+        ? String(resolvedUnreadTotal)
+        : null;
 
   return (
     <div className="backdrop-blur-xl bg-white/30 border-t border-white/20 px-6 py-2 w-full rounded-3xl flex items-center justify-between">

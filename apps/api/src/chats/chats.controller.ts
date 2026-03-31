@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { JwtAuthGuard } from 'src/auth/auth.guard';
 import { CurrentUser } from 'src/auth/current-user.decorator';
@@ -23,6 +30,14 @@ export class ChatsController {
   @Get()
   getMyChats(@CurrentUser() user: AuthenticatedUser) {
     return this.chatsService.getUserChats(user.id);
+  }
+
+  @Post(':chatId/read')
+  markAsRead(
+    @Param('chatId') chatId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.chatsService.markAsRead(chatId, user.id);
   }
 
   @Post('direct')

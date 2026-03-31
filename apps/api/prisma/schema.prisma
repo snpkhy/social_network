@@ -48,6 +48,7 @@ model ChatMember {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([chatId, userId])
+  @@index([userId, chatId])
 }
 
 model Message {
