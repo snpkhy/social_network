@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 
 import { AppController } from './app.controller';
@@ -16,13 +17,21 @@ import { MessagesModule } from './messages/messages.module';
       envFilePath: ['.env', 'apps/api/.env'],
     }),
 
-    ThrottlerModule.forRoot([
-      {
-        name: 'auth',
-        ttl: process.env.NODE_ENV === 'production' ? 15 * 60 * 1000 : 5 * 60 * 1000,
-        limit: process.env.NODE_ENV === 'production' ? 5 : 20,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => {
+        const isProduction =
+          configService.get<string>('NODE_ENV') === 'production';
+
+        return [
+          {
+            name: 'auth',
+            ttl: isProduction ? 15 * 60 * 1000 : 5 * 60 * 1000,
+            limit: isProduction ? 5 : 20,
+          },
+        ];
       },
-    ]),
+    }),
 
     UsersModule,
     AuthModule,

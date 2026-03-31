@@ -1,48 +1,63 @@
-import { Injectable, ForbiddenException } from "@nestjs/common";
-import { PrismaService } from "prisma/prisma.service";
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { PrismaService } from 'prisma/prisma.service';
+import { ChatsService } from 'src/chats/chats.service';
 
 @Injectable()
 export class MessagesService {
-    constructor(private prisma: PrismaService) { }
+  private readonly senderSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
 
-    async getMessages(chatId: string) {
-        return this.prisma.message.findMany({
-            where: { chatId },
-            orderBy: { createdAt: 'asc' },
-            include: {
-                sender: {
-                    select: {
-                        id: true,
-                        username: true,
-                        avatarUrl: true,
-                        online: true,
-                        lastSeen: true,
-                    },
-                },
-            },
-        });
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chatsService: ChatsService,
+  ) {}
+
+  async getMessages(chatId: string, userId: string) {
+    await this.chatsService.assertMember(chatId, userId);
+
+    return this.prisma.message.findMany({
+      where: { chatId },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        sender: {
+          select: this.senderSelect,
+        },
+      },
+    });
+  }
+
+  async createMessage(
+    chatId: string,
+    senderId: string,
+    text?: string,
+    mediaUrl?: string,
+  ) {
+    await this.chatsService.assertMember(chatId, senderId);
+
+    const normalizedText = text?.trim() || undefined;
+    const normalizedMediaUrl = mediaUrl?.trim() || undefined;
+
+    if (!normalizedText && !normalizedMediaUrl) {
+      throw new BadRequestException('Message must contain text or media');
     }
 
-    async createMessage(chatId: string, senderId: string, text?: string, mediaUrl?: string) {
-        const member = await this.prisma.chatMember.findUnique({
-            where: { chatId_userId: { chatId, userId: senderId } },
-        });
-        if (!member) {
-            throw new ForbiddenException('You are not a member of this chat');
-        }
-        return this.prisma.message.create({
-            data: { chatId, senderId, text, mediaUrl },
-            include: {
-                sender: {
-                    select: {
-                        id: true,
-                        username: true,
-                        avatarUrl: true,
-                        online: true,
-                        lastSeen: true,
-                    },
-                },
-            },
-        });
-    }
+    return this.prisma.message.create({
+      data: {
+        chatId,
+        senderId,
+        text: normalizedText,
+        mediaUrl: normalizedMediaUrl,
+      },
+      include: {
+        sender: {
+          select: this.senderSelect,
+        },
+      },
+    });
+  }
 }

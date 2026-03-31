@@ -1,13 +1,17 @@
 import {
-  WebSocketGateway,
-  WebSocketServer,
-  SubscribeMessage,
-  MessageBody,
   ConnectedSocket,
+  MessageBody,
+  OnGatewayInit,
+  WebSocketGateway,
+  SubscribeMessage,
 } from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
+import { Logger } from '@nestjs/common';
+import { Server } from 'socket.io';
 import { MessagesService } from './messages.service';
-import { PrismaService } from 'prisma/prisma.service';
+import { SocketAuthService } from 'src/auth/socket-auth.service';
+import type { SocketWithUser } from 'src/auth/auth.types';
+import { ChatsService } from 'src/chats/chats.service';
+import { RealtimeService } from 'src/realtime/realtime.service';
 
 @WebSocketGateway({
   cors: {
@@ -15,24 +19,18 @@ import { PrismaService } from 'prisma/prisma.service';
     credentials: true,
   },
 })
-export class MessagesGateway {
-  @WebSocketServer()
-  server: Server;
+export class MessagesGateway implements OnGatewayInit {
+  private readonly logger = new Logger(MessagesGateway.name);
 
   constructor(
     private readonly messagesService: MessagesService,
-    private readonly prisma: PrismaService,
-  ) { }
+    private readonly socketAuthService: SocketAuthService,
+    private readonly chatsService: ChatsService,
+    private readonly realtimeService: RealtimeService,
+  ) {}
 
-  @SubscribeMessage('joinChat')
-  handleJoinChat(
-    @MessageBody() chatId: string,
-    @ConnectedSocket() client: Socket,
-  ) {
-    if (!chatId) return;
-
-    void client.join(chatId);
-    client.emit('joinedChat', { chatId, message: 'You joined the room' });
+  afterInit(server: Server) {
+    this.realtimeService.registerServer(server);
   }
 
   @SubscribeMessage('sendMessage')
@@ -40,40 +38,31 @@ export class MessagesGateway {
     @MessageBody()
     body: {
       chatId: string;
-      senderId: string;
       text?: string;
       mediaUrl?: string;
+      tempId?: string;
     },
-    @ConnectedSocket() client: Socket,
+    @ConnectedSocket() client: SocketWithUser,
   ) {
-    if (!body.chatId || !body.senderId) return;
+    if (!body.chatId) return;
 
     try {
+      const user = await this.socketAuthService.authenticate(client);
       const message = await this.messagesService.createMessage(
         body.chatId,
-        body.senderId,
+        user.id,
         body.text,
         body.mediaUrl,
       );
-
-      // Emit to the specific chat room for users actively looking at it
-      this.server.to(body.chatId).emit('newMessage', message);
-
-      // Also emit to all chat members' personal rooms so they get it if they haven't joined the chat room
-      const chat = await this.prisma.chat.findUnique({
-        where: { id: body.chatId },
-        include: { members: true },
-      });
-
-      if (chat && chat.members) {
-        chat.members.forEach((member) => {
-          this.server.to(member.userId).emit('newMessage', message);
-        });
-      }
+      const memberIds = await this.chatsService.getChatMemberIds(body.chatId);
+      this.realtimeService.emitNewMessage(body.chatId, memberIds, message);
 
       return message;
     } catch (error) {
-      console.error(error);
+      this.logger.error(
+        'Failed to send message',
+        error instanceof Error ? error.stack : undefined,
+      );
       client.emit('error', { message: 'Failed to send message' });
     }
   }

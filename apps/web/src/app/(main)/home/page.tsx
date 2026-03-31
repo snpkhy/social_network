@@ -1,53 +1,127 @@
 'use client'
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Sidebar from "@/components/chat/SideBar";
 import ChatView from "@/components/chat/ChatView";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
 import NewChatModal from "@/components/home/NewChatModal";
+import type { Chat, Message } from "@/types/chat";
+
+function normalizeChat(chat: Chat): Chat {
+  return {
+    ...chat,
+    messages: chat.messages ?? [],
+    unreadCount: chat.unreadCount ?? 0,
+  };
+}
+
+function getChatActivityTimestamp(chat: Chat): number {
+  const timestamp = chat.messages?.[0]?.createdAt ?? chat.createdAt;
+  return timestamp ? new Date(timestamp).getTime() : 0;
+}
+
+function sortChats(chats: Chat[]): Chat[] {
+  return [...chats].sort(
+    (left, right) => getChatActivityTimestamp(right) - getChatActivityTimestamp(left),
+  );
+}
+
+function mergeIncomingMessage(
+  chats: Chat[],
+  message: Message,
+  currentUserId: string | undefined,
+  selectedChatId: string | null,
+): Chat[] {
+  return sortChats(
+    chats.map((chat) => {
+      if (String(chat.id) !== String(message.chatId)) {
+        return chat;
+      }
+
+      const isActiveChat = selectedChatId === String(chat.id);
+      const isIncomingMessage = currentUserId
+        ? message.senderId !== currentUserId
+        : false;
+
+      return {
+        ...chat,
+        messages: [message],
+        unreadCount: isActiveChat
+          ? 0
+          : isIncomingMessage
+            ? (chat.unreadCount ?? 0) + 1
+            : (chat.unreadCount ?? 0),
+      };
+    }),
+  );
+}
+
+function clearChatUnread(chats: Chat[], chatId: string): Chat[] {
+  return chats.map((chat) =>
+    String(chat.id) === String(chatId)
+      ? { ...chat, unreadCount: 0 }
+      : chat,
+  );
+}
 
 export default function MessengerApp() {
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
-  const [chats, setChats] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
 
   const [showNewChat, setShowNewChat] = useState(false);
 
   const socketRef = useSocket();
 
-  useEffect(() => {
-    api.getChats()
-      .then(setChats)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+  const markChatAsRead = useCallback((chatId: string) => {
+    setChats((prevChats) => clearChatUnread(prevChats, chatId));
+    void api.markChatAsRead(chatId).catch((error: unknown) => {
+      console.error('Failed to mark chat as read', error);
+    });
   }, []);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?.id) return;
+
+    let isMounted = true;
+    api.getChats()
+      .then((data: Chat[]) => {
+        if (!isMounted) return;
+        setChats(sortChats(data.map(normalizeChat)));
+        setLoadedForUserId(user.id);
+      })
+      .catch((error: unknown) => {
+        if (!isMounted) return;
+        console.error('Failed to load chats', error);
+        setLoadedForUserId(user.id);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [authLoading, isAuthenticated, user?.id]);
+
+  const loading =
+    authLoading || Boolean(isAuthenticated && user?.id && loadedForUserId !== user.id);
 
   useEffect(() => {
     const socket = socketRef.current;
     if (!socket || !user?.id) return;
 
-    socket.emit('userConnected', user.id);
+    const handleGlobalNewMessage = (msg: Message) => {
+      setChats((prevChats) =>
+        mergeIncomingMessage(prevChats, msg, user.id, selectedChat),
+      );
 
-    const bumpUnreadBadge = () => {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('social:unread-refresh'));
+      if (
+        msg.senderId !== user.id &&
+        selectedChat === String(msg.chatId)
+      ) {
+        markChatAsRead(msg.chatId);
       }
-    };
-
-    const handleGlobalNewMessage = (msg: any) => {
-      setChats(prevChats => prevChats.map(chat => {
-        if (chat.id === msg.chatId) {
-          return {
-            ...chat,
-            messages: [msg]
-          };
-        }
-        return chat;
-      }));
-      bumpUnreadBadge();
     };
 
     const handleUserOnline = (userId: string) => {
@@ -78,9 +152,13 @@ export default function MessengerApp() {
       }));
     };
 
-    const handleNewChat = (newChat: any) => {
-      setChats(prev => prev.some(c => c.id === newChat.id) ? prev : [newChat, ...prev]);
-      bumpUnreadBadge();
+    const handleNewChat = (newChat: Chat) => {
+      const normalizedChat = normalizeChat(newChat);
+      setChats((prevChats) =>
+        prevChats.some((chat) => chat.id === normalizedChat.id)
+          ? prevChats
+          : sortChats([normalizedChat, ...prevChats]),
+      );
     };
 
     socket.on('newMessage', handleGlobalNewMessage);
@@ -94,13 +172,29 @@ export default function MessengerApp() {
       socket.off('userOnline', handleUserOnline);
       socket.off('userOffline', handleUserOffline);
     };
-  }, [user?.id, socketRef]);
+  }, [markChatAsRead, selectedChat, socketRef, user?.id]);
+
+  const unreadTotal = useMemo(
+    () => chats.reduce((total, chat) => total + (chat.unreadCount ?? 0), 0),
+    [chats],
+  );
 
   const currentChat = chats.find(chat => String(chat.id) === selectedChat);
 
-  const handleChatCreated = (newChat: any) => {
-    setChats(prev => prev.some(c => c.id === newChat.id) ? prev : [newChat, ...prev]);
-    setSelectedChat(String(newChat.id));
+  const handleSelectChat = useCallback((chatId: string) => {
+    setSelectedChat(chatId);
+    markChatAsRead(chatId);
+  }, [markChatAsRead]);
+
+  const handleChatCreated = (newChat: Chat) => {
+    const normalizedChat = normalizeChat(newChat);
+    setChats((prevChats) =>
+      prevChats.some((chat) => chat.id === normalizedChat.id)
+        ? prevChats
+        : sortChats([normalizedChat, ...prevChats]),
+    );
+    setSelectedChat(String(normalizedChat.id));
+    markChatAsRead(String(normalizedChat.id));
     setShowNewChat(false);
   };
 
@@ -119,7 +213,8 @@ export default function MessengerApp() {
                 loading={loading}
                 currentUserId={user?.id}
                 selectedChat={selectedChat}
-                onSelectChat={setSelectedChat}
+                unreadTotal={unreadTotal}
+                onSelectChat={handleSelectChat}
                 onNewChat={() => setShowNewChat(true)}
               />
             </div>
@@ -139,7 +234,8 @@ export default function MessengerApp() {
                 loading={loading}
                 currentUserId={user?.id}
                 selectedChat={selectedChat}
-                onSelectChat={setSelectedChat}
+                unreadTotal={unreadTotal}
+                onSelectChat={handleSelectChat}
                 onNewChat={() => setShowNewChat(true)}
               />
             </div>

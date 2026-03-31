@@ -1,13 +1,19 @@
 import {
-  WebSocketGateway,
-  WebSocketServer,
-  SubscribeMessage,
-  MessageBody,
   ConnectedSocket,
+  MessageBody,
+  OnGatewayConnection,
+  WebSocketGateway,
+  SubscribeMessage,
   OnGatewayDisconnect,
+  OnGatewayInit,
 } from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
-import { PrismaService } from 'prisma/prisma.service';
+import { Logger } from '@nestjs/common';
+import { Server } from 'socket.io';
+import { SocketAuthService } from 'src/auth/socket-auth.service';
+import type { SocketWithUser } from 'src/auth/auth.types';
+import { ChatsService } from './chats.service';
+import { RealtimeService } from 'src/realtime/realtime.service';
+import { UserPresenceService } from 'src/realtime/user-presence.service';
 
 @WebSocketGateway({
   cors: {
@@ -15,65 +21,50 @@ import { PrismaService } from 'prisma/prisma.service';
     credentials: true,
   },
 })
-export class ChatsGateway implements OnGatewayDisconnect {
-  @WebSocketServer()
-  server: Server;
+export class ChatsGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
+  private readonly logger = new Logger(ChatsGateway.name);
 
-  private connectedUsers = new Map<string, string>();
+  constructor(
+    private readonly socketAuthService: SocketAuthService,
+    private readonly chatsService: ChatsService,
+    private readonly realtimeService: RealtimeService,
+    private readonly userPresenceService: UserPresenceService,
+  ) {}
 
-  constructor(private prisma: PrismaService) { }
+  afterInit(server: Server) {
+    this.realtimeService.registerServer(server);
+  }
 
-  @SubscribeMessage('userConnected')
-  async handleUserConnected(
-    @MessageBody() userId: string,
-    @ConnectedSocket() client: Socket,
-  ) {
-    if (!userId) return;
-    this.connectedUsers.set(client.id, userId);
-
-    client.join(userId);
-
+  async handleConnection(client: SocketWithUser) {
     try {
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { online: true },
-      });
-      this.server.emit('userOnline', userId);
+      const user = await this.socketAuthService.authenticate(client);
+      await client.join(user.id);
+      await this.userPresenceService.registerConnection(user.id, client.id);
     } catch (error) {
+      this.logger.warn(`Rejected socket connection ${client.id}`);
+      client.disconnect(true);
     }
   }
 
-  async handleDisconnect(client: Socket) {
-    const userId = this.connectedUsers.get(client.id);
-    if (userId) {
-      this.connectedUsers.delete(client.id);
-
-      setTimeout(async () => {
-        const isStillOnline = Array.from(this.connectedUsers.values()).includes(userId);
-        if (!isStillOnline) {
-          try {
-            await this.prisma.user.update({
-              where: { id: userId },
-              data: { online: false, lastSeen: new Date() },
-            });
-            this.server.emit('userOffline', userId);
-          } catch (error) {
-          }
-        }
-      }, 2000);
+  async handleDisconnect(client: SocketWithUser) {
+    const userId = client.data.user?.id;
+    if (!userId) {
+      return;
     }
+
+    this.userPresenceService.scheduleDisconnect(userId, client.id);
   }
 
   @SubscribeMessage('joinChat')
-  handleJoinChat(
+  async handleJoinChat(
     @MessageBody() chatId: string,
-    @ConnectedSocket() client: Socket,
+    @ConnectedSocket() client: SocketWithUser,
   ) {
-    client.join(chatId);
-
-    return {
-      event: 'joinedChat',
-      data: chatId,
-    };
+    const user = await this.socketAuthService.authenticate(client);
+    await this.chatsService.assertMember(chatId, user.id);
+    await client.join(chatId);
+    client.emit('joinedChat', { chatId });
   }
 }

@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
@@ -7,29 +9,41 @@ import { JwtAuthGuard } from './auth.guard';
 import { RateLimitGuard } from './rate-limit.guard';
 import { UsersModule } from '../users/users.module';
 import { TwilioVerifyService } from './twilio-verify.service';
+import { AuthConfigService } from './auth-config.service';
+import { AuthTokensService } from './auth-tokens.service';
+import { SocketAuthService } from './socket-auth.service';
+import { AuthCookieService } from './auth-cookie.service';
+import { PHONE_VERIFICATION_SERVICE } from './phone-verification.service';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret';
- 
 @Module({
   imports: [
-    JwtModule.register({
-      secret: JWT_SECRET,
-      signOptions: { expiresIn: '15m' },
+    ConfigModule,
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>('JWT_SECRET'),
+        signOptions: { expiresIn: '15m' },
+      }),
     }),
     UsersModule,
   ],
   providers: [
-    AuthService, 
-    JwtStrategy, 
-    JwtAuthGuard, 
+    AuthConfigService,
+    AuthService,
+    AuthCookieService,
+    AuthTokensService,
+    SocketAuthService,
+    JwtStrategy,
+    JwtAuthGuard,
     RateLimitGuard,
     TwilioVerifyService,
     {
-      provide: 'JWT_SECRET',
-      useValue: JWT_SECRET,
-    }
+      provide: PHONE_VERIFICATION_SERVICE,
+      useExisting: TwilioVerifyService,
+    },
   ],
   controllers: [AuthController],
-  exports: [JwtAuthGuard]
+  exports: [JwtAuthGuard, SocketAuthService, AuthTokensService],
 })
 export class AuthModule {}

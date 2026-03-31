@@ -4,29 +4,26 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ThrottlerGuard,
-  ThrottlerLimitDetail,
-} from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerLimitDetail } from '@nestjs/throttler';
+import type { Request } from 'express';
 
 @Injectable()
 export class RateLimitGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
-    return req.ip;
+  protected async getTracker(req: Request): Promise<string> {
+    return req.ip ?? req.socket.remoteAddress ?? 'unknown';
   }
 
   protected async throwThrottlingException(
-    context: ExecutionContext,
+    _context: ExecutionContext,
     throttlerLimitDetail: ThrottlerLimitDetail,
   ): Promise<void> {
-    const ttlMs = throttlerLimitDetail.ttl;
-    const minutes = throttlerLimitDetail.ttl;
-    
+    const retryAfterSeconds = Math.ceil(throttlerLimitDetail.ttl / 1000);
+
     throw new HttpException(
       {
         statusCode: HttpStatus.TOO_MANY_REQUESTS,
         error: 'Too Many Requests',
-        message: `Too many login attempts. Please try again in ${minutes} ms.`,
+        message: `Too many login attempts. Please try again in ${retryAfterSeconds} seconds.`,
       },
       HttpStatus.TOO_MANY_REQUESTS,
     );

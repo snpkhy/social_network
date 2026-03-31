@@ -12,6 +12,7 @@ function getSocket() {
         socketInstance = io(SOCKET_URL, {
             withCredentials: true,
             transports: ['websocket'],
+            autoConnect: false,
         });
     }
     return socketInstance;

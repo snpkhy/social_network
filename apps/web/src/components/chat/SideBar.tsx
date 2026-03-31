@@ -11,6 +11,7 @@ interface SidebarProps {
   loading: boolean;
   currentUserId: string | undefined;
   selectedChat: string | null;
+  unreadTotal?: number;
   onSelectChat: (chatId: string) => void;
   onNewChat?: () => void;
 }
@@ -20,6 +21,7 @@ export default function Sidebar({
   loading,
   currentUserId,
   selectedChat,
+  unreadTotal,
   onSelectChat,
   onNewChat,
 }: SidebarProps) {
@@ -87,7 +89,10 @@ export default function Sidebar({
       </div>
 
       <div className="p-3">
-        <BottomNavbar activeTab="chats" />
+        <BottomNavbar
+          activeTab="chats"
+          {...(unreadTotal !== undefined ? { unreadTotal } : {})}
+        />
       </div>
     </div>
   );
