@@ -207,7 +207,7 @@ async function ensureChatKey(
   chat: Chat,
   currentUserId: string,
 ): Promise<ChatKeyResult> {
-  let currentChat = await resolveChatMeta(chat);
+  const currentChat = await resolveChatMeta(chat);
   const activeKeyVersion = currentChat.activeKeyVersion ?? 0;
 
   if (activeKeyVersion > 0) {

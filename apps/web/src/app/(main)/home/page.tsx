@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Sidebar from "@/components/chat/SideBar";
 import ChatView from "@/components/chat/ChatView";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,6 +20,12 @@ type ChatKeyUpdatePayload = {
   chatId: string;
   activeKeyVersion: number;
   myChatKey: ChatKeyEnvelope;
+};
+
+type EncryptionInitState = {
+  signature: string | null;
+  ready: boolean;
+  error: string | null;
 };
 
 function normalizeChat(chat: Chat): Chat {
@@ -124,11 +130,24 @@ export default function MessengerApp() {
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
   const [chats, setChats] = useState<Chat[]>([]);
   const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
-  const [encryptionReady, setEncryptionReady] = useState(false);
-  const [encryptionError, setEncryptionError] = useState<string | null>(null);
+  const [encryptionInit, setEncryptionInit] = useState<EncryptionInitState>({
+    signature: null,
+    ready: false,
+    error: null,
+  });
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [showNewChat, setShowNewChat] = useState(false);
   const socketRef = useSocket();
+
+  const encryptionSignature =
+    authLoading || !isAuthenticated || !user?.id
+      ? null
+      : [
+          user.id,
+          user.encryptionKeyFingerprint ?? "",
+          user.encryptionPublicKey ?? "",
+          user.encryptionPublicKeyAlgorithm ?? "",
+        ].join(":");
 
   const markChatAsRead = useCallback((chatId: string) => {
     setChats((prevChats) => clearChatUnread(prevChats, chatId));
@@ -138,20 +157,20 @@ export default function MessengerApp() {
   }, []);
 
   useEffect(() => {
-    if (authLoading || !isAuthenticated || !user?.id) {
-      setEncryptionReady(false);
-      setEncryptionError(null);
+    if (!encryptionSignature || !user) {
       return;
     }
 
     let cancelled = false;
-    setEncryptionReady(false);
-    setEncryptionError(null);
 
     void ensureUserEncryptionIdentity(user)
       .then(() => {
         if (!cancelled) {
-          setEncryptionReady(true);
+          setEncryptionInit({
+            signature: encryptionSignature,
+            ready: true,
+            error: null,
+          });
         }
       })
       .catch((error) => {
@@ -160,24 +179,31 @@ export default function MessengerApp() {
         }
 
         console.error("Failed to initialize chat encryption", error);
-        setEncryptionError(
-          error instanceof EncryptionSetupError
-            ? error.message
-            : "Не вдалося підготувати наскрізне шифрування для чатів.",
-        );
+        setEncryptionInit({
+          signature: encryptionSignature,
+          ready: false,
+          error:
+            error instanceof EncryptionSetupError
+              ? error.message
+              : "Не вдалося підготувати наскрізне шифрування для чатів.",
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [
-    authLoading,
-    isAuthenticated,
-    user,
-    user?.encryptionKeyFingerprint,
-    user?.encryptionPublicKey,
-    user?.encryptionPublicKeyAlgorithm,
-  ]);
+  }, [encryptionSignature, user]);
+
+  const encryptionReady = Boolean(
+    encryptionSignature &&
+      encryptionInit.signature === encryptionSignature &&
+      encryptionInit.ready,
+  );
+
+  const encryptionError =
+    encryptionSignature && encryptionInit.signature === encryptionSignature
+      ? encryptionInit.error
+      : null;
 
   useEffect(() => {
     if (!encryptionReady || !user?.id) {
