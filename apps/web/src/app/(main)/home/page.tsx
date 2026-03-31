@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Sidebar from "@/components/chat/SideBar";
 import ChatView from "@/components/chat/ChatView";
 import { useAuth } from "@/hooks/useAuth";
