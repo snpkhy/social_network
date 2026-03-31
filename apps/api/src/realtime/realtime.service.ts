@@ -40,4 +40,19 @@ export class RealtimeService {
       }
     }
   }
+
+  emitChatKeyUpdated(
+    updates: Array<{
+      userId: string;
+      chatId: string;
+      activeKeyVersion: number;
+      myChatKey: unknown;
+    }>,
+  ): void {
+    for (const server of this.servers) {
+      for (const update of updates) {
+        server.to(update.userId).emit('chatKeyUpdated', update);
+      }
+    }
+  }
 }

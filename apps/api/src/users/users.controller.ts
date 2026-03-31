@@ -6,6 +6,7 @@ import {
   MaxFileSizeValidator,
   ParseFilePipe,
   Patch,
+  Put,
   Post,
   Query,
   UploadedFile,
@@ -20,6 +21,7 @@ import { UpdateProfileDto } from '@repo/types';
 import type { MemoryUploadedFile } from './uploaded-file.type';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import type { AuthenticatedUser } from 'src/auth/auth.types';
+import { UpdateEncryptionKeyDto } from './dto/update-encryption-key.dto';
 
 @Controller('users')
 export class UsersController {
@@ -44,6 +46,15 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.usersService.updateProfile(user.id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Put('me/encryption-key')
+  async putEncryptionKey(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateEncryptionKeyDto,
+  ) {
+    return this.usersService.updateEncryptionKey(user.id, dto);
   }
 
   @UseGuards(JwtAuthGuard)

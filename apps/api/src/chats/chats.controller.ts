@@ -4,6 +4,7 @@ import { JwtAuthGuard } from 'src/auth/auth.guard';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import type { AuthenticatedUser } from 'src/auth/auth.types';
 import { CreateDirectChatDto } from './dto/create-direct-chat.dto';
+import { SyncChatEncryptionDto } from './dto/sync-chat-encryption.dto';
 import { RealtimeService } from 'src/realtime/realtime.service';
 
 @Controller('chats')
@@ -23,6 +24,14 @@ export class ChatsController {
   @Get()
   getMyChats(@CurrentUser() user: AuthenticatedUser) {
     return this.chatsService.getUserChats(user.id);
+  }
+
+  @Get(':chatId')
+  getChat(
+    @Param('chatId') chatId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.chatsService.getChatById(chatId, user.id);
   }
 
   @Post(':chatId/read')
@@ -48,5 +57,14 @@ export class ChatsController {
     }
 
     return result.chat;
+  }
+
+  @Post(':chatId/encryption/sync')
+  async syncChatEncryption(
+    @Param('chatId') chatId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SyncChatEncryptionDto,
+  ) {
+    return this.chatsService.syncChatEncryption(chatId, user.id, dto);
   }
 }

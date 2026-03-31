@@ -1,7 +1,10 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
+const rootDir = __dirname;
+
 export default defineConfig({
-  testDir: './tests',
+  testDir: path.join(rootDir, 'tests'),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -29,6 +32,7 @@ export default defineConfig({
 
   webServer: {
     command: 'npx turbo run dev --filter=web',
+    cwd: rootDir,
     url: 'http://localhost:3001',
     reuseExistingServer: true,
   },

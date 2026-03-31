@@ -1,80 +1,162 @@
-'use client';
+"use client";
 
-import { useEffect, useCallback } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '@/store/store';
-import { setMessages, setLoading, addMessage } from '@/store/chatsSlice';
-import { api } from '@/lib/api';
-import { useSocket } from '@/hooks/useSocket';
-import type { Message } from '@/types/chat';
+import { useCallback, useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store/store";
+import { setMessages, setLoading, addMessage } from "@/store/chatsSlice";
+import { api } from "@/lib/api";
+import { useSocket } from "@/hooks/useSocket";
+import {
+  decryptMessagePayload,
+  encryptMessagePayload,
+  primeChatEncryption,
+} from "@/lib/e2ee";
+import type { Chat, Message } from "@/types/chat";
 
-export function useChatMessages(chatId: string | undefined, currentUserId: string | undefined) {
+export function useChatMessages(
+  chat: Chat | undefined,
+  currentUserId: string | undefined,
+) {
   const dispatch = useDispatch();
   const socketRef = useSocket();
+  const chatId = chat?.id;
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   const storedMessages: Message[] = useSelector(
-    (state: RootState) => state.chats.messagesByChatId[chatId ?? ''] || [],
+    (state: RootState) => state.chats.messagesByChatId[chatId ?? ""] || [],
   );
   const isLoading = useSelector(
-    (state: RootState) => state.chats.loadingStates[chatId ?? ''],
+    (state: RootState) => state.chats.loadingStates[chatId ?? ""],
   );
   const isFirstTimeLoading = isLoading === undefined;
   const loading = isFirstTimeLoading || isLoading;
 
   useEffect(() => {
-    if (!chatId) return;
-    if (storedMessages.length > 0 || !isFirstTimeLoading) return;
+    if (!chatId || !chat || !currentUserId) {
+      return;
+    }
+    if (storedMessages.length > 0 || !isFirstTimeLoading) {
+      return;
+    }
 
+    let isMounted = true;
+    primeChatEncryption(chat);
     dispatch(setLoading({ chatId, isLoading: true }));
-    api
+
+    void api
       .getMessages(chatId)
-      .then((data: Message[]) => dispatch(setMessages({ chatId, messages: data })))
+      .then(async (data: Message[]) => {
+        const decryptedMessages = await Promise.all(
+          data.map((message) =>
+            decryptMessagePayload(chat, message, currentUserId),
+          ),
+        );
+
+        if (!isMounted) {
+          return;
+        }
+
+        dispatch(setMessages({ chatId, messages: decryptedMessages }));
+      })
       .catch((err: unknown) => {
-        console.error('Failed to load messages', err);
-        dispatch(setLoading({ chatId, isLoading: false }));
+        console.error("Failed to load messages", err);
+        if (isMounted) {
+          dispatch(setLoading({ chatId, isLoading: false }));
+        }
       });
-  }, [chatId, dispatch, isFirstTimeLoading, storedMessages.length]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    chat,
+    chatId,
+    currentUserId,
+    dispatch,
+    isFirstTimeLoading,
+    storedMessages.length,
+  ]);
 
   useEffect(() => {
     const socket = socketRef.current;
-    if (!socket || !chatId) return;
+    if (!socket || !chatId || !chat || !currentUserId) {
+      return;
+    }
 
-    socket.emit('joinChat', chatId);
+    primeChatEncryption(chat);
+    socket.emit("joinChat", chatId);
 
-    const handleNewMessage = (msg: Message) => {
-      dispatch(addMessage({ chatId, message: msg }));
+    const handleNewMessage = (message: Message) => {
+      if (String(message.chatId) !== String(chatId)) {
+        return;
+      }
+
+      void decryptMessagePayload(chat, message, currentUserId).then(
+        (decryptedMessage) => {
+          dispatch(addMessage({ chatId, message: decryptedMessage }));
+        },
+      );
     };
 
-    socket.on('newMessage', handleNewMessage);
+    socket.on("newMessage", handleNewMessage);
     return () => {
-      socket.off('newMessage', handleNewMessage);
+      socket.off("newMessage", handleNewMessage);
     };
-  }, [chatId, dispatch, socketRef]);
+  }, [chat, chatId, currentUserId, dispatch, socketRef]);
 
   const sendMessage = useCallback(
-    (text: string) => {
-      if (!text || !socketRef.current || !currentUserId || !chatId) return;
+    async (text: string) => {
+      if (!text || !socketRef.current || !currentUserId || !chat) {
+        return;
+      }
 
-      const tempId = `temp-${Date.now()}`;
-      const optimisticMessage: Message = {
-        id: tempId,
-        chatId,
-        senderId: currentUserId,
-        text,
-        createdAt: new Date().toISOString(),
-        sender: { id: currentUserId, username: 'Ви' },
-      };
+      setSendError(null);
+      setSending(true);
 
-      dispatch(addMessage({ chatId, message: optimisticMessage }));
+      try {
+        const encryptedMessage = await encryptMessagePayload(
+          chat,
+          currentUserId,
+          text,
+        );
+        const tempId = `temp-${Date.now()}`;
+        const optimisticMessage: Message = {
+          id: tempId,
+          chatId: chat.id,
+          senderId: currentUserId,
+          text,
+          encryptedPayload: encryptedMessage.encryptedPayload,
+          encryptionIv: encryptedMessage.encryptionIv,
+          encryptionVersion: encryptedMessage.encryptionVersion,
+          keyVersion: encryptedMessage.keyVersion,
+          createdAt: new Date().toISOString(),
+          sender: { id: currentUserId, username: "Ви" },
+        };
 
-      socketRef.current.emit('sendMessage', {
-        chatId,
-        text,
-        tempId,
-      });
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+
+        socketRef.current.emit("sendMessage", {
+          chatId: chat.id,
+          encryptedPayload: encryptedMessage.encryptedPayload,
+          encryptionIv: encryptedMessage.encryptionIv,
+          encryptionVersion: encryptedMessage.encryptionVersion,
+          keyVersion: encryptedMessage.keyVersion,
+          tempId,
+        });
+      } catch (error) {
+        console.error("Failed to send encrypted message", error);
+        setSendError(
+          error instanceof Error
+            ? error.message
+            : "Не вдалося зашифрувати повідомлення.",
+        );
+      } finally {
+        setSending(false);
+      }
     },
-    [chatId, currentUserId, dispatch, socketRef],
+    [chat, currentUserId, dispatch, socketRef],
   );
 
-  return { messages: storedMessages, loading, sendMessage };
+  return { messages: storedMessages, loading, sendMessage, sendError, sending };
 }

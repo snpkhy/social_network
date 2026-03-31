@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { getAvatarColorClass } from '@/lib/avatarColors';
-import { initialsFromUsername } from '@/lib/userDisplay';
-import type { Chat, ChatMember } from '@/types/chat';
+import { getAvatarColorClass } from "@/lib/avatarColors";
+import { initialsFromUsername } from "@/lib/userDisplay";
+import type { Chat, ChatMember } from "@/types/chat";
 
 interface ChatButtonProps {
   chat: Chat;
@@ -11,18 +11,30 @@ interface ChatButtonProps {
   onClick: (e: React.MouseEvent | React.KeyboardEvent) => void;
 }
 
-export default function ChatButton({ chat, currentUserId, isActive, onClick }: ChatButtonProps) {
+export default function ChatButton({
+  chat,
+  currentUserId,
+  isActive,
+  onClick,
+}: ChatButtonProps) {
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
-  const displayName = otherMember?.user?.username ?? 'Чат';
+  const displayName = otherMember?.user?.username ?? "Чат";
   const avatarInitials = initialsFromUsername(displayName);
   const colorClass = getAvatarColorClass(displayName);
 
   const lastMessage = chat.messages?.[0];
-  const lastMessageText = lastMessage?.text ?? 'Немає повідомлень';
+  const lastMessageText =
+    lastMessage?.text ??
+    (lastMessage?.encryptedPayload
+      ? "Зашифроване повідомлення"
+      : "Немає повідомлень");
   const lastMessageTime = lastMessage
-    ? new Date(lastMessage.createdAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
-    : '';
+    ? new Date(lastMessage.createdAt).toLocaleTimeString("uk-UA", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
 
   const isOnline = otherMember?.user?.online;
   const unreadCount = chat.unreadCount || 0;
@@ -33,19 +45,22 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: C
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          if (e.key === ' ') {
+        if (e.key === "Enter" || e.key === " ") {
+          if (e.key === " ") {
             e.preventDefault();
           }
           onClick(e);
         }
       }}
-      className={`backdrop-blur-xl bg-white/40 border border-white/30 rounded-2xl shadow-xl p-2 md:p-3 transition-all duration-300 cursor-pointer hover:bg-white/50 hover:border-purple-300/50 ${isActive ? 'bg-white/60 border-purple-400/60 shadow-2xl' : ''
-        }`}
+      className={`backdrop-blur-xl bg-white/40 border border-white/30 rounded-2xl shadow-xl p-2 md:p-3 transition-all duration-300 cursor-pointer hover:bg-white/50 hover:border-purple-300/50 ${
+        isActive ? "bg-white/60 border-purple-400/60 shadow-2xl" : ""
+      }`}
     >
       <div className="flex items-center gap-2 md:gap-3 justify-center md:justify-start">
         <div className="relative shrink-0">
-          <div className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}>
+          <div
+            className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}
+          >
             {avatarInitials}
           </div>
           {isOnline && (
@@ -56,17 +71,25 @@ export default function ChatButton({ chat, currentUserId, isActive, onClick }: C
           )}
           {unreadCount > 0 && (
             <div className="absolute -top-1 -right-1 w-5 h-5 bg-linear-to-r from-violet-400 to-rose-500 rounded-full flex items-center justify-center border-2 border-white">
-              <span className="text-xs text-white font-bold">{unreadCount}</span>
+              <span className="text-xs text-white font-bold">
+                {unreadCount}
+              </span>
             </div>
           )}
         </div>
 
         <div className="flex md:hidden lg:flex flex-1 flex-col min-w-0">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-gray-800 truncate">{displayName}</p>
-            <p className="text-xs text-gray-600 whitespace-nowrap">{lastMessageTime}</p>
+            <p className="text-sm font-semibold text-gray-800 truncate">
+              {displayName}
+            </p>
+            <p className="text-xs text-gray-600 whitespace-nowrap">
+              {lastMessageTime}
+            </p>
           </div>
-          <p className="text-sm text-gray-600 line-clamp-1">{lastMessageText}</p>
+          <p className="text-sm text-gray-600 line-clamp-1">
+            {lastMessageText}
+          </p>
         </div>
       </div>
     </div>

@@ -34,6 +34,11 @@ export type ChatMember = $Result.DefaultSelection<Prisma.$ChatMemberPayload>
  */
 export type Message = $Result.DefaultSelection<Prisma.$MessagePayload>
 /**
+ * Model ChatKeyEnvelope
+ * 
+ */
+export type ChatKeyEnvelope = $Result.DefaultSelection<Prisma.$ChatKeyEnvelopePayload>
+/**
  * Model Media
  * 
  */
@@ -225,6 +230,16 @@ export class PrismaClient<
     * ```
     */
   get message(): Prisma.MessageDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.chatKeyEnvelope`: Exposes CRUD operations for the **ChatKeyEnvelope** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ChatKeyEnvelopes
+    * const chatKeyEnvelopes = await prisma.chatKeyEnvelope.findMany()
+    * ```
+    */
+  get chatKeyEnvelope(): Prisma.ChatKeyEnvelopeDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.media`: Exposes CRUD operations for the **Media** model.
@@ -673,6 +688,7 @@ export namespace Prisma {
     Chat: 'Chat',
     ChatMember: 'ChatMember',
     Message: 'Message',
+    ChatKeyEnvelope: 'ChatKeyEnvelope',
     Media: 'Media'
   };
 
@@ -689,7 +705,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "chat" | "chatMember" | "message" | "media"
+      modelProps: "user" | "chat" | "chatMember" | "message" | "chatKeyEnvelope" | "media"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -989,6 +1005,80 @@ export namespace Prisma {
           }
         }
       }
+      ChatKeyEnvelope: {
+        payload: Prisma.$ChatKeyEnvelopePayload<ExtArgs>
+        fields: Prisma.ChatKeyEnvelopeFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ChatKeyEnvelopeFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ChatKeyEnvelopeFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>
+          }
+          findFirst: {
+            args: Prisma.ChatKeyEnvelopeFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ChatKeyEnvelopeFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>
+          }
+          findMany: {
+            args: Prisma.ChatKeyEnvelopeFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>[]
+          }
+          create: {
+            args: Prisma.ChatKeyEnvelopeCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>
+          }
+          createMany: {
+            args: Prisma.ChatKeyEnvelopeCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ChatKeyEnvelopeCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>[]
+          }
+          delete: {
+            args: Prisma.ChatKeyEnvelopeDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>
+          }
+          update: {
+            args: Prisma.ChatKeyEnvelopeUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>
+          }
+          deleteMany: {
+            args: Prisma.ChatKeyEnvelopeDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ChatKeyEnvelopeUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ChatKeyEnvelopeUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>[]
+          }
+          upsert: {
+            args: Prisma.ChatKeyEnvelopeUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChatKeyEnvelopePayload>
+          }
+          aggregate: {
+            args: Prisma.ChatKeyEnvelopeAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateChatKeyEnvelope>
+          }
+          groupBy: {
+            args: Prisma.ChatKeyEnvelopeGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ChatKeyEnvelopeGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ChatKeyEnvelopeCountArgs<ExtArgs>
+            result: $Utils.Optional<ChatKeyEnvelopeCountAggregateOutputType> | number
+          }
+        }
+      }
       Media: {
         payload: Prisma.$MediaPayload<ExtArgs>
         fields: Prisma.MediaFieldRefs
@@ -1175,6 +1265,7 @@ export namespace Prisma {
     chat?: ChatOmit
     chatMember?: ChatMemberOmit
     message?: MessageOmit
+    chatKeyEnvelope?: ChatKeyEnvelopeOmit
     media?: MediaOmit
   }
 
@@ -1259,12 +1350,16 @@ export namespace Prisma {
     chatMembers: number
     messages: number
     media: number
+    chatKeyEnvelopes: number
+    createdChatKeyEnvelopes: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chatMembers?: boolean | UserCountOutputTypeCountChatMembersArgs
     messages?: boolean | UserCountOutputTypeCountMessagesArgs
     media?: boolean | UserCountOutputTypeCountMediaArgs
+    chatKeyEnvelopes?: boolean | UserCountOutputTypeCountChatKeyEnvelopesArgs
+    createdChatKeyEnvelopes?: boolean | UserCountOutputTypeCountCreatedChatKeyEnvelopesArgs
   }
 
   // Custom InputTypes
@@ -1299,6 +1394,20 @@ export namespace Prisma {
     where?: MediaWhereInput
   }
 
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountChatKeyEnvelopesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChatKeyEnvelopeWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountCreatedChatKeyEnvelopesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChatKeyEnvelopeWhereInput
+  }
+
 
   /**
    * Count Type ChatCountOutputType
@@ -1307,11 +1416,13 @@ export namespace Prisma {
   export type ChatCountOutputType = {
     members: number
     messages: number
+    keyEnvelopes: number
   }
 
   export type ChatCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     members?: boolean | ChatCountOutputTypeCountMembersArgs
     messages?: boolean | ChatCountOutputTypeCountMessagesArgs
+    keyEnvelopes?: boolean | ChatCountOutputTypeCountKeyEnvelopesArgs
   }
 
   // Custom InputTypes
@@ -1339,6 +1450,13 @@ export namespace Prisma {
     where?: MessageWhereInput
   }
 
+  /**
+   * ChatCountOutputType without action
+   */
+  export type ChatCountOutputTypeCountKeyEnvelopesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChatKeyEnvelopeWhereInput
+  }
+
 
   /**
    * Models
@@ -1361,6 +1479,9 @@ export namespace Prisma {
     passwordHash: string | null
     avatarUrl: string | null
     bio: string | null
+    encryptionPublicKey: string | null
+    encryptionPublicKeyAlgorithm: string | null
+    encryptionKeyFingerprint: string | null
     online: boolean | null
     lastSeen: Date | null
     createdAt: Date | null
@@ -1374,6 +1495,9 @@ export namespace Prisma {
     passwordHash: string | null
     avatarUrl: string | null
     bio: string | null
+    encryptionPublicKey: string | null
+    encryptionPublicKeyAlgorithm: string | null
+    encryptionKeyFingerprint: string | null
     online: boolean | null
     lastSeen: Date | null
     createdAt: Date | null
@@ -1387,6 +1511,9 @@ export namespace Prisma {
     passwordHash: number
     avatarUrl: number
     bio: number
+    encryptionPublicKey: number
+    encryptionPublicKeyAlgorithm: number
+    encryptionKeyFingerprint: number
     online: number
     lastSeen: number
     createdAt: number
@@ -1402,6 +1529,9 @@ export namespace Prisma {
     passwordHash?: true
     avatarUrl?: true
     bio?: true
+    encryptionPublicKey?: true
+    encryptionPublicKeyAlgorithm?: true
+    encryptionKeyFingerprint?: true
     online?: true
     lastSeen?: true
     createdAt?: true
@@ -1415,6 +1545,9 @@ export namespace Prisma {
     passwordHash?: true
     avatarUrl?: true
     bio?: true
+    encryptionPublicKey?: true
+    encryptionPublicKeyAlgorithm?: true
+    encryptionKeyFingerprint?: true
     online?: true
     lastSeen?: true
     createdAt?: true
@@ -1428,6 +1561,9 @@ export namespace Prisma {
     passwordHash?: true
     avatarUrl?: true
     bio?: true
+    encryptionPublicKey?: true
+    encryptionPublicKeyAlgorithm?: true
+    encryptionKeyFingerprint?: true
     online?: true
     lastSeen?: true
     createdAt?: true
@@ -1514,6 +1650,9 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl: string | null
     bio: string | null
+    encryptionPublicKey: string | null
+    encryptionPublicKeyAlgorithm: string | null
+    encryptionKeyFingerprint: string | null
     online: boolean
     lastSeen: Date | null
     createdAt: Date
@@ -1544,6 +1683,9 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    encryptionPublicKey?: boolean
+    encryptionPublicKeyAlgorithm?: boolean
+    encryptionKeyFingerprint?: boolean
     online?: boolean
     lastSeen?: boolean
     createdAt?: boolean
@@ -1551,6 +1693,8 @@ export namespace Prisma {
     chatMembers?: boolean | User$chatMembersArgs<ExtArgs>
     messages?: boolean | User$messagesArgs<ExtArgs>
     media?: boolean | User$mediaArgs<ExtArgs>
+    chatKeyEnvelopes?: boolean | User$chatKeyEnvelopesArgs<ExtArgs>
+    createdChatKeyEnvelopes?: boolean | User$createdChatKeyEnvelopesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -1561,6 +1705,9 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    encryptionPublicKey?: boolean
+    encryptionPublicKeyAlgorithm?: boolean
+    encryptionKeyFingerprint?: boolean
     online?: boolean
     lastSeen?: boolean
     createdAt?: boolean
@@ -1574,6 +1721,9 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    encryptionPublicKey?: boolean
+    encryptionPublicKeyAlgorithm?: boolean
+    encryptionKeyFingerprint?: boolean
     online?: boolean
     lastSeen?: boolean
     createdAt?: boolean
@@ -1587,17 +1737,22 @@ export namespace Prisma {
     passwordHash?: boolean
     avatarUrl?: boolean
     bio?: boolean
+    encryptionPublicKey?: boolean
+    encryptionPublicKeyAlgorithm?: boolean
+    encryptionKeyFingerprint?: boolean
     online?: boolean
     lastSeen?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "phone" | "passwordHash" | "avatarUrl" | "bio" | "online" | "lastSeen" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "phone" | "passwordHash" | "avatarUrl" | "bio" | "encryptionPublicKey" | "encryptionPublicKeyAlgorithm" | "encryptionKeyFingerprint" | "online" | "lastSeen" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chatMembers?: boolean | User$chatMembersArgs<ExtArgs>
     messages?: boolean | User$messagesArgs<ExtArgs>
     media?: boolean | User$mediaArgs<ExtArgs>
+    chatKeyEnvelopes?: boolean | User$chatKeyEnvelopesArgs<ExtArgs>
+    createdChatKeyEnvelopes?: boolean | User$createdChatKeyEnvelopesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -1609,6 +1764,8 @@ export namespace Prisma {
       chatMembers: Prisma.$ChatMemberPayload<ExtArgs>[]
       messages: Prisma.$MessagePayload<ExtArgs>[]
       media: Prisma.$MediaPayload<ExtArgs>[]
+      chatKeyEnvelopes: Prisma.$ChatKeyEnvelopePayload<ExtArgs>[]
+      createdChatKeyEnvelopes: Prisma.$ChatKeyEnvelopePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -1617,6 +1774,9 @@ export namespace Prisma {
       passwordHash: string
       avatarUrl: string | null
       bio: string | null
+      encryptionPublicKey: string | null
+      encryptionPublicKeyAlgorithm: string | null
+      encryptionKeyFingerprint: string | null
       online: boolean
       lastSeen: Date | null
       createdAt: Date
@@ -2018,6 +2178,8 @@ export namespace Prisma {
     chatMembers<T extends User$chatMembersArgs<ExtArgs> = {}>(args?: Subset<T, User$chatMembersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     messages<T extends User$messagesArgs<ExtArgs> = {}>(args?: Subset<T, User$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     media<T extends User$mediaArgs<ExtArgs> = {}>(args?: Subset<T, User$mediaArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    chatKeyEnvelopes<T extends User$chatKeyEnvelopesArgs<ExtArgs> = {}>(args?: Subset<T, User$chatKeyEnvelopesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    createdChatKeyEnvelopes<T extends User$createdChatKeyEnvelopesArgs<ExtArgs> = {}>(args?: Subset<T, User$createdChatKeyEnvelopesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2053,6 +2215,9 @@ export namespace Prisma {
     readonly passwordHash: FieldRef<"User", 'String'>
     readonly avatarUrl: FieldRef<"User", 'String'>
     readonly bio: FieldRef<"User", 'String'>
+    readonly encryptionPublicKey: FieldRef<"User", 'String'>
+    readonly encryptionPublicKeyAlgorithm: FieldRef<"User", 'String'>
+    readonly encryptionKeyFingerprint: FieldRef<"User", 'String'>
     readonly online: FieldRef<"User", 'Boolean'>
     readonly lastSeen: FieldRef<"User", 'DateTime'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
@@ -2517,6 +2682,54 @@ export namespace Prisma {
   }
 
   /**
+   * User.chatKeyEnvelopes
+   */
+  export type User$chatKeyEnvelopesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    where?: ChatKeyEnvelopeWhereInput
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ChatKeyEnvelopeScalarFieldEnum | ChatKeyEnvelopeScalarFieldEnum[]
+  }
+
+  /**
+   * User.createdChatKeyEnvelopes
+   */
+  export type User$createdChatKeyEnvelopesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    where?: ChatKeyEnvelopeWhereInput
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ChatKeyEnvelopeScalarFieldEnum | ChatKeyEnvelopeScalarFieldEnum[]
+  }
+
+  /**
    * User without action
    */
   export type UserDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2541,45 +2754,69 @@ export namespace Prisma {
 
   export type AggregateChat = {
     _count: ChatCountAggregateOutputType | null
+    _avg: ChatAvgAggregateOutputType | null
+    _sum: ChatSumAggregateOutputType | null
     _min: ChatMinAggregateOutputType | null
     _max: ChatMaxAggregateOutputType | null
+  }
+
+  export type ChatAvgAggregateOutputType = {
+    activeKeyVersion: number | null
+  }
+
+  export type ChatSumAggregateOutputType = {
+    activeKeyVersion: number | null
   }
 
   export type ChatMinAggregateOutputType = {
     id: string | null
     type: $Enums.ChatType | null
+    activeKeyVersion: number | null
     createdAt: Date | null
   }
 
   export type ChatMaxAggregateOutputType = {
     id: string | null
     type: $Enums.ChatType | null
+    activeKeyVersion: number | null
     createdAt: Date | null
   }
 
   export type ChatCountAggregateOutputType = {
     id: number
     type: number
+    activeKeyVersion: number
     createdAt: number
     _all: number
   }
 
 
+  export type ChatAvgAggregateInputType = {
+    activeKeyVersion?: true
+  }
+
+  export type ChatSumAggregateInputType = {
+    activeKeyVersion?: true
+  }
+
   export type ChatMinAggregateInputType = {
     id?: true
     type?: true
+    activeKeyVersion?: true
     createdAt?: true
   }
 
   export type ChatMaxAggregateInputType = {
     id?: true
     type?: true
+    activeKeyVersion?: true
     createdAt?: true
   }
 
   export type ChatCountAggregateInputType = {
     id?: true
     type?: true
+    activeKeyVersion?: true
     createdAt?: true
     _all?: true
   }
@@ -2622,6 +2859,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: ChatAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ChatSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: ChatMinAggregateInputType
@@ -2652,6 +2901,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: ChatCountAggregateInputType | true
+    _avg?: ChatAvgAggregateInputType
+    _sum?: ChatSumAggregateInputType
     _min?: ChatMinAggregateInputType
     _max?: ChatMaxAggregateInputType
   }
@@ -2659,8 +2910,11 @@ export namespace Prisma {
   export type ChatGroupByOutputType = {
     id: string
     type: $Enums.ChatType
+    activeKeyVersion: number
     createdAt: Date
     _count: ChatCountAggregateOutputType | null
+    _avg: ChatAvgAggregateOutputType | null
+    _sum: ChatSumAggregateOutputType | null
     _min: ChatMinAggregateOutputType | null
     _max: ChatMaxAggregateOutputType | null
   }
@@ -2682,34 +2936,40 @@ export namespace Prisma {
   export type ChatSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     type?: boolean
+    activeKeyVersion?: boolean
     createdAt?: boolean
     members?: boolean | Chat$membersArgs<ExtArgs>
     messages?: boolean | Chat$messagesArgs<ExtArgs>
+    keyEnvelopes?: boolean | Chat$keyEnvelopesArgs<ExtArgs>
     _count?: boolean | ChatCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["chat"]>
 
   export type ChatSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     type?: boolean
+    activeKeyVersion?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["chat"]>
 
   export type ChatSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     type?: boolean
+    activeKeyVersion?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["chat"]>
 
   export type ChatSelectScalar = {
     id?: boolean
     type?: boolean
+    activeKeyVersion?: boolean
     createdAt?: boolean
   }
 
-  export type ChatOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "createdAt", ExtArgs["result"]["chat"]>
+  export type ChatOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "activeKeyVersion" | "createdAt", ExtArgs["result"]["chat"]>
   export type ChatInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     members?: boolean | Chat$membersArgs<ExtArgs>
     messages?: boolean | Chat$messagesArgs<ExtArgs>
+    keyEnvelopes?: boolean | Chat$keyEnvelopesArgs<ExtArgs>
     _count?: boolean | ChatCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ChatIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -2720,10 +2980,12 @@ export namespace Prisma {
     objects: {
       members: Prisma.$ChatMemberPayload<ExtArgs>[]
       messages: Prisma.$MessagePayload<ExtArgs>[]
+      keyEnvelopes: Prisma.$ChatKeyEnvelopePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       type: $Enums.ChatType
+      activeKeyVersion: number
       createdAt: Date
     }, ExtArgs["result"]["chat"]>
     composites: {}
@@ -3121,6 +3383,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     members<T extends Chat$membersArgs<ExtArgs> = {}>(args?: Subset<T, Chat$membersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     messages<T extends Chat$messagesArgs<ExtArgs> = {}>(args?: Subset<T, Chat$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    keyEnvelopes<T extends Chat$keyEnvelopesArgs<ExtArgs> = {}>(args?: Subset<T, Chat$keyEnvelopesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3152,6 +3415,7 @@ export namespace Prisma {
   interface ChatFieldRefs {
     readonly id: FieldRef<"Chat", 'String'>
     readonly type: FieldRef<"Chat", 'ChatType'>
+    readonly activeKeyVersion: FieldRef<"Chat", 'Int'>
     readonly createdAt: FieldRef<"Chat", 'DateTime'>
   }
     
@@ -3586,6 +3850,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: MessageScalarFieldEnum | MessageScalarFieldEnum[]
+  }
+
+  /**
+   * Chat.keyEnvelopes
+   */
+  export type Chat$keyEnvelopesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    where?: ChatKeyEnvelopeWhereInput
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ChatKeyEnvelopeScalarFieldEnum | ChatKeyEnvelopeScalarFieldEnum[]
   }
 
   /**
@@ -4679,8 +4967,20 @@ export namespace Prisma {
 
   export type AggregateMessage = {
     _count: MessageCountAggregateOutputType | null
+    _avg: MessageAvgAggregateOutputType | null
+    _sum: MessageSumAggregateOutputType | null
     _min: MessageMinAggregateOutputType | null
     _max: MessageMaxAggregateOutputType | null
+  }
+
+  export type MessageAvgAggregateOutputType = {
+    encryptionVersion: number | null
+    keyVersion: number | null
+  }
+
+  export type MessageSumAggregateOutputType = {
+    encryptionVersion: number | null
+    keyVersion: number | null
   }
 
   export type MessageMinAggregateOutputType = {
@@ -4689,6 +4989,10 @@ export namespace Prisma {
     senderId: string | null
     text: string | null
     mediaUrl: string | null
+    encryptedPayload: string | null
+    encryptionIv: string | null
+    encryptionVersion: number | null
+    keyVersion: number | null
     createdAt: Date | null
   }
 
@@ -4698,6 +5002,10 @@ export namespace Prisma {
     senderId: string | null
     text: string | null
     mediaUrl: string | null
+    encryptedPayload: string | null
+    encryptionIv: string | null
+    encryptionVersion: number | null
+    keyVersion: number | null
     createdAt: Date | null
   }
 
@@ -4707,10 +5015,24 @@ export namespace Prisma {
     senderId: number
     text: number
     mediaUrl: number
+    encryptedPayload: number
+    encryptionIv: number
+    encryptionVersion: number
+    keyVersion: number
     createdAt: number
     _all: number
   }
 
+
+  export type MessageAvgAggregateInputType = {
+    encryptionVersion?: true
+    keyVersion?: true
+  }
+
+  export type MessageSumAggregateInputType = {
+    encryptionVersion?: true
+    keyVersion?: true
+  }
 
   export type MessageMinAggregateInputType = {
     id?: true
@@ -4718,6 +5040,10 @@ export namespace Prisma {
     senderId?: true
     text?: true
     mediaUrl?: true
+    encryptedPayload?: true
+    encryptionIv?: true
+    encryptionVersion?: true
+    keyVersion?: true
     createdAt?: true
   }
 
@@ -4727,6 +5053,10 @@ export namespace Prisma {
     senderId?: true
     text?: true
     mediaUrl?: true
+    encryptedPayload?: true
+    encryptionIv?: true
+    encryptionVersion?: true
+    keyVersion?: true
     createdAt?: true
   }
 
@@ -4736,6 +5066,10 @@ export namespace Prisma {
     senderId?: true
     text?: true
     mediaUrl?: true
+    encryptedPayload?: true
+    encryptionIv?: true
+    encryptionVersion?: true
+    keyVersion?: true
     createdAt?: true
     _all?: true
   }
@@ -4778,6 +5112,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: MessageAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: MessageSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: MessageMinAggregateInputType
@@ -4808,6 +5154,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: MessageCountAggregateInputType | true
+    _avg?: MessageAvgAggregateInputType
+    _sum?: MessageSumAggregateInputType
     _min?: MessageMinAggregateInputType
     _max?: MessageMaxAggregateInputType
   }
@@ -4818,8 +5166,14 @@ export namespace Prisma {
     senderId: string
     text: string | null
     mediaUrl: string | null
+    encryptedPayload: string | null
+    encryptionIv: string | null
+    encryptionVersion: number
+    keyVersion: number
     createdAt: Date
     _count: MessageCountAggregateOutputType | null
+    _avg: MessageAvgAggregateOutputType | null
+    _sum: MessageSumAggregateOutputType | null
     _min: MessageMinAggregateOutputType | null
     _max: MessageMaxAggregateOutputType | null
   }
@@ -4844,6 +5198,10 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    encryptedPayload?: boolean
+    encryptionIv?: boolean
+    encryptionVersion?: boolean
+    keyVersion?: boolean
     createdAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     sender?: boolean | UserDefaultArgs<ExtArgs>
@@ -4855,6 +5213,10 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    encryptedPayload?: boolean
+    encryptionIv?: boolean
+    encryptionVersion?: boolean
+    keyVersion?: boolean
     createdAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     sender?: boolean | UserDefaultArgs<ExtArgs>
@@ -4866,6 +5228,10 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    encryptedPayload?: boolean
+    encryptionIv?: boolean
+    encryptionVersion?: boolean
+    keyVersion?: boolean
     createdAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     sender?: boolean | UserDefaultArgs<ExtArgs>
@@ -4877,10 +5243,14 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    encryptedPayload?: boolean
+    encryptionIv?: boolean
+    encryptionVersion?: boolean
+    keyVersion?: boolean
     createdAt?: boolean
   }
 
-  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "senderId" | "text" | "mediaUrl" | "createdAt", ExtArgs["result"]["message"]>
+  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "senderId" | "text" | "mediaUrl" | "encryptedPayload" | "encryptionIv" | "encryptionVersion" | "keyVersion" | "createdAt", ExtArgs["result"]["message"]>
   export type MessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     sender?: boolean | UserDefaultArgs<ExtArgs>
@@ -4906,6 +5276,10 @@ export namespace Prisma {
       senderId: string
       text: string | null
       mediaUrl: string | null
+      encryptedPayload: string | null
+      encryptionIv: string | null
+      encryptionVersion: number
+      keyVersion: number
       createdAt: Date
     }, ExtArgs["result"]["message"]>
     composites: {}
@@ -5337,6 +5711,10 @@ export namespace Prisma {
     readonly senderId: FieldRef<"Message", 'String'>
     readonly text: FieldRef<"Message", 'String'>
     readonly mediaUrl: FieldRef<"Message", 'String'>
+    readonly encryptedPayload: FieldRef<"Message", 'String'>
+    readonly encryptionIv: FieldRef<"Message", 'String'>
+    readonly encryptionVersion: FieldRef<"Message", 'Int'>
+    readonly keyVersion: FieldRef<"Message", 'Int'>
     readonly createdAt: FieldRef<"Message", 'DateTime'>
   }
     
@@ -5749,6 +6127,1166 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: MessageInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ChatKeyEnvelope
+   */
+
+  export type AggregateChatKeyEnvelope = {
+    _count: ChatKeyEnvelopeCountAggregateOutputType | null
+    _avg: ChatKeyEnvelopeAvgAggregateOutputType | null
+    _sum: ChatKeyEnvelopeSumAggregateOutputType | null
+    _min: ChatKeyEnvelopeMinAggregateOutputType | null
+    _max: ChatKeyEnvelopeMaxAggregateOutputType | null
+  }
+
+  export type ChatKeyEnvelopeAvgAggregateOutputType = {
+    keyVersion: number | null
+  }
+
+  export type ChatKeyEnvelopeSumAggregateOutputType = {
+    keyVersion: number | null
+  }
+
+  export type ChatKeyEnvelopeMinAggregateOutputType = {
+    id: string | null
+    chatId: string | null
+    userId: string | null
+    createdByUserId: string | null
+    keyVersion: number | null
+    wrappedKey: string | null
+    algorithm: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ChatKeyEnvelopeMaxAggregateOutputType = {
+    id: string | null
+    chatId: string | null
+    userId: string | null
+    createdByUserId: string | null
+    keyVersion: number | null
+    wrappedKey: string | null
+    algorithm: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ChatKeyEnvelopeCountAggregateOutputType = {
+    id: number
+    chatId: number
+    userId: number
+    createdByUserId: number
+    keyVersion: number
+    wrappedKey: number
+    algorithm: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ChatKeyEnvelopeAvgAggregateInputType = {
+    keyVersion?: true
+  }
+
+  export type ChatKeyEnvelopeSumAggregateInputType = {
+    keyVersion?: true
+  }
+
+  export type ChatKeyEnvelopeMinAggregateInputType = {
+    id?: true
+    chatId?: true
+    userId?: true
+    createdByUserId?: true
+    keyVersion?: true
+    wrappedKey?: true
+    algorithm?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ChatKeyEnvelopeMaxAggregateInputType = {
+    id?: true
+    chatId?: true
+    userId?: true
+    createdByUserId?: true
+    keyVersion?: true
+    wrappedKey?: true
+    algorithm?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ChatKeyEnvelopeCountAggregateInputType = {
+    id?: true
+    chatId?: true
+    userId?: true
+    createdByUserId?: true
+    keyVersion?: true
+    wrappedKey?: true
+    algorithm?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ChatKeyEnvelopeAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ChatKeyEnvelope to aggregate.
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChatKeyEnvelopes to fetch.
+     */
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChatKeyEnvelopes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChatKeyEnvelopes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ChatKeyEnvelopes
+    **/
+    _count?: true | ChatKeyEnvelopeCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ChatKeyEnvelopeAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ChatKeyEnvelopeSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ChatKeyEnvelopeMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ChatKeyEnvelopeMaxAggregateInputType
+  }
+
+  export type GetChatKeyEnvelopeAggregateType<T extends ChatKeyEnvelopeAggregateArgs> = {
+        [P in keyof T & keyof AggregateChatKeyEnvelope]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateChatKeyEnvelope[P]>
+      : GetScalarType<T[P], AggregateChatKeyEnvelope[P]>
+  }
+
+
+
+
+  export type ChatKeyEnvelopeGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChatKeyEnvelopeWhereInput
+    orderBy?: ChatKeyEnvelopeOrderByWithAggregationInput | ChatKeyEnvelopeOrderByWithAggregationInput[]
+    by: ChatKeyEnvelopeScalarFieldEnum[] | ChatKeyEnvelopeScalarFieldEnum
+    having?: ChatKeyEnvelopeScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ChatKeyEnvelopeCountAggregateInputType | true
+    _avg?: ChatKeyEnvelopeAvgAggregateInputType
+    _sum?: ChatKeyEnvelopeSumAggregateInputType
+    _min?: ChatKeyEnvelopeMinAggregateInputType
+    _max?: ChatKeyEnvelopeMaxAggregateInputType
+  }
+
+  export type ChatKeyEnvelopeGroupByOutputType = {
+    id: string
+    chatId: string
+    userId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt: Date
+    updatedAt: Date
+    _count: ChatKeyEnvelopeCountAggregateOutputType | null
+    _avg: ChatKeyEnvelopeAvgAggregateOutputType | null
+    _sum: ChatKeyEnvelopeSumAggregateOutputType | null
+    _min: ChatKeyEnvelopeMinAggregateOutputType | null
+    _max: ChatKeyEnvelopeMaxAggregateOutputType | null
+  }
+
+  type GetChatKeyEnvelopeGroupByPayload<T extends ChatKeyEnvelopeGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ChatKeyEnvelopeGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ChatKeyEnvelopeGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ChatKeyEnvelopeGroupByOutputType[P]>
+            : GetScalarType<T[P], ChatKeyEnvelopeGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ChatKeyEnvelopeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chatId?: boolean
+    userId?: boolean
+    createdByUserId?: boolean
+    keyVersion?: boolean
+    wrappedKey?: boolean
+    algorithm?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    chat?: boolean | ChatDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    createdBy?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["chatKeyEnvelope"]>
+
+  export type ChatKeyEnvelopeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chatId?: boolean
+    userId?: boolean
+    createdByUserId?: boolean
+    keyVersion?: boolean
+    wrappedKey?: boolean
+    algorithm?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    chat?: boolean | ChatDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    createdBy?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["chatKeyEnvelope"]>
+
+  export type ChatKeyEnvelopeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chatId?: boolean
+    userId?: boolean
+    createdByUserId?: boolean
+    keyVersion?: boolean
+    wrappedKey?: boolean
+    algorithm?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    chat?: boolean | ChatDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    createdBy?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["chatKeyEnvelope"]>
+
+  export type ChatKeyEnvelopeSelectScalar = {
+    id?: boolean
+    chatId?: boolean
+    userId?: boolean
+    createdByUserId?: boolean
+    keyVersion?: boolean
+    wrappedKey?: boolean
+    algorithm?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ChatKeyEnvelopeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "userId" | "createdByUserId" | "keyVersion" | "wrappedKey" | "algorithm" | "createdAt" | "updatedAt", ExtArgs["result"]["chatKeyEnvelope"]>
+  export type ChatKeyEnvelopeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    chat?: boolean | ChatDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    createdBy?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ChatKeyEnvelopeIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    chat?: boolean | ChatDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    createdBy?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ChatKeyEnvelopeIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    chat?: boolean | ChatDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    createdBy?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $ChatKeyEnvelopePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ChatKeyEnvelope"
+    objects: {
+      chat: Prisma.$ChatPayload<ExtArgs>
+      user: Prisma.$UserPayload<ExtArgs>
+      createdBy: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      chatId: string
+      userId: string
+      createdByUserId: string
+      keyVersion: number
+      wrappedKey: string
+      algorithm: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["chatKeyEnvelope"]>
+    composites: {}
+  }
+
+  type ChatKeyEnvelopeGetPayload<S extends boolean | null | undefined | ChatKeyEnvelopeDefaultArgs> = $Result.GetResult<Prisma.$ChatKeyEnvelopePayload, S>
+
+  type ChatKeyEnvelopeCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ChatKeyEnvelopeFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ChatKeyEnvelopeCountAggregateInputType | true
+    }
+
+  export interface ChatKeyEnvelopeDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ChatKeyEnvelope'], meta: { name: 'ChatKeyEnvelope' } }
+    /**
+     * Find zero or one ChatKeyEnvelope that matches the filter.
+     * @param {ChatKeyEnvelopeFindUniqueArgs} args - Arguments to find a ChatKeyEnvelope
+     * @example
+     * // Get one ChatKeyEnvelope
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ChatKeyEnvelopeFindUniqueArgs>(args: SelectSubset<T, ChatKeyEnvelopeFindUniqueArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ChatKeyEnvelope that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ChatKeyEnvelopeFindUniqueOrThrowArgs} args - Arguments to find a ChatKeyEnvelope
+     * @example
+     * // Get one ChatKeyEnvelope
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ChatKeyEnvelopeFindUniqueOrThrowArgs>(args: SelectSubset<T, ChatKeyEnvelopeFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ChatKeyEnvelope that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeFindFirstArgs} args - Arguments to find a ChatKeyEnvelope
+     * @example
+     * // Get one ChatKeyEnvelope
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ChatKeyEnvelopeFindFirstArgs>(args?: SelectSubset<T, ChatKeyEnvelopeFindFirstArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ChatKeyEnvelope that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeFindFirstOrThrowArgs} args - Arguments to find a ChatKeyEnvelope
+     * @example
+     * // Get one ChatKeyEnvelope
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ChatKeyEnvelopeFindFirstOrThrowArgs>(args?: SelectSubset<T, ChatKeyEnvelopeFindFirstOrThrowArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ChatKeyEnvelopes that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ChatKeyEnvelopes
+     * const chatKeyEnvelopes = await prisma.chatKeyEnvelope.findMany()
+     * 
+     * // Get first 10 ChatKeyEnvelopes
+     * const chatKeyEnvelopes = await prisma.chatKeyEnvelope.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const chatKeyEnvelopeWithIdOnly = await prisma.chatKeyEnvelope.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ChatKeyEnvelopeFindManyArgs>(args?: SelectSubset<T, ChatKeyEnvelopeFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ChatKeyEnvelope.
+     * @param {ChatKeyEnvelopeCreateArgs} args - Arguments to create a ChatKeyEnvelope.
+     * @example
+     * // Create one ChatKeyEnvelope
+     * const ChatKeyEnvelope = await prisma.chatKeyEnvelope.create({
+     *   data: {
+     *     // ... data to create a ChatKeyEnvelope
+     *   }
+     * })
+     * 
+     */
+    create<T extends ChatKeyEnvelopeCreateArgs>(args: SelectSubset<T, ChatKeyEnvelopeCreateArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ChatKeyEnvelopes.
+     * @param {ChatKeyEnvelopeCreateManyArgs} args - Arguments to create many ChatKeyEnvelopes.
+     * @example
+     * // Create many ChatKeyEnvelopes
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ChatKeyEnvelopeCreateManyArgs>(args?: SelectSubset<T, ChatKeyEnvelopeCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ChatKeyEnvelopes and returns the data saved in the database.
+     * @param {ChatKeyEnvelopeCreateManyAndReturnArgs} args - Arguments to create many ChatKeyEnvelopes.
+     * @example
+     * // Create many ChatKeyEnvelopes
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ChatKeyEnvelopes and only return the `id`
+     * const chatKeyEnvelopeWithIdOnly = await prisma.chatKeyEnvelope.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ChatKeyEnvelopeCreateManyAndReturnArgs>(args?: SelectSubset<T, ChatKeyEnvelopeCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ChatKeyEnvelope.
+     * @param {ChatKeyEnvelopeDeleteArgs} args - Arguments to delete one ChatKeyEnvelope.
+     * @example
+     * // Delete one ChatKeyEnvelope
+     * const ChatKeyEnvelope = await prisma.chatKeyEnvelope.delete({
+     *   where: {
+     *     // ... filter to delete one ChatKeyEnvelope
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ChatKeyEnvelopeDeleteArgs>(args: SelectSubset<T, ChatKeyEnvelopeDeleteArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ChatKeyEnvelope.
+     * @param {ChatKeyEnvelopeUpdateArgs} args - Arguments to update one ChatKeyEnvelope.
+     * @example
+     * // Update one ChatKeyEnvelope
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ChatKeyEnvelopeUpdateArgs>(args: SelectSubset<T, ChatKeyEnvelopeUpdateArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ChatKeyEnvelopes.
+     * @param {ChatKeyEnvelopeDeleteManyArgs} args - Arguments to filter ChatKeyEnvelopes to delete.
+     * @example
+     * // Delete a few ChatKeyEnvelopes
+     * const { count } = await prisma.chatKeyEnvelope.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ChatKeyEnvelopeDeleteManyArgs>(args?: SelectSubset<T, ChatKeyEnvelopeDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ChatKeyEnvelopes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ChatKeyEnvelopes
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ChatKeyEnvelopeUpdateManyArgs>(args: SelectSubset<T, ChatKeyEnvelopeUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ChatKeyEnvelopes and returns the data updated in the database.
+     * @param {ChatKeyEnvelopeUpdateManyAndReturnArgs} args - Arguments to update many ChatKeyEnvelopes.
+     * @example
+     * // Update many ChatKeyEnvelopes
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ChatKeyEnvelopes and only return the `id`
+     * const chatKeyEnvelopeWithIdOnly = await prisma.chatKeyEnvelope.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ChatKeyEnvelopeUpdateManyAndReturnArgs>(args: SelectSubset<T, ChatKeyEnvelopeUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ChatKeyEnvelope.
+     * @param {ChatKeyEnvelopeUpsertArgs} args - Arguments to update or create a ChatKeyEnvelope.
+     * @example
+     * // Update or create a ChatKeyEnvelope
+     * const chatKeyEnvelope = await prisma.chatKeyEnvelope.upsert({
+     *   create: {
+     *     // ... data to create a ChatKeyEnvelope
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ChatKeyEnvelope we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ChatKeyEnvelopeUpsertArgs>(args: SelectSubset<T, ChatKeyEnvelopeUpsertArgs<ExtArgs>>): Prisma__ChatKeyEnvelopeClient<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ChatKeyEnvelopes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeCountArgs} args - Arguments to filter ChatKeyEnvelopes to count.
+     * @example
+     * // Count the number of ChatKeyEnvelopes
+     * const count = await prisma.chatKeyEnvelope.count({
+     *   where: {
+     *     // ... the filter for the ChatKeyEnvelopes we want to count
+     *   }
+     * })
+    **/
+    count<T extends ChatKeyEnvelopeCountArgs>(
+      args?: Subset<T, ChatKeyEnvelopeCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ChatKeyEnvelopeCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ChatKeyEnvelope.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ChatKeyEnvelopeAggregateArgs>(args: Subset<T, ChatKeyEnvelopeAggregateArgs>): Prisma.PrismaPromise<GetChatKeyEnvelopeAggregateType<T>>
+
+    /**
+     * Group by ChatKeyEnvelope.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChatKeyEnvelopeGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ChatKeyEnvelopeGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ChatKeyEnvelopeGroupByArgs['orderBy'] }
+        : { orderBy?: ChatKeyEnvelopeGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ChatKeyEnvelopeGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetChatKeyEnvelopeGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ChatKeyEnvelope model
+   */
+  readonly fields: ChatKeyEnvelopeFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ChatKeyEnvelope.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ChatKeyEnvelopeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    chat<T extends ChatDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ChatDefaultArgs<ExtArgs>>): Prisma__ChatClient<$Result.GetResult<Prisma.$ChatPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    createdBy<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ChatKeyEnvelope model
+   */
+  interface ChatKeyEnvelopeFieldRefs {
+    readonly id: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly chatId: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly userId: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly createdByUserId: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly keyVersion: FieldRef<"ChatKeyEnvelope", 'Int'>
+    readonly wrappedKey: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly algorithm: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly createdAt: FieldRef<"ChatKeyEnvelope", 'DateTime'>
+    readonly updatedAt: FieldRef<"ChatKeyEnvelope", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ChatKeyEnvelope findUnique
+   */
+  export type ChatKeyEnvelopeFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * Filter, which ChatKeyEnvelope to fetch.
+     */
+    where: ChatKeyEnvelopeWhereUniqueInput
+  }
+
+  /**
+   * ChatKeyEnvelope findUniqueOrThrow
+   */
+  export type ChatKeyEnvelopeFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * Filter, which ChatKeyEnvelope to fetch.
+     */
+    where: ChatKeyEnvelopeWhereUniqueInput
+  }
+
+  /**
+   * ChatKeyEnvelope findFirst
+   */
+  export type ChatKeyEnvelopeFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * Filter, which ChatKeyEnvelope to fetch.
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChatKeyEnvelopes to fetch.
+     */
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ChatKeyEnvelopes.
+     */
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChatKeyEnvelopes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChatKeyEnvelopes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ChatKeyEnvelopes.
+     */
+    distinct?: ChatKeyEnvelopeScalarFieldEnum | ChatKeyEnvelopeScalarFieldEnum[]
+  }
+
+  /**
+   * ChatKeyEnvelope findFirstOrThrow
+   */
+  export type ChatKeyEnvelopeFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * Filter, which ChatKeyEnvelope to fetch.
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChatKeyEnvelopes to fetch.
+     */
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ChatKeyEnvelopes.
+     */
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChatKeyEnvelopes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChatKeyEnvelopes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ChatKeyEnvelopes.
+     */
+    distinct?: ChatKeyEnvelopeScalarFieldEnum | ChatKeyEnvelopeScalarFieldEnum[]
+  }
+
+  /**
+   * ChatKeyEnvelope findMany
+   */
+  export type ChatKeyEnvelopeFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * Filter, which ChatKeyEnvelopes to fetch.
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChatKeyEnvelopes to fetch.
+     */
+    orderBy?: ChatKeyEnvelopeOrderByWithRelationInput | ChatKeyEnvelopeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ChatKeyEnvelopes.
+     */
+    cursor?: ChatKeyEnvelopeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChatKeyEnvelopes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChatKeyEnvelopes.
+     */
+    skip?: number
+    distinct?: ChatKeyEnvelopeScalarFieldEnum | ChatKeyEnvelopeScalarFieldEnum[]
+  }
+
+  /**
+   * ChatKeyEnvelope create
+   */
+  export type ChatKeyEnvelopeCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ChatKeyEnvelope.
+     */
+    data: XOR<ChatKeyEnvelopeCreateInput, ChatKeyEnvelopeUncheckedCreateInput>
+  }
+
+  /**
+   * ChatKeyEnvelope createMany
+   */
+  export type ChatKeyEnvelopeCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ChatKeyEnvelopes.
+     */
+    data: ChatKeyEnvelopeCreateManyInput | ChatKeyEnvelopeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ChatKeyEnvelope createManyAndReturn
+   */
+  export type ChatKeyEnvelopeCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * The data used to create many ChatKeyEnvelopes.
+     */
+    data: ChatKeyEnvelopeCreateManyInput | ChatKeyEnvelopeCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ChatKeyEnvelope update
+   */
+  export type ChatKeyEnvelopeUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ChatKeyEnvelope.
+     */
+    data: XOR<ChatKeyEnvelopeUpdateInput, ChatKeyEnvelopeUncheckedUpdateInput>
+    /**
+     * Choose, which ChatKeyEnvelope to update.
+     */
+    where: ChatKeyEnvelopeWhereUniqueInput
+  }
+
+  /**
+   * ChatKeyEnvelope updateMany
+   */
+  export type ChatKeyEnvelopeUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ChatKeyEnvelopes.
+     */
+    data: XOR<ChatKeyEnvelopeUpdateManyMutationInput, ChatKeyEnvelopeUncheckedUpdateManyInput>
+    /**
+     * Filter which ChatKeyEnvelopes to update
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * Limit how many ChatKeyEnvelopes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ChatKeyEnvelope updateManyAndReturn
+   */
+  export type ChatKeyEnvelopeUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * The data used to update ChatKeyEnvelopes.
+     */
+    data: XOR<ChatKeyEnvelopeUpdateManyMutationInput, ChatKeyEnvelopeUncheckedUpdateManyInput>
+    /**
+     * Filter which ChatKeyEnvelopes to update
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * Limit how many ChatKeyEnvelopes to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ChatKeyEnvelope upsert
+   */
+  export type ChatKeyEnvelopeUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ChatKeyEnvelope to update in case it exists.
+     */
+    where: ChatKeyEnvelopeWhereUniqueInput
+    /**
+     * In case the ChatKeyEnvelope found by the `where` argument doesn't exist, create a new ChatKeyEnvelope with this data.
+     */
+    create: XOR<ChatKeyEnvelopeCreateInput, ChatKeyEnvelopeUncheckedCreateInput>
+    /**
+     * In case the ChatKeyEnvelope was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ChatKeyEnvelopeUpdateInput, ChatKeyEnvelopeUncheckedUpdateInput>
+  }
+
+  /**
+   * ChatKeyEnvelope delete
+   */
+  export type ChatKeyEnvelopeDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
+    /**
+     * Filter which ChatKeyEnvelope to delete.
+     */
+    where: ChatKeyEnvelopeWhereUniqueInput
+  }
+
+  /**
+   * ChatKeyEnvelope deleteMany
+   */
+  export type ChatKeyEnvelopeDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ChatKeyEnvelopes to delete
+     */
+    where?: ChatKeyEnvelopeWhereInput
+    /**
+     * Limit how many ChatKeyEnvelopes to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ChatKeyEnvelope without action
+   */
+  export type ChatKeyEnvelopeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChatKeyEnvelope
+     */
+    select?: ChatKeyEnvelopeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChatKeyEnvelope
+     */
+    omit?: ChatKeyEnvelopeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChatKeyEnvelopeInclude<ExtArgs> | null
   }
 
 
@@ -6831,6 +8369,9 @@ export namespace Prisma {
     passwordHash: 'passwordHash',
     avatarUrl: 'avatarUrl',
     bio: 'bio',
+    encryptionPublicKey: 'encryptionPublicKey',
+    encryptionPublicKeyAlgorithm: 'encryptionPublicKeyAlgorithm',
+    encryptionKeyFingerprint: 'encryptionKeyFingerprint',
     online: 'online',
     lastSeen: 'lastSeen',
     createdAt: 'createdAt',
@@ -6843,6 +8384,7 @@ export namespace Prisma {
   export const ChatScalarFieldEnum: {
     id: 'id',
     type: 'type',
+    activeKeyVersion: 'activeKeyVersion',
     createdAt: 'createdAt'
   };
 
@@ -6866,10 +8408,29 @@ export namespace Prisma {
     senderId: 'senderId',
     text: 'text',
     mediaUrl: 'mediaUrl',
+    encryptedPayload: 'encryptedPayload',
+    encryptionIv: 'encryptionIv',
+    encryptionVersion: 'encryptionVersion',
+    keyVersion: 'keyVersion',
     createdAt: 'createdAt'
   };
 
   export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
+
+
+  export const ChatKeyEnvelopeScalarFieldEnum: {
+    id: 'id',
+    chatId: 'chatId',
+    userId: 'userId',
+    createdByUserId: 'createdByUserId',
+    keyVersion: 'keyVersion',
+    wrappedKey: 'wrappedKey',
+    algorithm: 'algorithm',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ChatKeyEnvelopeScalarFieldEnum = (typeof ChatKeyEnvelopeScalarFieldEnum)[keyof typeof ChatKeyEnvelopeScalarFieldEnum]
 
 
   export const MediaScalarFieldEnum: {
@@ -6962,6 +8523,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Int'
+   */
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int[]'
+   */
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
    * Reference to a field of type 'MediaType'
    */
   export type EnumMediaTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MediaType'>
@@ -6976,16 +8551,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Int'
+   * Reference to a field of type 'Float'
    */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+  export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
     
 
 
   /**
-   * Reference to a field of type 'Int[]'
+   * Reference to a field of type 'Float[]'
    */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+  export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
   /**
    * Deep Input Types
@@ -7002,6 +8577,9 @@ export namespace Prisma {
     passwordHash?: StringFilter<"User"> | string
     avatarUrl?: StringNullableFilter<"User"> | string | null
     bio?: StringNullableFilter<"User"> | string | null
+    encryptionPublicKey?: StringNullableFilter<"User"> | string | null
+    encryptionPublicKeyAlgorithm?: StringNullableFilter<"User"> | string | null
+    encryptionKeyFingerprint?: StringNullableFilter<"User"> | string | null
     online?: BoolFilter<"User"> | boolean
     lastSeen?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
@@ -7009,6 +8587,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberListRelationFilter
     messages?: MessageListRelationFilter
     media?: MediaListRelationFilter
+    chatKeyEnvelopes?: ChatKeyEnvelopeListRelationFilter
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -7018,6 +8598,9 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrderInput | SortOrder
     bio?: SortOrderInput | SortOrder
+    encryptionPublicKey?: SortOrderInput | SortOrder
+    encryptionPublicKeyAlgorithm?: SortOrderInput | SortOrder
+    encryptionKeyFingerprint?: SortOrderInput | SortOrder
     online?: SortOrder
     lastSeen?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -7025,6 +8608,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberOrderByRelationAggregateInput
     messages?: MessageOrderByRelationAggregateInput
     media?: MediaOrderByRelationAggregateInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeOrderByRelationAggregateInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -7037,6 +8622,9 @@ export namespace Prisma {
     passwordHash?: StringFilter<"User"> | string
     avatarUrl?: StringNullableFilter<"User"> | string | null
     bio?: StringNullableFilter<"User"> | string | null
+    encryptionPublicKey?: StringNullableFilter<"User"> | string | null
+    encryptionPublicKeyAlgorithm?: StringNullableFilter<"User"> | string | null
+    encryptionKeyFingerprint?: StringNullableFilter<"User"> | string | null
     online?: BoolFilter<"User"> | boolean
     lastSeen?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
@@ -7044,6 +8632,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberListRelationFilter
     messages?: MessageListRelationFilter
     media?: MediaListRelationFilter
+    chatKeyEnvelopes?: ChatKeyEnvelopeListRelationFilter
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeListRelationFilter
   }, "id" | "username" | "phone">
 
   export type UserOrderByWithAggregationInput = {
@@ -7053,6 +8643,9 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrderInput | SortOrder
     bio?: SortOrderInput | SortOrder
+    encryptionPublicKey?: SortOrderInput | SortOrder
+    encryptionPublicKeyAlgorithm?: SortOrderInput | SortOrder
+    encryptionKeyFingerprint?: SortOrderInput | SortOrder
     online?: SortOrder
     lastSeen?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -7072,6 +8665,9 @@ export namespace Prisma {
     passwordHash?: StringWithAggregatesFilter<"User"> | string
     avatarUrl?: StringNullableWithAggregatesFilter<"User"> | string | null
     bio?: StringNullableWithAggregatesFilter<"User"> | string | null
+    encryptionPublicKey?: StringNullableWithAggregatesFilter<"User"> | string | null
+    encryptionPublicKeyAlgorithm?: StringNullableWithAggregatesFilter<"User"> | string | null
+    encryptionKeyFingerprint?: StringNullableWithAggregatesFilter<"User"> | string | null
     online?: BoolWithAggregatesFilter<"User"> | boolean
     lastSeen?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -7084,17 +8680,21 @@ export namespace Prisma {
     NOT?: ChatWhereInput | ChatWhereInput[]
     id?: StringFilter<"Chat"> | string
     type?: EnumChatTypeFilter<"Chat"> | $Enums.ChatType
+    activeKeyVersion?: IntFilter<"Chat"> | number
     createdAt?: DateTimeFilter<"Chat"> | Date | string
     members?: ChatMemberListRelationFilter
     messages?: MessageListRelationFilter
+    keyEnvelopes?: ChatKeyEnvelopeListRelationFilter
   }
 
   export type ChatOrderByWithRelationInput = {
     id?: SortOrder
     type?: SortOrder
+    activeKeyVersion?: SortOrder
     createdAt?: SortOrder
     members?: ChatMemberOrderByRelationAggregateInput
     messages?: MessageOrderByRelationAggregateInput
+    keyEnvelopes?: ChatKeyEnvelopeOrderByRelationAggregateInput
   }
 
   export type ChatWhereUniqueInput = Prisma.AtLeast<{
@@ -7103,18 +8703,23 @@ export namespace Prisma {
     OR?: ChatWhereInput[]
     NOT?: ChatWhereInput | ChatWhereInput[]
     type?: EnumChatTypeFilter<"Chat"> | $Enums.ChatType
+    activeKeyVersion?: IntFilter<"Chat"> | number
     createdAt?: DateTimeFilter<"Chat"> | Date | string
     members?: ChatMemberListRelationFilter
     messages?: MessageListRelationFilter
+    keyEnvelopes?: ChatKeyEnvelopeListRelationFilter
   }, "id">
 
   export type ChatOrderByWithAggregationInput = {
     id?: SortOrder
     type?: SortOrder
+    activeKeyVersion?: SortOrder
     createdAt?: SortOrder
     _count?: ChatCountOrderByAggregateInput
+    _avg?: ChatAvgOrderByAggregateInput
     _max?: ChatMaxOrderByAggregateInput
     _min?: ChatMinOrderByAggregateInput
+    _sum?: ChatSumOrderByAggregateInput
   }
 
   export type ChatScalarWhereWithAggregatesInput = {
@@ -7123,6 +8728,7 @@ export namespace Prisma {
     NOT?: ChatScalarWhereWithAggregatesInput | ChatScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"Chat"> | string
     type?: EnumChatTypeWithAggregatesFilter<"Chat"> | $Enums.ChatType
+    activeKeyVersion?: IntWithAggregatesFilter<"Chat"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Chat"> | Date | string
   }
 
@@ -7194,6 +8800,10 @@ export namespace Prisma {
     senderId?: StringFilter<"Message"> | string
     text?: StringNullableFilter<"Message"> | string | null
     mediaUrl?: StringNullableFilter<"Message"> | string | null
+    encryptedPayload?: StringNullableFilter<"Message"> | string | null
+    encryptionIv?: StringNullableFilter<"Message"> | string | null
+    encryptionVersion?: IntFilter<"Message"> | number
+    keyVersion?: IntFilter<"Message"> | number
     createdAt?: DateTimeFilter<"Message"> | Date | string
     chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
     sender?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -7205,6 +8815,10 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrderInput | SortOrder
     mediaUrl?: SortOrderInput | SortOrder
+    encryptedPayload?: SortOrderInput | SortOrder
+    encryptionIv?: SortOrderInput | SortOrder
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
     createdAt?: SortOrder
     chat?: ChatOrderByWithRelationInput
     sender?: UserOrderByWithRelationInput
@@ -7219,6 +8833,10 @@ export namespace Prisma {
     senderId?: StringFilter<"Message"> | string
     text?: StringNullableFilter<"Message"> | string | null
     mediaUrl?: StringNullableFilter<"Message"> | string | null
+    encryptedPayload?: StringNullableFilter<"Message"> | string | null
+    encryptionIv?: StringNullableFilter<"Message"> | string | null
+    encryptionVersion?: IntFilter<"Message"> | number
+    keyVersion?: IntFilter<"Message"> | number
     createdAt?: DateTimeFilter<"Message"> | Date | string
     chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
     sender?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -7230,10 +8848,16 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrderInput | SortOrder
     mediaUrl?: SortOrderInput | SortOrder
+    encryptedPayload?: SortOrderInput | SortOrder
+    encryptionIv?: SortOrderInput | SortOrder
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
     createdAt?: SortOrder
     _count?: MessageCountOrderByAggregateInput
+    _avg?: MessageAvgOrderByAggregateInput
     _max?: MessageMaxOrderByAggregateInput
     _min?: MessageMinOrderByAggregateInput
+    _sum?: MessageSumOrderByAggregateInput
   }
 
   export type MessageScalarWhereWithAggregatesInput = {
@@ -7245,7 +8869,95 @@ export namespace Prisma {
     senderId?: StringWithAggregatesFilter<"Message"> | string
     text?: StringNullableWithAggregatesFilter<"Message"> | string | null
     mediaUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    encryptedPayload?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    encryptionIv?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    encryptionVersion?: IntWithAggregatesFilter<"Message"> | number
+    keyVersion?: IntWithAggregatesFilter<"Message"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Message"> | Date | string
+  }
+
+  export type ChatKeyEnvelopeWhereInput = {
+    AND?: ChatKeyEnvelopeWhereInput | ChatKeyEnvelopeWhereInput[]
+    OR?: ChatKeyEnvelopeWhereInput[]
+    NOT?: ChatKeyEnvelopeWhereInput | ChatKeyEnvelopeWhereInput[]
+    id?: StringFilter<"ChatKeyEnvelope"> | string
+    chatId?: StringFilter<"ChatKeyEnvelope"> | string
+    userId?: StringFilter<"ChatKeyEnvelope"> | string
+    createdByUserId?: StringFilter<"ChatKeyEnvelope"> | string
+    keyVersion?: IntFilter<"ChatKeyEnvelope"> | number
+    wrappedKey?: StringFilter<"ChatKeyEnvelope"> | string
+    algorithm?: StringFilter<"ChatKeyEnvelope"> | string
+    createdAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
+    updatedAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
+    chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    createdBy?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type ChatKeyEnvelopeOrderByWithRelationInput = {
+    id?: SortOrder
+    chatId?: SortOrder
+    userId?: SortOrder
+    createdByUserId?: SortOrder
+    keyVersion?: SortOrder
+    wrappedKey?: SortOrder
+    algorithm?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    chat?: ChatOrderByWithRelationInput
+    user?: UserOrderByWithRelationInput
+    createdBy?: UserOrderByWithRelationInput
+  }
+
+  export type ChatKeyEnvelopeWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    chatId_userId_keyVersion?: ChatKeyEnvelopeChatIdUserIdKeyVersionCompoundUniqueInput
+    AND?: ChatKeyEnvelopeWhereInput | ChatKeyEnvelopeWhereInput[]
+    OR?: ChatKeyEnvelopeWhereInput[]
+    NOT?: ChatKeyEnvelopeWhereInput | ChatKeyEnvelopeWhereInput[]
+    chatId?: StringFilter<"ChatKeyEnvelope"> | string
+    userId?: StringFilter<"ChatKeyEnvelope"> | string
+    createdByUserId?: StringFilter<"ChatKeyEnvelope"> | string
+    keyVersion?: IntFilter<"ChatKeyEnvelope"> | number
+    wrappedKey?: StringFilter<"ChatKeyEnvelope"> | string
+    algorithm?: StringFilter<"ChatKeyEnvelope"> | string
+    createdAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
+    updatedAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
+    chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    createdBy?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "chatId_userId_keyVersion">
+
+  export type ChatKeyEnvelopeOrderByWithAggregationInput = {
+    id?: SortOrder
+    chatId?: SortOrder
+    userId?: SortOrder
+    createdByUserId?: SortOrder
+    keyVersion?: SortOrder
+    wrappedKey?: SortOrder
+    algorithm?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ChatKeyEnvelopeCountOrderByAggregateInput
+    _avg?: ChatKeyEnvelopeAvgOrderByAggregateInput
+    _max?: ChatKeyEnvelopeMaxOrderByAggregateInput
+    _min?: ChatKeyEnvelopeMinOrderByAggregateInput
+    _sum?: ChatKeyEnvelopeSumOrderByAggregateInput
+  }
+
+  export type ChatKeyEnvelopeScalarWhereWithAggregatesInput = {
+    AND?: ChatKeyEnvelopeScalarWhereWithAggregatesInput | ChatKeyEnvelopeScalarWhereWithAggregatesInput[]
+    OR?: ChatKeyEnvelopeScalarWhereWithAggregatesInput[]
+    NOT?: ChatKeyEnvelopeScalarWhereWithAggregatesInput | ChatKeyEnvelopeScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    chatId?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    userId?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    createdByUserId?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    keyVersion?: IntWithAggregatesFilter<"ChatKeyEnvelope"> | number
+    wrappedKey?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    algorithm?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"ChatKeyEnvelope"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ChatKeyEnvelope"> | Date | string
   }
 
   export type MediaWhereInput = {
@@ -7310,6 +9022,9 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
@@ -7317,6 +9032,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
     messages?: MessageCreateNestedManyWithoutSenderInput
     media?: MediaCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -7326,6 +9043,9 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
@@ -7333,6 +9053,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUpdateInput = {
@@ -7342,6 +9064,9 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7349,6 +9074,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
     messages?: MessageUpdateManyWithoutSenderNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -7358,6 +9085,9 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7365,6 +9095,8 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -7374,6 +9106,9 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
@@ -7387,6 +9122,9 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7400,6 +9138,9 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7409,50 +9150,61 @@ export namespace Prisma {
   export type ChatCreateInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
     members?: ChatMemberCreateNestedManyWithoutChatInput
     messages?: MessageCreateNestedManyWithoutChatInput
+    keyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutChatInput
   }
 
   export type ChatUncheckedCreateInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
     members?: ChatMemberUncheckedCreateNestedManyWithoutChatInput
     messages?: MessageUncheckedCreateNestedManyWithoutChatInput
+    keyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutChatInput
   }
 
   export type ChatUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: ChatMemberUpdateManyWithoutChatNestedInput
     messages?: MessageUpdateManyWithoutChatNestedInput
+    keyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutChatNestedInput
   }
 
   export type ChatUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: ChatMemberUncheckedUpdateManyWithoutChatNestedInput
     messages?: MessageUncheckedUpdateManyWithoutChatNestedInput
+    keyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutChatNestedInput
   }
 
   export type ChatCreateManyInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
   }
 
   export type ChatUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ChatUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -7514,6 +9266,10 @@ export namespace Prisma {
     id?: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
     chat: ChatCreateNestedOneWithoutMessagesInput
     sender: UserCreateNestedOneWithoutMessagesInput
@@ -7525,6 +9281,10 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
   }
 
@@ -7532,6 +9292,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutMessagesNestedInput
     sender?: UserUpdateOneRequiredWithoutMessagesNestedInput
@@ -7543,6 +9307,10 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -7552,6 +9320,10 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
   }
 
@@ -7559,6 +9331,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -7568,7 +9344,92 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateInput = {
+    id?: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chat: ChatCreateNestedOneWithoutKeyEnvelopesInput
+    user: UserCreateNestedOneWithoutChatKeyEnvelopesInput
+    createdBy: UserCreateNestedOneWithoutCreatedChatKeyEnvelopesInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedCreateInput = {
+    id?: string
+    chatId: string
+    userId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chat?: ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput
+    user?: UserUpdateOneRequiredWithoutChatKeyEnvelopesNestedInput
+    createdBy?: UserUpdateOneRequiredWithoutCreatedChatKeyEnvelopesNestedInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    createdByUserId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateManyInput = {
+    id?: string
+    chatId: string
+    userId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    createdByUserId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type MediaCreateInput = {
@@ -7701,6 +9562,12 @@ export namespace Prisma {
     none?: MediaWhereInput
   }
 
+  export type ChatKeyEnvelopeListRelationFilter = {
+    every?: ChatKeyEnvelopeWhereInput
+    some?: ChatKeyEnvelopeWhereInput
+    none?: ChatKeyEnvelopeWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -7718,6 +9585,10 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type ChatKeyEnvelopeOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type UserCountOrderByAggregateInput = {
     id?: SortOrder
     username?: SortOrder
@@ -7725,6 +9596,9 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrder
     bio?: SortOrder
+    encryptionPublicKey?: SortOrder
+    encryptionPublicKeyAlgorithm?: SortOrder
+    encryptionKeyFingerprint?: SortOrder
     online?: SortOrder
     lastSeen?: SortOrder
     createdAt?: SortOrder
@@ -7738,6 +9612,9 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrder
     bio?: SortOrder
+    encryptionPublicKey?: SortOrder
+    encryptionPublicKeyAlgorithm?: SortOrder
+    encryptionKeyFingerprint?: SortOrder
     online?: SortOrder
     lastSeen?: SortOrder
     createdAt?: SortOrder
@@ -7751,6 +9628,9 @@ export namespace Prisma {
     passwordHash?: SortOrder
     avatarUrl?: SortOrder
     bio?: SortOrder
+    encryptionPublicKey?: SortOrder
+    encryptionPublicKeyAlgorithm?: SortOrder
+    encryptionKeyFingerprint?: SortOrder
     online?: SortOrder
     lastSeen?: SortOrder
     createdAt?: SortOrder
@@ -7836,22 +9716,44 @@ export namespace Prisma {
     not?: NestedEnumChatTypeFilter<$PrismaModel> | $Enums.ChatType
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type ChatCountOrderByAggregateInput = {
     id?: SortOrder
     type?: SortOrder
+    activeKeyVersion?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type ChatAvgOrderByAggregateInput = {
+    activeKeyVersion?: SortOrder
   }
 
   export type ChatMaxOrderByAggregateInput = {
     id?: SortOrder
     type?: SortOrder
+    activeKeyVersion?: SortOrder
     createdAt?: SortOrder
   }
 
   export type ChatMinOrderByAggregateInput = {
     id?: SortOrder
     type?: SortOrder
+    activeKeyVersion?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type ChatSumOrderByAggregateInput = {
+    activeKeyVersion?: SortOrder
   }
 
   export type EnumChatTypeWithAggregatesFilter<$PrismaModel = never> = {
@@ -7862,6 +9764,22 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumChatTypeFilter<$PrismaModel>
     _max?: NestedEnumChatTypeFilter<$PrismaModel>
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type ChatScalarRelationFilter = {
@@ -7909,7 +9827,16 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrder
     mediaUrl?: SortOrder
+    encryptedPayload?: SortOrder
+    encryptionIv?: SortOrder
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type MessageAvgOrderByAggregateInput = {
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
   }
 
   export type MessageMaxOrderByAggregateInput = {
@@ -7918,6 +9845,10 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrder
     mediaUrl?: SortOrder
+    encryptedPayload?: SortOrder
+    encryptionIv?: SortOrder
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -7927,7 +9858,66 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrder
     mediaUrl?: SortOrder
+    encryptedPayload?: SortOrder
+    encryptionIv?: SortOrder
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type MessageSumOrderByAggregateInput = {
+    encryptionVersion?: SortOrder
+    keyVersion?: SortOrder
+  }
+
+  export type ChatKeyEnvelopeChatIdUserIdKeyVersionCompoundUniqueInput = {
+    chatId: string
+    userId: string
+    keyVersion: number
+  }
+
+  export type ChatKeyEnvelopeCountOrderByAggregateInput = {
+    id?: SortOrder
+    chatId?: SortOrder
+    userId?: SortOrder
+    createdByUserId?: SortOrder
+    keyVersion?: SortOrder
+    wrappedKey?: SortOrder
+    algorithm?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ChatKeyEnvelopeAvgOrderByAggregateInput = {
+    keyVersion?: SortOrder
+  }
+
+  export type ChatKeyEnvelopeMaxOrderByAggregateInput = {
+    id?: SortOrder
+    chatId?: SortOrder
+    userId?: SortOrder
+    createdByUserId?: SortOrder
+    keyVersion?: SortOrder
+    wrappedKey?: SortOrder
+    algorithm?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ChatKeyEnvelopeMinOrderByAggregateInput = {
+    id?: SortOrder
+    chatId?: SortOrder
+    userId?: SortOrder
+    createdByUserId?: SortOrder
+    keyVersion?: SortOrder
+    wrappedKey?: SortOrder
+    algorithm?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ChatKeyEnvelopeSumOrderByAggregateInput = {
+    keyVersion?: SortOrder
   }
 
   export type EnumMediaTypeFilter<$PrismaModel = never> = {
@@ -7992,6 +9982,20 @@ export namespace Prisma {
     connect?: MediaWhereUniqueInput | MediaWhereUniqueInput[]
   }
 
+  export type ChatKeyEnvelopeCreateNestedManyWithoutUserInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutUserInput, ChatKeyEnvelopeUncheckedCreateWithoutUserInput> | ChatKeyEnvelopeCreateWithoutUserInput[] | ChatKeyEnvelopeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutUserInput | ChatKeyEnvelopeCreateOrConnectWithoutUserInput[]
+    createMany?: ChatKeyEnvelopeCreateManyUserInputEnvelope
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+  }
+
+  export type ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput> | ChatKeyEnvelopeCreateWithoutCreatedByInput[] | ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput | ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput[]
+    createMany?: ChatKeyEnvelopeCreateManyCreatedByInputEnvelope
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+  }
+
   export type ChatMemberUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<ChatMemberCreateWithoutUserInput, ChatMemberUncheckedCreateWithoutUserInput> | ChatMemberCreateWithoutUserInput[] | ChatMemberUncheckedCreateWithoutUserInput[]
     connectOrCreate?: ChatMemberCreateOrConnectWithoutUserInput | ChatMemberCreateOrConnectWithoutUserInput[]
@@ -8011,6 +10015,20 @@ export namespace Prisma {
     connectOrCreate?: MediaCreateOrConnectWithoutUserInput | MediaCreateOrConnectWithoutUserInput[]
     createMany?: MediaCreateManyUserInputEnvelope
     connect?: MediaWhereUniqueInput | MediaWhereUniqueInput[]
+  }
+
+  export type ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutUserInput, ChatKeyEnvelopeUncheckedCreateWithoutUserInput> | ChatKeyEnvelopeCreateWithoutUserInput[] | ChatKeyEnvelopeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutUserInput | ChatKeyEnvelopeCreateOrConnectWithoutUserInput[]
+    createMany?: ChatKeyEnvelopeCreateManyUserInputEnvelope
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+  }
+
+  export type ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput> | ChatKeyEnvelopeCreateWithoutCreatedByInput[] | ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput | ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput[]
+    createMany?: ChatKeyEnvelopeCreateManyCreatedByInputEnvelope
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -8075,6 +10093,34 @@ export namespace Prisma {
     deleteMany?: MediaScalarWhereInput | MediaScalarWhereInput[]
   }
 
+  export type ChatKeyEnvelopeUpdateManyWithoutUserNestedInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutUserInput, ChatKeyEnvelopeUncheckedCreateWithoutUserInput> | ChatKeyEnvelopeCreateWithoutUserInput[] | ChatKeyEnvelopeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutUserInput | ChatKeyEnvelopeCreateOrConnectWithoutUserInput[]
+    upsert?: ChatKeyEnvelopeUpsertWithWhereUniqueWithoutUserInput | ChatKeyEnvelopeUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: ChatKeyEnvelopeCreateManyUserInputEnvelope
+    set?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    disconnect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    delete?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    update?: ChatKeyEnvelopeUpdateWithWhereUniqueWithoutUserInput | ChatKeyEnvelopeUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: ChatKeyEnvelopeUpdateManyWithWhereWithoutUserInput | ChatKeyEnvelopeUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+  }
+
+  export type ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput> | ChatKeyEnvelopeCreateWithoutCreatedByInput[] | ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput | ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput[]
+    upsert?: ChatKeyEnvelopeUpsertWithWhereUniqueWithoutCreatedByInput | ChatKeyEnvelopeUpsertWithWhereUniqueWithoutCreatedByInput[]
+    createMany?: ChatKeyEnvelopeCreateManyCreatedByInputEnvelope
+    set?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    disconnect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    delete?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    update?: ChatKeyEnvelopeUpdateWithWhereUniqueWithoutCreatedByInput | ChatKeyEnvelopeUpdateWithWhereUniqueWithoutCreatedByInput[]
+    updateMany?: ChatKeyEnvelopeUpdateManyWithWhereWithoutCreatedByInput | ChatKeyEnvelopeUpdateManyWithWhereWithoutCreatedByInput[]
+    deleteMany?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+  }
+
   export type ChatMemberUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<ChatMemberCreateWithoutUserInput, ChatMemberUncheckedCreateWithoutUserInput> | ChatMemberCreateWithoutUserInput[] | ChatMemberUncheckedCreateWithoutUserInput[]
     connectOrCreate?: ChatMemberCreateOrConnectWithoutUserInput | ChatMemberCreateOrConnectWithoutUserInput[]
@@ -8117,6 +10163,34 @@ export namespace Prisma {
     deleteMany?: MediaScalarWhereInput | MediaScalarWhereInput[]
   }
 
+  export type ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutUserInput, ChatKeyEnvelopeUncheckedCreateWithoutUserInput> | ChatKeyEnvelopeCreateWithoutUserInput[] | ChatKeyEnvelopeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutUserInput | ChatKeyEnvelopeCreateOrConnectWithoutUserInput[]
+    upsert?: ChatKeyEnvelopeUpsertWithWhereUniqueWithoutUserInput | ChatKeyEnvelopeUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: ChatKeyEnvelopeCreateManyUserInputEnvelope
+    set?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    disconnect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    delete?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    update?: ChatKeyEnvelopeUpdateWithWhereUniqueWithoutUserInput | ChatKeyEnvelopeUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: ChatKeyEnvelopeUpdateManyWithWhereWithoutUserInput | ChatKeyEnvelopeUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput> | ChatKeyEnvelopeCreateWithoutCreatedByInput[] | ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput | ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput[]
+    upsert?: ChatKeyEnvelopeUpsertWithWhereUniqueWithoutCreatedByInput | ChatKeyEnvelopeUpsertWithWhereUniqueWithoutCreatedByInput[]
+    createMany?: ChatKeyEnvelopeCreateManyCreatedByInputEnvelope
+    set?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    disconnect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    delete?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    update?: ChatKeyEnvelopeUpdateWithWhereUniqueWithoutCreatedByInput | ChatKeyEnvelopeUpdateWithWhereUniqueWithoutCreatedByInput[]
+    updateMany?: ChatKeyEnvelopeUpdateManyWithWhereWithoutCreatedByInput | ChatKeyEnvelopeUpdateManyWithWhereWithoutCreatedByInput[]
+    deleteMany?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+  }
+
   export type ChatMemberCreateNestedManyWithoutChatInput = {
     create?: XOR<ChatMemberCreateWithoutChatInput, ChatMemberUncheckedCreateWithoutChatInput> | ChatMemberCreateWithoutChatInput[] | ChatMemberUncheckedCreateWithoutChatInput[]
     connectOrCreate?: ChatMemberCreateOrConnectWithoutChatInput | ChatMemberCreateOrConnectWithoutChatInput[]
@@ -8129,6 +10203,13 @@ export namespace Prisma {
     connectOrCreate?: MessageCreateOrConnectWithoutChatInput | MessageCreateOrConnectWithoutChatInput[]
     createMany?: MessageCreateManyChatInputEnvelope
     connect?: MessageWhereUniqueInput | MessageWhereUniqueInput[]
+  }
+
+  export type ChatKeyEnvelopeCreateNestedManyWithoutChatInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutChatInput, ChatKeyEnvelopeUncheckedCreateWithoutChatInput> | ChatKeyEnvelopeCreateWithoutChatInput[] | ChatKeyEnvelopeUncheckedCreateWithoutChatInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutChatInput | ChatKeyEnvelopeCreateOrConnectWithoutChatInput[]
+    createMany?: ChatKeyEnvelopeCreateManyChatInputEnvelope
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
   }
 
   export type ChatMemberUncheckedCreateNestedManyWithoutChatInput = {
@@ -8145,8 +10226,23 @@ export namespace Prisma {
     connect?: MessageWhereUniqueInput | MessageWhereUniqueInput[]
   }
 
+  export type ChatKeyEnvelopeUncheckedCreateNestedManyWithoutChatInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutChatInput, ChatKeyEnvelopeUncheckedCreateWithoutChatInput> | ChatKeyEnvelopeCreateWithoutChatInput[] | ChatKeyEnvelopeUncheckedCreateWithoutChatInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutChatInput | ChatKeyEnvelopeCreateOrConnectWithoutChatInput[]
+    createMany?: ChatKeyEnvelopeCreateManyChatInputEnvelope
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+  }
+
   export type EnumChatTypeFieldUpdateOperationsInput = {
     set?: $Enums.ChatType
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
   }
 
   export type ChatMemberUpdateManyWithoutChatNestedInput = {
@@ -8177,6 +10273,20 @@ export namespace Prisma {
     deleteMany?: MessageScalarWhereInput | MessageScalarWhereInput[]
   }
 
+  export type ChatKeyEnvelopeUpdateManyWithoutChatNestedInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutChatInput, ChatKeyEnvelopeUncheckedCreateWithoutChatInput> | ChatKeyEnvelopeCreateWithoutChatInput[] | ChatKeyEnvelopeUncheckedCreateWithoutChatInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutChatInput | ChatKeyEnvelopeCreateOrConnectWithoutChatInput[]
+    upsert?: ChatKeyEnvelopeUpsertWithWhereUniqueWithoutChatInput | ChatKeyEnvelopeUpsertWithWhereUniqueWithoutChatInput[]
+    createMany?: ChatKeyEnvelopeCreateManyChatInputEnvelope
+    set?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    disconnect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    delete?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    update?: ChatKeyEnvelopeUpdateWithWhereUniqueWithoutChatInput | ChatKeyEnvelopeUpdateWithWhereUniqueWithoutChatInput[]
+    updateMany?: ChatKeyEnvelopeUpdateManyWithWhereWithoutChatInput | ChatKeyEnvelopeUpdateManyWithWhereWithoutChatInput[]
+    deleteMany?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+  }
+
   export type ChatMemberUncheckedUpdateManyWithoutChatNestedInput = {
     create?: XOR<ChatMemberCreateWithoutChatInput, ChatMemberUncheckedCreateWithoutChatInput> | ChatMemberCreateWithoutChatInput[] | ChatMemberUncheckedCreateWithoutChatInput[]
     connectOrCreate?: ChatMemberCreateOrConnectWithoutChatInput | ChatMemberCreateOrConnectWithoutChatInput[]
@@ -8203,6 +10313,20 @@ export namespace Prisma {
     update?: MessageUpdateWithWhereUniqueWithoutChatInput | MessageUpdateWithWhereUniqueWithoutChatInput[]
     updateMany?: MessageUpdateManyWithWhereWithoutChatInput | MessageUpdateManyWithWhereWithoutChatInput[]
     deleteMany?: MessageScalarWhereInput | MessageScalarWhereInput[]
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateManyWithoutChatNestedInput = {
+    create?: XOR<ChatKeyEnvelopeCreateWithoutChatInput, ChatKeyEnvelopeUncheckedCreateWithoutChatInput> | ChatKeyEnvelopeCreateWithoutChatInput[] | ChatKeyEnvelopeUncheckedCreateWithoutChatInput[]
+    connectOrCreate?: ChatKeyEnvelopeCreateOrConnectWithoutChatInput | ChatKeyEnvelopeCreateOrConnectWithoutChatInput[]
+    upsert?: ChatKeyEnvelopeUpsertWithWhereUniqueWithoutChatInput | ChatKeyEnvelopeUpsertWithWhereUniqueWithoutChatInput[]
+    createMany?: ChatKeyEnvelopeCreateManyChatInputEnvelope
+    set?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    disconnect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    delete?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    connect?: ChatKeyEnvelopeWhereUniqueInput | ChatKeyEnvelopeWhereUniqueInput[]
+    update?: ChatKeyEnvelopeUpdateWithWhereUniqueWithoutChatInput | ChatKeyEnvelopeUpdateWithWhereUniqueWithoutChatInput[]
+    updateMany?: ChatKeyEnvelopeUpdateManyWithWhereWithoutChatInput | ChatKeyEnvelopeUpdateManyWithWhereWithoutChatInput[]
+    deleteMany?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
   }
 
   export type ChatCreateNestedOneWithoutMembersInput = {
@@ -8259,6 +10383,48 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutMessagesInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutMessagesInput, UserUpdateWithoutMessagesInput>, UserUncheckedUpdateWithoutMessagesInput>
+  }
+
+  export type ChatCreateNestedOneWithoutKeyEnvelopesInput = {
+    create?: XOR<ChatCreateWithoutKeyEnvelopesInput, ChatUncheckedCreateWithoutKeyEnvelopesInput>
+    connectOrCreate?: ChatCreateOrConnectWithoutKeyEnvelopesInput
+    connect?: ChatWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutChatKeyEnvelopesInput = {
+    create?: XOR<UserCreateWithoutChatKeyEnvelopesInput, UserUncheckedCreateWithoutChatKeyEnvelopesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutChatKeyEnvelopesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutCreatedChatKeyEnvelopesInput = {
+    create?: XOR<UserCreateWithoutCreatedChatKeyEnvelopesInput, UserUncheckedCreateWithoutCreatedChatKeyEnvelopesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutCreatedChatKeyEnvelopesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput = {
+    create?: XOR<ChatCreateWithoutKeyEnvelopesInput, ChatUncheckedCreateWithoutKeyEnvelopesInput>
+    connectOrCreate?: ChatCreateOrConnectWithoutKeyEnvelopesInput
+    upsert?: ChatUpsertWithoutKeyEnvelopesInput
+    connect?: ChatWhereUniqueInput
+    update?: XOR<XOR<ChatUpdateToOneWithWhereWithoutKeyEnvelopesInput, ChatUpdateWithoutKeyEnvelopesInput>, ChatUncheckedUpdateWithoutKeyEnvelopesInput>
+  }
+
+  export type UserUpdateOneRequiredWithoutChatKeyEnvelopesNestedInput = {
+    create?: XOR<UserCreateWithoutChatKeyEnvelopesInput, UserUncheckedCreateWithoutChatKeyEnvelopesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutChatKeyEnvelopesInput
+    upsert?: UserUpsertWithoutChatKeyEnvelopesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutChatKeyEnvelopesInput, UserUpdateWithoutChatKeyEnvelopesInput>, UserUncheckedUpdateWithoutChatKeyEnvelopesInput>
+  }
+
+  export type UserUpdateOneRequiredWithoutCreatedChatKeyEnvelopesNestedInput = {
+    create?: XOR<UserCreateWithoutCreatedChatKeyEnvelopesInput, UserUncheckedCreateWithoutCreatedChatKeyEnvelopesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutCreatedChatKeyEnvelopesInput
+    upsert?: UserUpsertWithoutCreatedChatKeyEnvelopesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutCreatedChatKeyEnvelopesInput, UserUpdateWithoutCreatedChatKeyEnvelopesInput>, UserUncheckedUpdateWithoutCreatedChatKeyEnvelopesInput>
   }
 
   export type UserCreateNestedOneWithoutMediaInput = {
@@ -8443,6 +10609,33 @@ export namespace Prisma {
     _max?: NestedEnumChatTypeFilter<$PrismaModel>
   }
 
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
   export type NestedEnumMediaTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.MediaType | EnumMediaTypeFieldRefInput<$PrismaModel>
     in?: $Enums.MediaType[] | ListEnumMediaTypeFieldRefInput<$PrismaModel>
@@ -8488,6 +10681,10 @@ export namespace Prisma {
     id?: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
     chat: ChatCreateNestedOneWithoutMessagesInput
   }
@@ -8497,6 +10694,10 @@ export namespace Prisma {
     chatId: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
   }
 
@@ -8531,6 +10732,70 @@ export namespace Prisma {
 
   export type MediaCreateManyUserInputEnvelope = {
     data: MediaCreateManyUserInput | MediaCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ChatKeyEnvelopeCreateWithoutUserInput = {
+    id?: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chat: ChatCreateNestedOneWithoutKeyEnvelopesInput
+    createdBy: UserCreateNestedOneWithoutCreatedChatKeyEnvelopesInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedCreateWithoutUserInput = {
+    id?: string
+    chatId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateOrConnectWithoutUserInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    create: XOR<ChatKeyEnvelopeCreateWithoutUserInput, ChatKeyEnvelopeUncheckedCreateWithoutUserInput>
+  }
+
+  export type ChatKeyEnvelopeCreateManyUserInputEnvelope = {
+    data: ChatKeyEnvelopeCreateManyUserInput | ChatKeyEnvelopeCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ChatKeyEnvelopeCreateWithoutCreatedByInput = {
+    id?: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chat: ChatCreateNestedOneWithoutKeyEnvelopesInput
+    user: UserCreateNestedOneWithoutChatKeyEnvelopesInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput = {
+    id?: string
+    chatId: string
+    userId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateOrConnectWithoutCreatedByInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    create: XOR<ChatKeyEnvelopeCreateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput>
+  }
+
+  export type ChatKeyEnvelopeCreateManyCreatedByInputEnvelope = {
+    data: ChatKeyEnvelopeCreateManyCreatedByInput | ChatKeyEnvelopeCreateManyCreatedByInput[]
     skipDuplicates?: boolean
   }
 
@@ -8586,6 +10851,10 @@ export namespace Prisma {
     senderId?: StringFilter<"Message"> | string
     text?: StringNullableFilter<"Message"> | string | null
     mediaUrl?: StringNullableFilter<"Message"> | string | null
+    encryptedPayload?: StringNullableFilter<"Message"> | string | null
+    encryptionIv?: StringNullableFilter<"Message"> | string | null
+    encryptionVersion?: IntFilter<"Message"> | number
+    keyVersion?: IntFilter<"Message"> | number
     createdAt?: DateTimeFilter<"Message"> | Date | string
   }
 
@@ -8616,6 +10885,53 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Media"> | Date | string
   }
 
+  export type ChatKeyEnvelopeUpsertWithWhereUniqueWithoutUserInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    update: XOR<ChatKeyEnvelopeUpdateWithoutUserInput, ChatKeyEnvelopeUncheckedUpdateWithoutUserInput>
+    create: XOR<ChatKeyEnvelopeCreateWithoutUserInput, ChatKeyEnvelopeUncheckedCreateWithoutUserInput>
+  }
+
+  export type ChatKeyEnvelopeUpdateWithWhereUniqueWithoutUserInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    data: XOR<ChatKeyEnvelopeUpdateWithoutUserInput, ChatKeyEnvelopeUncheckedUpdateWithoutUserInput>
+  }
+
+  export type ChatKeyEnvelopeUpdateManyWithWhereWithoutUserInput = {
+    where: ChatKeyEnvelopeScalarWhereInput
+    data: XOR<ChatKeyEnvelopeUpdateManyMutationInput, ChatKeyEnvelopeUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type ChatKeyEnvelopeScalarWhereInput = {
+    AND?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+    OR?: ChatKeyEnvelopeScalarWhereInput[]
+    NOT?: ChatKeyEnvelopeScalarWhereInput | ChatKeyEnvelopeScalarWhereInput[]
+    id?: StringFilter<"ChatKeyEnvelope"> | string
+    chatId?: StringFilter<"ChatKeyEnvelope"> | string
+    userId?: StringFilter<"ChatKeyEnvelope"> | string
+    createdByUserId?: StringFilter<"ChatKeyEnvelope"> | string
+    keyVersion?: IntFilter<"ChatKeyEnvelope"> | number
+    wrappedKey?: StringFilter<"ChatKeyEnvelope"> | string
+    algorithm?: StringFilter<"ChatKeyEnvelope"> | string
+    createdAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
+    updatedAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
+  }
+
+  export type ChatKeyEnvelopeUpsertWithWhereUniqueWithoutCreatedByInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    update: XOR<ChatKeyEnvelopeUpdateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedUpdateWithoutCreatedByInput>
+    create: XOR<ChatKeyEnvelopeCreateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedCreateWithoutCreatedByInput>
+  }
+
+  export type ChatKeyEnvelopeUpdateWithWhereUniqueWithoutCreatedByInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    data: XOR<ChatKeyEnvelopeUpdateWithoutCreatedByInput, ChatKeyEnvelopeUncheckedUpdateWithoutCreatedByInput>
+  }
+
+  export type ChatKeyEnvelopeUpdateManyWithWhereWithoutCreatedByInput = {
+    where: ChatKeyEnvelopeScalarWhereInput
+    data: XOR<ChatKeyEnvelopeUpdateManyMutationInput, ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByInput>
+  }
+
   export type ChatMemberCreateWithoutChatInput = {
     id?: string
     joinedAt?: Date | string
@@ -8644,6 +10960,10 @@ export namespace Prisma {
     id?: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
     sender: UserCreateNestedOneWithoutMessagesInput
   }
@@ -8653,6 +10973,10 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
   }
 
@@ -8663,6 +10987,38 @@ export namespace Prisma {
 
   export type MessageCreateManyChatInputEnvelope = {
     data: MessageCreateManyChatInput | MessageCreateManyChatInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ChatKeyEnvelopeCreateWithoutChatInput = {
+    id?: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutChatKeyEnvelopesInput
+    createdBy: UserCreateNestedOneWithoutCreatedChatKeyEnvelopesInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedCreateWithoutChatInput = {
+    id?: string
+    userId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateOrConnectWithoutChatInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    create: XOR<ChatKeyEnvelopeCreateWithoutChatInput, ChatKeyEnvelopeUncheckedCreateWithoutChatInput>
+  }
+
+  export type ChatKeyEnvelopeCreateManyChatInputEnvelope = {
+    data: ChatKeyEnvelopeCreateManyChatInput | ChatKeyEnvelopeCreateManyChatInput[]
     skipDuplicates?: boolean
   }
 
@@ -8698,18 +11054,38 @@ export namespace Prisma {
     data: XOR<MessageUpdateManyMutationInput, MessageUncheckedUpdateManyWithoutChatInput>
   }
 
+  export type ChatKeyEnvelopeUpsertWithWhereUniqueWithoutChatInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    update: XOR<ChatKeyEnvelopeUpdateWithoutChatInput, ChatKeyEnvelopeUncheckedUpdateWithoutChatInput>
+    create: XOR<ChatKeyEnvelopeCreateWithoutChatInput, ChatKeyEnvelopeUncheckedCreateWithoutChatInput>
+  }
+
+  export type ChatKeyEnvelopeUpdateWithWhereUniqueWithoutChatInput = {
+    where: ChatKeyEnvelopeWhereUniqueInput
+    data: XOR<ChatKeyEnvelopeUpdateWithoutChatInput, ChatKeyEnvelopeUncheckedUpdateWithoutChatInput>
+  }
+
+  export type ChatKeyEnvelopeUpdateManyWithWhereWithoutChatInput = {
+    where: ChatKeyEnvelopeScalarWhereInput
+    data: XOR<ChatKeyEnvelopeUpdateManyMutationInput, ChatKeyEnvelopeUncheckedUpdateManyWithoutChatInput>
+  }
+
   export type ChatCreateWithoutMembersInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
     messages?: MessageCreateNestedManyWithoutChatInput
+    keyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutChatInput
   }
 
   export type ChatUncheckedCreateWithoutMembersInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
     messages?: MessageUncheckedCreateNestedManyWithoutChatInput
+    keyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutChatInput
   }
 
   export type ChatCreateOrConnectWithoutMembersInput = {
@@ -8724,12 +11100,17 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: MessageCreateNestedManyWithoutSenderInput
     media?: MediaCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutChatMembersInput = {
@@ -8739,12 +11120,17 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutChatMembersInput = {
@@ -8766,15 +11152,19 @@ export namespace Prisma {
   export type ChatUpdateWithoutMembersInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: MessageUpdateManyWithoutChatNestedInput
+    keyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutChatNestedInput
   }
 
   export type ChatUncheckedUpdateWithoutMembersInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: MessageUncheckedUpdateManyWithoutChatNestedInput
+    keyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutChatNestedInput
   }
 
   export type UserUpsertWithoutChatMembersInput = {
@@ -8795,12 +11185,17 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: MessageUpdateManyWithoutSenderNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutChatMembersInput = {
@@ -8810,26 +11205,35 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type ChatCreateWithoutMessagesInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
     members?: ChatMemberCreateNestedManyWithoutChatInput
+    keyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutChatInput
   }
 
   export type ChatUncheckedCreateWithoutMessagesInput = {
     id?: string
     type?: $Enums.ChatType
+    activeKeyVersion?: number
     createdAt?: Date | string
     members?: ChatMemberUncheckedCreateNestedManyWithoutChatInput
+    keyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutChatInput
   }
 
   export type ChatCreateOrConnectWithoutMessagesInput = {
@@ -8844,12 +11248,17 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
     media?: MediaCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutMessagesInput = {
@@ -8859,12 +11268,17 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutMessagesInput = {
@@ -8886,15 +11300,19 @@ export namespace Prisma {
   export type ChatUpdateWithoutMessagesInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: ChatMemberUpdateManyWithoutChatNestedInput
+    keyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutChatNestedInput
   }
 
   export type ChatUncheckedUpdateWithoutMessagesInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: ChatMemberUncheckedUpdateManyWithoutChatNestedInput
+    keyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutChatNestedInput
   }
 
   export type UserUpsertWithoutMessagesInput = {
@@ -8915,12 +11333,17 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -8930,12 +11353,261 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type ChatCreateWithoutKeyEnvelopesInput = {
+    id?: string
+    type?: $Enums.ChatType
+    activeKeyVersion?: number
+    createdAt?: Date | string
+    members?: ChatMemberCreateNestedManyWithoutChatInput
+    messages?: MessageCreateNestedManyWithoutChatInput
+  }
+
+  export type ChatUncheckedCreateWithoutKeyEnvelopesInput = {
+    id?: string
+    type?: $Enums.ChatType
+    activeKeyVersion?: number
+    createdAt?: Date | string
+    members?: ChatMemberUncheckedCreateNestedManyWithoutChatInput
+    messages?: MessageUncheckedCreateNestedManyWithoutChatInput
+  }
+
+  export type ChatCreateOrConnectWithoutKeyEnvelopesInput = {
+    where: ChatWhereUniqueInput
+    create: XOR<ChatCreateWithoutKeyEnvelopesInput, ChatUncheckedCreateWithoutKeyEnvelopesInput>
+  }
+
+  export type UserCreateWithoutChatKeyEnvelopesInput = {
+    id?: string
+    username: string
+    phone: string
+    passwordHash: string
+    avatarUrl?: string | null
+    bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
+    messages?: MessageCreateNestedManyWithoutSenderInput
+    media?: MediaCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserUncheckedCreateWithoutChatKeyEnvelopesInput = {
+    id?: string
+    username: string
+    phone: string
+    passwordHash: string
+    avatarUrl?: string | null
+    bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
+    messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
+    media?: MediaUncheckedCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserCreateOrConnectWithoutChatKeyEnvelopesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutChatKeyEnvelopesInput, UserUncheckedCreateWithoutChatKeyEnvelopesInput>
+  }
+
+  export type UserCreateWithoutCreatedChatKeyEnvelopesInput = {
+    id?: string
+    username: string
+    phone: string
+    passwordHash: string
+    avatarUrl?: string | null
+    bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
+    messages?: MessageCreateNestedManyWithoutSenderInput
+    media?: MediaCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutCreatedChatKeyEnvelopesInput = {
+    id?: string
+    username: string
+    phone: string
+    passwordHash: string
+    avatarUrl?: string | null
+    bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
+    messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
+    media?: MediaUncheckedCreateNestedManyWithoutUserInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutCreatedChatKeyEnvelopesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutCreatedChatKeyEnvelopesInput, UserUncheckedCreateWithoutCreatedChatKeyEnvelopesInput>
+  }
+
+  export type ChatUpsertWithoutKeyEnvelopesInput = {
+    update: XOR<ChatUpdateWithoutKeyEnvelopesInput, ChatUncheckedUpdateWithoutKeyEnvelopesInput>
+    create: XOR<ChatCreateWithoutKeyEnvelopesInput, ChatUncheckedCreateWithoutKeyEnvelopesInput>
+    where?: ChatWhereInput
+  }
+
+  export type ChatUpdateToOneWithWhereWithoutKeyEnvelopesInput = {
+    where?: ChatWhereInput
+    data: XOR<ChatUpdateWithoutKeyEnvelopesInput, ChatUncheckedUpdateWithoutKeyEnvelopesInput>
+  }
+
+  export type ChatUpdateWithoutKeyEnvelopesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    members?: ChatMemberUpdateManyWithoutChatNestedInput
+    messages?: MessageUpdateManyWithoutChatNestedInput
+  }
+
+  export type ChatUncheckedUpdateWithoutKeyEnvelopesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumChatTypeFieldUpdateOperationsInput | $Enums.ChatType
+    activeKeyVersion?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    members?: ChatMemberUncheckedUpdateManyWithoutChatNestedInput
+    messages?: MessageUncheckedUpdateManyWithoutChatNestedInput
+  }
+
+  export type UserUpsertWithoutChatKeyEnvelopesInput = {
+    update: XOR<UserUpdateWithoutChatKeyEnvelopesInput, UserUncheckedUpdateWithoutChatKeyEnvelopesInput>
+    create: XOR<UserCreateWithoutChatKeyEnvelopesInput, UserUncheckedCreateWithoutChatKeyEnvelopesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutChatKeyEnvelopesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutChatKeyEnvelopesInput, UserUncheckedUpdateWithoutChatKeyEnvelopesInput>
+  }
+
+  export type UserUpdateWithoutChatKeyEnvelopesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
+    messages?: MessageUpdateManyWithoutSenderNestedInput
+    media?: MediaUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutChatKeyEnvelopesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
+    messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
+    media?: MediaUncheckedUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUpsertWithoutCreatedChatKeyEnvelopesInput = {
+    update: XOR<UserUpdateWithoutCreatedChatKeyEnvelopesInput, UserUncheckedUpdateWithoutCreatedChatKeyEnvelopesInput>
+    create: XOR<UserCreateWithoutCreatedChatKeyEnvelopesInput, UserUncheckedCreateWithoutCreatedChatKeyEnvelopesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutCreatedChatKeyEnvelopesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutCreatedChatKeyEnvelopesInput, UserUncheckedUpdateWithoutCreatedChatKeyEnvelopesInput>
+  }
+
+  export type UserUpdateWithoutCreatedChatKeyEnvelopesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
+    messages?: MessageUpdateManyWithoutSenderNestedInput
+    media?: MediaUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutCreatedChatKeyEnvelopesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
+    messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
+    media?: MediaUncheckedUpdateManyWithoutUserNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutMediaInput = {
@@ -8945,12 +11617,17 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
     messages?: MessageCreateNestedManyWithoutSenderInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutMediaInput = {
@@ -8960,12 +11637,17 @@ export namespace Prisma {
     passwordHash: string
     avatarUrl?: string | null
     bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
     online?: boolean
     lastSeen?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutMediaInput = {
@@ -8991,12 +11673,17 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
     messages?: MessageUpdateManyWithoutSenderNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutMediaInput = {
@@ -9006,12 +11693,17 @@ export namespace Prisma {
     passwordHash?: StringFieldUpdateOperationsInput | string
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     online?: BoolFieldUpdateOperationsInput | boolean
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type ChatMemberCreateManyUserInput = {
@@ -9026,6 +11718,10 @@ export namespace Prisma {
     chatId: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
   }
 
@@ -9034,6 +11730,28 @@ export namespace Prisma {
     type: $Enums.MediaType
     url: string
     createdAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateManyUserInput = {
+    id?: string
+    chatId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateManyCreatedByInput = {
+    id?: string
+    chatId: string
+    userId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type ChatMemberUpdateWithoutUserInput = {
@@ -9061,6 +11779,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutMessagesNestedInput
   }
@@ -9070,6 +11792,10 @@ export namespace Prisma {
     chatId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9078,6 +11804,10 @@ export namespace Prisma {
     chatId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9102,6 +11832,72 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ChatKeyEnvelopeUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chat?: ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput
+    createdBy?: UserUpdateOneRequiredWithoutCreatedChatKeyEnvelopesNestedInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    createdByUserId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    createdByUserId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeUpdateWithoutCreatedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chat?: ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput
+    user?: UserUpdateOneRequiredWithoutChatKeyEnvelopesNestedInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateWithoutCreatedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ChatMemberCreateManyChatInput = {
     id?: string
     userId: string
@@ -9114,7 +11910,22 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    encryptedPayload?: string | null
+    encryptionIv?: string | null
+    encryptionVersion?: number
+    keyVersion?: number
     createdAt?: Date | string
+  }
+
+  export type ChatKeyEnvelopeCreateManyChatInput = {
+    id?: string
+    userId: string
+    createdByUserId: string
+    keyVersion: number
+    wrappedKey: string
+    algorithm: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type ChatMemberUpdateWithoutChatInput = {
@@ -9142,6 +11953,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sender?: UserUpdateOneRequiredWithoutMessagesNestedInput
   }
@@ -9151,6 +11966,10 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9159,7 +11978,44 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionVersion?: IntFieldUpdateOperationsInput | number
+    keyVersion?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeUpdateWithoutChatInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutChatKeyEnvelopesNestedInput
+    createdBy?: UserUpdateOneRequiredWithoutCreatedChatKeyEnvelopesNestedInput
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateWithoutChatInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    createdByUserId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChatKeyEnvelopeUncheckedUpdateManyWithoutChatInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    createdByUserId?: StringFieldUpdateOperationsInput | string
+    keyVersion?: IntFieldUpdateOperationsInput | number
+    wrappedKey?: StringFieldUpdateOperationsInput | string
+    algorithm?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
 

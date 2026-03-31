@@ -14,27 +14,34 @@ model User {
   phone        String @unique
   passwordHash String
 
-  avatarUrl String?
-  bio       String?
+  avatarUrl                    String?
+  bio                          String?
+  encryptionPublicKey          String?
+  encryptionPublicKeyAlgorithm String?
+  encryptionKeyFingerprint     String?
 
   online   Boolean   @default(false)
   lastSeen DateTime?
 
-  chatMembers ChatMember[]
-  messages    Message[]
-  media       Media[]
+  chatMembers             ChatMember[]
+  messages                Message[]
+  media                   Media[]
+  chatKeyEnvelopes        ChatKeyEnvelope[] @relation("ChatKeyEnvelopeRecipient")
+  createdChatKeyEnvelopes ChatKeyEnvelope[] @relation("ChatKeyEnvelopeCreator")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Chat {
-  id        String   @id @default(uuid())
-  type      ChatType @default(DIRECT)
-  createdAt DateTime @default(now())
+  id               String   @id @default(uuid())
+  type             ChatType @default(DIRECT)
+  activeKeyVersion Int      @default(0)
+  createdAt        DateTime @default(now())
 
-  members  ChatMember[]
-  messages Message[]
+  members      ChatMember[]
+  messages     Message[]
+  keyEnvelopes ChatKeyEnvelope[]
 }
 
 model ChatMember {
@@ -48,6 +55,7 @@ model ChatMember {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([chatId, userId])
+  @@index([userId, chatId])
 }
 
 model Message {
@@ -55,8 +63,12 @@ model Message {
   chatId   String
   senderId String
 
-  text     String?
-  mediaUrl String?
+  text              String?
+  mediaUrl          String?
+  encryptedPayload  String?
+  encryptionIv      String?
+  encryptionVersion Int     @default(0)
+  keyVersion        Int     @default(0)
 
   createdAt DateTime @default(now())
 
@@ -64,6 +76,25 @@ model Message {
   sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
 
   @@index([chatId, createdAt])
+}
+
+model ChatKeyEnvelope {
+  id              String   @id @default(uuid())
+  chatId          String
+  userId          String
+  createdByUserId String
+  keyVersion      Int
+  wrappedKey      String
+  algorithm       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  chat      Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user      User @relation("ChatKeyEnvelopeRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User @relation("ChatKeyEnvelopeCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([chatId, userId, keyVersion])
+  @@index([chatId, userId])
 }
 
 enum ChatType {

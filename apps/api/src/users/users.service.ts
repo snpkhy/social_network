@@ -9,6 +9,7 @@ import { Prisma, User } from 'src/generated/prisma';
 import type { MemoryUploadedFile } from './uploaded-file.type';
 import { AvatarStorageService } from './avatar-storage.service';
 import { PasswordService } from './password.service';
+import { UpdateEncryptionKeyDto } from './dto/update-encryption-key.dto';
 
 @Injectable()
 export class UsersService {
@@ -18,6 +19,9 @@ export class UsersService {
     username: true,
     avatarUrl: true,
     bio: true,
+    encryptionPublicKey: true,
+    encryptionPublicKeyAlgorithm: true,
+    encryptionKeyFingerprint: true,
     createdAt: true,
     updatedAt: true,
     online: true,
@@ -90,6 +94,9 @@ export class UsersService {
         avatarUrl: true,
         online: true,
         lastSeen: true,
+        encryptionPublicKey: true,
+        encryptionPublicKeyAlgorithm: true,
+        encryptionKeyFingerprint: true,
       },
     });
   }
@@ -103,6 +110,9 @@ export class UsersService {
     | 'username'
     | 'avatarUrl'
     | 'bio'
+    | 'encryptionPublicKey'
+    | 'encryptionPublicKeyAlgorithm'
+    | 'encryptionKeyFingerprint'
     | 'createdAt'
     | 'updatedAt'
     | 'online'
@@ -170,6 +180,18 @@ export class UsersService {
     return this.prisma.user.update({
       where: { id: userId },
       data: { avatarUrl },
+      select: this.meSelect,
+    });
+  }
+
+  async updateEncryptionKey(userId: string, dto: UpdateEncryptionKeyDto) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        encryptionPublicKey: dto.publicKey,
+        encryptionPublicKeyAlgorithm: dto.algorithm,
+        encryptionKeyFingerprint: dto.fingerprint,
+      },
       select: this.meSelect,
     });
   }

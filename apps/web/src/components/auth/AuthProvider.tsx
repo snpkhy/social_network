@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   createContext,
@@ -8,10 +8,10 @@ import {
   useMemo,
   useState,
   type ReactNode,
-} from 'react';
-import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
-import { useSocket } from '@/hooks/useSocket';
+} from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import { useSocket } from "@/hooks/useSocket";
 
 export type AuthUser = {
   id: string;
@@ -19,6 +19,9 @@ export type AuthUser = {
   username: string;
   avatarUrl?: string | null;
   bio?: string | null;
+  encryptionPublicKey?: string | null;
+  encryptionPublicKeyAlgorithm?: string | null;
+  encryptionKeyFingerprint?: string | null;
   online?: boolean;
   lastSeen?: string | null;
   createdAt?: string;
@@ -80,12 +83,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.logout();
     } catch (e) {
-      console.error('Logout failed', e);
+      console.error("Logout failed", e);
     }
     socket?.disconnect();
     setIsAuthenticated(false);
     setUser(null);
-    router.push('/auth/login');
+    router.push("/auth/login");
   }, [router, socketRef]);
 
   const value = useMemo(
@@ -105,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used within AuthProvider");
   }
   return ctx;
 }
