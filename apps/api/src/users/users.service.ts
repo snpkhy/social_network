@@ -5,10 +5,10 @@ import {
 } from '@nestjs/common';
 import { RegisterDto, UpdateProfileDto } from '@repo/types';
 import { PrismaService } from 'prisma/prisma.service';
-import * as bcrypt from 'bcryptjs';
 import { Prisma, User } from 'src/generated/prisma';
 import type { MemoryUploadedFile } from './uploaded-file.type';
 import { AvatarStorageService } from './avatar-storage.service';
+import { PasswordService } from './password.service';
 
 @Injectable()
 export class UsersService {
@@ -27,6 +27,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly avatarStorage: AvatarStorageService,
+    private readonly passwordService: PasswordService,
   ) {}
 
   async create(dto: RegisterDto) {
@@ -45,7 +46,7 @@ export class UsersService {
       }
     }
 
-    const hash = await bcrypt.hash(dto.password, 10);
+    const hash = await this.passwordService.hash(dto.password);
 
     try {
       return await this.prisma.user.create({

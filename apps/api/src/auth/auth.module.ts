@@ -12,6 +12,8 @@ import { TwilioVerifyService } from './twilio-verify.service';
 import { AuthConfigService } from './auth-config.service';
 import { AuthTokensService } from './auth-tokens.service';
 import { SocketAuthService } from './socket-auth.service';
+import { AuthCookieService } from './auth-cookie.service';
+import { PHONE_VERIFICATION_SERVICE } from './phone-verification.service';
 
 @Module({
   imports: [
@@ -29,12 +31,17 @@ import { SocketAuthService } from './socket-auth.service';
   providers: [
     AuthConfigService,
     AuthService,
+    AuthCookieService,
     AuthTokensService,
     SocketAuthService,
     JwtStrategy,
     JwtAuthGuard,
     RateLimitGuard,
     TwilioVerifyService,
+    {
+      provide: PHONE_VERIFICATION_SERVICE,
+      useExisting: TwilioVerifyService,
+    },
   ],
   controllers: [AuthController],
   exports: [JwtAuthGuard, SocketAuthService, AuthTokensService],

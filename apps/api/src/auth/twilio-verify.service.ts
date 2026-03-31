@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Twilio } from 'twilio';
+import type { PhoneVerificationService } from './phone-verification.service';
 
 @Injectable()
-export class TwilioVerifyService {
+export class TwilioVerifyService implements PhoneVerificationService {
   private client: Twilio;
   private verifyServiceSid: string;
 

@@ -10,15 +10,15 @@ import {
   Request,
   Res,
 } from '@nestjs/common';
-import type { CookieOptions, Response } from 'express';
+import type { Response } from 'express';
 import type { ValidationError } from 'class-validator';
 import { LoginDto, RegisterDto } from '@repo/types';
 import { AuthService } from './auth.service';
 import { RateLimitGuard } from './rate-limit.guard';
 import { PhoneStartDto } from './dto/phone-start.dto';
 import { PhoneVerifyDto } from './dto/phone-verify.dto';
-import { AuthConfigService } from './auth-config.service';
 import type { AuthenticatedRequest } from './auth.types';
+import { AuthCookieService } from './auth-cookie.service';
 
 const formatValidationErrors = (errors: ValidationError[]) => {
   const messages =
@@ -44,40 +44,8 @@ const formatValidationErrors = (errors: ValidationError[]) => {
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
-    private readonly authConfig: AuthConfigService,
+    private readonly authCookieService: AuthCookieService,
   ) {}
-
-  private setAuthCookies(
-    res: Response,
-    tokens: { accessToken: string; refreshToken: string },
-  ) {
-    res.cookie('auth_token', tokens.accessToken, this.getAccessCookieOptions());
-    res.cookie(
-      'refresh_token',
-      tokens.refreshToken,
-      this.getRefreshCookieOptions(),
-    );
-  }
-
-  private getAccessCookieOptions(): CookieOptions {
-    return {
-      httpOnly: true,
-      secure: this.authConfig.isProduction,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 15 * 60 * 1000,
-    };
-  }
-
-  private getRefreshCookieOptions(): CookieOptions {
-    return {
-      httpOnly: true,
-      secure: this.authConfig.isProduction,
-      sameSite: 'lax',
-      path: '/auth/refresh',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    };
-  }
 
   @UseGuards(RateLimitGuard)
   @Post('phone-start')
@@ -118,7 +86,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.register(dto);
-    this.setAuthCookies(res, result);
+    this.authCookieService.setAuthCookies(res, result);
     return { message: result.message, user: result.user };
   }
 
@@ -136,7 +104,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(dto);
-    this.setAuthCookies(res, result);
+    this.authCookieService.setAuthCookies(res, result);
     return { message: result.message, user: result.user };
   }
 
@@ -155,14 +123,13 @@ export class AuthController {
     }
 
     const tokens = await this.authService.refresh(refreshToken);
-    this.setAuthCookies(res, tokens);
+    this.authCookieService.setAuthCookies(res, tokens);
     return { message: 'Refreshed' };
   }
 
   @Post('logout')
   logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('auth_token', this.getAccessCookieOptions());
-    res.clearCookie('refresh_token', this.getRefreshCookieOptions());
+    this.authCookieService.clearAuthCookies(res);
     return { message: 'Logged out' };
   }
 }

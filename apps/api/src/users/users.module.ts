@@ -4,11 +4,12 @@ import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { PrismaModule } from 'prisma/prisma.module';
 import { AvatarStorageService } from './avatar-storage.service';
+import { PasswordService } from './password.service';
 
 @Module({
   imports: [PrismaModule, ConfigModule],
   controllers: [UsersController],
-  providers: [UsersService, AvatarStorageService],
-  exports: [UsersService],
+  providers: [UsersService, AvatarStorageService, PasswordService],
+  exports: [UsersService, PasswordService],
 })
 export class UsersModule {}

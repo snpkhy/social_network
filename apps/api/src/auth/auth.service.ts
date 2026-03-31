@@ -1,4 +1,5 @@
 import {
+  Inject,
   BadGatewayException,
   BadRequestException,
   Injectable,
@@ -6,21 +7,26 @@ import {
 } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { LoginDto, RegisterDto } from '@repo/types';
-import * as bcrypt from 'bcryptjs';
-import { TwilioVerifyService } from './twilio-verify.service';
 import { AuthTokensService } from './auth-tokens.service';
+import {
+  PHONE_VERIFICATION_SERVICE,
+  type PhoneVerificationService,
+} from './phone-verification.service';
+import { PasswordService } from 'src/users/password.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly authTokensService: AuthTokensService,
-    private readonly twilioVerifyService: TwilioVerifyService,
+    private readonly passwordService: PasswordService,
+    @Inject(PHONE_VERIFICATION_SERVICE)
+    private readonly phoneVerificationService: PhoneVerificationService,
   ) {}
 
   async phoneStart(phone: string) {
     try {
-      const res = await this.twilioVerifyService.startSms(phone);
+      const res = await this.phoneVerificationService.startSms(phone);
       if (!res?.sid) {
         throw new BadRequestException('Failed to send code');
       }
@@ -35,7 +41,7 @@ export class AuthService {
 
   async phoneVerify(phone: string, code: string) {
     try {
-      const res = await this.twilioVerifyService.checkCode(phone, code);
+      const res = await this.phoneVerificationService.checkCode(phone, code);
       if (!res?.valid) {
         throw new BadRequestException('Invalid code');
       }
@@ -66,7 +72,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid phone or password');
     }
 
-    const isValid = await bcrypt.compare(dto.password, user.passwordHash);
+    const isValid = await this.passwordService.compare(
+      dto.password,
+      user.passwordHash,
+    );
     if (!isValid) {
       throw new UnauthorizedException('Invalid phone or password');
     }

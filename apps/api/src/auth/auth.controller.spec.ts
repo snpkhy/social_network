@@ -3,7 +3,7 @@ import { HttpException } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RateLimitGuard } from './rate-limit.guard';
-import { AuthConfigService } from './auth-config.service';
+import { AuthCookieService } from './auth-cookie.service';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -14,6 +14,10 @@ describe('AuthController', () => {
     phoneStart: jest.Mock;
     phoneVerify: jest.Mock;
   };
+  let authCookieService: {
+    setAuthCookies: jest.Mock;
+    clearAuthCookies: jest.Mock;
+  };
 
   beforeEach(async () => {
     authService = {
@@ -22,6 +26,10 @@ describe('AuthController', () => {
       refresh: jest.fn(),
       phoneStart: jest.fn(),
       phoneVerify: jest.fn(),
+    };
+    authCookieService = {
+      setAuthCookies: jest.fn(),
+      clearAuthCookies: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -32,10 +40,8 @@ describe('AuthController', () => {
           useValue: authService,
         },
         {
-          provide: AuthConfigService,
-          useValue: {
-            isProduction: false,
-          },
+          provide: AuthCookieService,
+          useValue: authCookieService,
         },
       ],
     })
@@ -63,7 +69,12 @@ describe('AuthController', () => {
       response,
     );
 
-    expect(response.cookie).toHaveBeenCalledTimes(2);
+    expect(authCookieService.setAuthCookies).toHaveBeenCalledWith(response, {
+      message: 'Account created successfully',
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
+    });
     expect(result).toEqual({
       message: 'Account created successfully',
       user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
@@ -74,5 +85,14 @@ describe('AuthController', () => {
     await expect(
       controller.refresh({ cookies: {} } as any, { cookie: jest.fn() } as any),
     ).rejects.toBeInstanceOf(HttpException);
+  });
+
+  it('clears auth cookies on logout', () => {
+    const response = {
+      clearCookie: jest.fn(),
+    } as any;
+
+    expect(controller.logout(response)).toEqual({ message: 'Logged out' });
+    expect(authCookieService.clearAuthCookies).toHaveBeenCalledWith(response);
   });
 });

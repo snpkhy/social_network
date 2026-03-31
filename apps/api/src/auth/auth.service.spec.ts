@@ -1,9 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { UsersService } from 'src/users/users.service';
-import { TwilioVerifyService } from './twilio-verify.service';
 import { AuthTokensService } from './auth-tokens.service';
-import * as bcrypt from 'bcryptjs';
+import {
+  PHONE_VERIFICATION_SERVICE,
+  type PhoneVerificationService,
+} from './phone-verification.service';
+import { PasswordService } from 'src/users/password.service';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -16,6 +19,13 @@ describe('AuthService', () => {
     issueTokens: jest.Mock;
     verifyRefreshToken: jest.Mock;
   };
+  let passwordService: {
+    compare: jest.Mock;
+  };
+  let phoneVerificationService: {
+    startSms: jest.Mock;
+    checkCode: jest.Mock;
+  };
 
   beforeEach(async () => {
     usersService = {
@@ -27,6 +37,13 @@ describe('AuthService', () => {
       issueTokens: jest.fn(),
       verifyRefreshToken: jest.fn(),
     };
+    passwordService = {
+      compare: jest.fn(),
+    };
+    phoneVerificationService = {
+      startSms: jest.fn(),
+      checkCode: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -36,11 +53,12 @@ describe('AuthService', () => {
           useValue: usersService,
         },
         {
-          provide: TwilioVerifyService,
-          useValue: {
-            startSms: jest.fn(),
-            checkCode: jest.fn(),
-          },
+          provide: PasswordService,
+          useValue: passwordService,
+        },
+        {
+          provide: PHONE_VERIFICATION_SERVICE,
+          useValue: phoneVerificationService satisfies PhoneVerificationService,
         },
         {
           provide: AuthTokensService,
@@ -53,16 +71,15 @@ describe('AuthService', () => {
   });
 
   it('returns a safe user and issued tokens on successful login', async () => {
-    const passwordHash = await bcrypt.hash('StrongPass123', 10);
-
     usersService.findByPhone.mockResolvedValue({
       id: 'user-1',
       phone: '+380501112233',
       username: 'alice',
-      passwordHash,
+      passwordHash: 'hashed-password',
       createdAt: new Date(),
       updatedAt: new Date(),
     });
+    passwordService.compare.mockResolvedValue(true);
     authTokensService.issueTokens.mockResolvedValue({
       accessToken: 'access-token',
       refreshToken: 'refresh-token',
@@ -76,6 +93,10 @@ describe('AuthService', () => {
     expect(authTokensService.issueTokens).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'user-1', phone: '+380501112233' }),
     );
+    expect(passwordService.compare).toHaveBeenCalledWith(
+      'StrongPass123',
+      'hashed-password',
+    );
     expect(result).toMatchObject({
       message: 'Login successful',
       accessToken: 'access-token',
@@ -87,5 +108,13 @@ describe('AuthService', () => {
       }),
     });
     expect(result.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('returns ok when phone verification provider confirms a code', async () => {
+    phoneVerificationService.checkCode.mockResolvedValue({ valid: true });
+
+    await expect(
+      service.phoneVerify('+380501112233', '123456'),
+    ).resolves.toEqual({ ok: true });
   });
 });

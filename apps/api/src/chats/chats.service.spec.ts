@@ -119,8 +119,8 @@ describe('ChatsService', () => {
   it('throws when marking a chat as read for a non-member', async () => {
     prisma.chatMember.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(
-      service.markAsRead('chat-1', 'user-1'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.markAsRead('chat-1', 'user-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 });
