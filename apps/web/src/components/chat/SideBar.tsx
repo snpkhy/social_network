@@ -89,7 +89,10 @@ export default function Sidebar({
       </div>
 
       <div className="p-3">
-        <BottomNavbar activeTab="chats" unreadTotal={unreadTotal} />
+        <BottomNavbar
+          activeTab="chats"
+          {...(unreadTotal !== undefined ? { unreadTotal } : {})}
+        />
       </div>
     </div>
   );
