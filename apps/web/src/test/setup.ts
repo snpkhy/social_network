@@ -13,6 +13,11 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '',
 }));
 
+vi.mock('react-redux', () => ({
+  useDispatch: () => vi.fn(),
+  useSelector: vi.fn(),
+}));
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
