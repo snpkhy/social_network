@@ -1,0 +1,191 @@
+'use client';
+
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+
+// ─── Context ────────────────────────────────────────────────────────────────
+
+interface ToastContextValue {
+  type: 'error' | 'success';
+  gradientFrom: string;
+  gradientTo: string;
+  titleColor: string;
+  duration: number;
+  leaving: boolean;
+  handleClose: () => void;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+function useToastContext(): ToastContextValue {
+  const ctx = useContext(ToastContext);
+  if (!ctx) throw new Error('Toast sub-components must be used inside <Toast>');
+  return ctx;
+}
+
+// ─── Root ────────────────────────────────────────────────────────────────────
+
+interface ToastProps {
+  isVisible: boolean;
+  type: 'error' | 'success';
+  gradientFrom: string;
+  gradientTo: string;
+  duration?: number;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+function Toast({
+  isVisible,
+  type,
+  gradientFrom,
+  gradientTo,
+  duration = 4000,
+  onClose,
+  children,
+}: ToastProps) {
+  const [leaving, setLeaving] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const titleColor = type === 'error' ? '#9b1030' : '#0d6644';
+
+  const handleClose = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setLeaving(true);
+    setTimeout(onClose, 300);
+  };
+
+  useEffect(() => {
+    if (!isVisible) {
+      setLeaving(false);
+      return;
+    }
+    setLeaving(false);
+    timerRef.current = setTimeout(handleClose, duration);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVisible, duration]);
+
+  if (!isVisible && !leaving) return null;
+
+  return (
+    <ToastContext.Provider value={{ type, gradientFrom, gradientTo, titleColor, duration, leaving, handleClose }}>
+      <style>{`
+        @keyframes toastSlideIn {
+          from { opacity: 0; transform: translateX(110%); }
+          to   { opacity: 1; transform: translateX(0);    }
+        }
+        @keyframes toastSlideOut {
+          from { opacity: 1; transform: translateX(0);    }
+          to   { opacity: 0; transform: translateX(110%); }
+        }
+        @keyframes toastProgress {
+          from { width: 100%; }
+          to   { width: 0%;   }
+        }
+      `}</style>
+
+      <div
+        role="alert"
+        aria-live="assertive"
+        className="fixed top-6 right-6 z-[10000] w-[min(360px,calc(100vw-3rem))] bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] overflow-hidden"
+        style={{
+          animation: leaving
+            ? 'toastSlideOut 0.3s cubic-bezier(0.4,0,1,1) forwards'
+            : 'toastSlideIn 0.35s cubic-bezier(0.34,1.56,0.64,1)',
+        }}
+      >
+        {/* Основний рядок */}
+        <div className="flex items-center gap-3.5 px-4 py-3.5">
+          {children}
+        </div>
+
+        {/* ProgressBar виноситься окремо — поза flex-рядком */}
+        <Toast.ProgressBar />
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+// ─── Sub-components ──────────────────────────────────────────────────────────
+
+Toast.Icon = function ToastIcon() {
+  const { type, gradientFrom, gradientTo } = useToastContext();
+  const Icon = type === 'error' ? AlertCircle : CheckCircle2;
+
+  return (
+    <div
+      className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0"
+      style={{
+        background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
+        boxShadow: `0 4px 12px ${gradientTo}55`,
+      }}
+    >
+      <Icon size={20} color="white" strokeWidth={2.5} />
+    </div>
+  );
+};
+
+Toast.Title = function ToastTitle({ children }: { children: React.ReactNode }) {
+  const { titleColor } = useToastContext();
+  return (
+    <p className="m-0 text-[0.875rem] font-bold leading-snug" style={{ color: titleColor }}>
+      {children}
+    </p>
+  );
+};
+
+Toast.Message = function ToastMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="m-0 mt-0.5 text-[0.775rem] text-gray-500 leading-snug overflow-hidden text-ellipsis whitespace-nowrap">
+      {children}
+    </p>
+  );
+};
+
+// Текстовий блок — обгортка для Title + Message
+Toast.Content = function ToastContent({ children }: { children: React.ReactNode }) {
+  return <div className="flex-1 min-w-0 flex flex-col">{children}</div>;
+};
+
+Toast.CloseButton = function ToastCloseButton() {
+  const { handleClose } = useToastContext();
+  return (
+    <button
+      onClick={handleClose}
+      aria-label="Закрити"
+      className="bg-transparent border-none cursor-pointer text-gray-400 p-1 rounded-md shrink-0 transition-colors duration-150 hover:text-gray-600 hover:bg-gray-100"
+    >
+      <X size={16} strokeWidth={2} />
+    </button>
+  );
+};
+
+Toast.ProgressBar = function ToastProgressBar() {
+  const { gradientFrom, gradientTo, duration, leaving } = useToastContext();
+  return (
+    <div className="h-[3px] bg-gray-100">
+      <div
+        className="h-full"
+        style={{
+          background: `linear-gradient(90deg, ${gradientFrom}, ${gradientTo})`,
+          animation: leaving ? 'none' : `toastProgress ${duration}ms linear forwards`,
+        }}
+      />
+    </div>
+  );
+};
+
+// ─── Export ──────────────────────────────────────────────────────────────────
+
+export { Toast };
+
+// Приклад використання:
+//
+// <Toast type="success" gradientFrom="#6eddb8" gradientTo="#1fb87a" isVisible={visible} onClose={hide}>
+//   <Toast.Icon />
+//   <Toast.Content>
+//     <Toast.Title>Повідомлення надіслано</Toast.Title>
+//     <Toast.Message>Все пройшло успішно</Toast.Message>
+//   </Toast.Content>
+//   <Toast.CloseButton />
+// </Toast>
