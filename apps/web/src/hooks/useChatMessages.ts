@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store/store";
 import { setMessages, setLoading, addMessage } from "@/store/chatsSlice";
@@ -9,6 +9,7 @@ import { useSocket } from "@/hooks/useSocket";
 import {
   decryptMessagePayload,
   encryptMessagePayload,
+  getCachedChat,
   primeChatEncryption,
 } from "@/lib/e2ee";
 import type { Chat, Message } from "@/types/chat";
@@ -32,28 +33,42 @@ export function useChatMessages(
   const isFirstTimeLoading = isLoading === undefined;
   const loading = isFirstTimeLoading || isLoading;
 
+  const chatRef = useRef(chat);
+  chatRef.current = chat;
+
   useEffect(() => {
-    if (!chatId || !chat || !currentUserId) {
+    if (!chatId || !currentUserId) {
       return;
     }
-    if (storedMessages.length > 0 || !isFirstTimeLoading) {
+    if (storedMessages.length > 0) {
       return;
     }
 
-    let isMounted = true;
-    primeChatEncryption(chat);
+    const chatMeta = getCachedChat(chatId) ?? chatRef.current;
+    if (!chatMeta) {
+      return;
+    }
+
+    let cancelled = false;
+    primeChatEncryption(chatMeta);
     dispatch(setLoading({ chatId, isLoading: true }));
 
     void api
       .getMessages(chatId)
       .then(async (data: Message[]) => {
-        const decryptedMessages = await Promise.all(
-          data.map((message) =>
-            decryptMessagePayload(chat, message, currentUserId),
-          ),
-        );
+        let decryptedMessages: Message[];
+        try {
+          decryptedMessages = await Promise.all(
+            data.map((message) =>
+              decryptMessagePayload(chatMeta, message, currentUserId),
+            ),
+          );
+        } catch (err: unknown) {
+          console.error("Failed to decrypt message history", err);
+          decryptedMessages = data;
+        }
 
-        if (!isMounted) {
+        if (cancelled) {
           return;
         }
 
@@ -61,22 +76,15 @@ export function useChatMessages(
       })
       .catch((err: unknown) => {
         console.error("Failed to load messages", err);
-        if (isMounted) {
+        if (!cancelled) {
           dispatch(setLoading({ chatId, isLoading: false }));
         }
       });
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [
-    chat,
-    chatId,
-    currentUserId,
-    dispatch,
-    isFirstTimeLoading,
-    storedMessages.length,
-  ]);
+  }, [chatId, currentUserId, dispatch, storedMessages.length]);
 
   useEffect(() => {
     const socket = socketRef.current;
