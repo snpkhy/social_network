@@ -4,6 +4,8 @@ import HeaderForSettings from "@/components/settings/componentsForSettings/Heade
 import SettingsContentLayout from "@/components/settings/componentsForSettings/SettingsContentLayout";
 import SettingsCard from "@/components/settings/componentsForSettings/SettingsCard";
 import SettingsItemWithIcon from "@/components/settings/componentsForSettings/SettingsItemWithIcon";
+import SelectItem from "@/components/settings/componentsForSettings/SelectItem";
+import ToggleItem from "@/components/settings/componentsForSettings/ToggleItem";
 import {
   Lock,
   KeyRound,
@@ -41,6 +43,40 @@ export default function Security() {
           />
         </SettingsCard>
 
+        <SettingsCard title="Повідомлення">
+                    <SelectItem
+                    label="Самознищення повідомлень"
+                    description="Встановіть таймер для автоматичного видалення повідомлень після їх прочитання"
+                    options={[
+                      { value: 'never', label: 'Ніколи' },
+                      { value: 'day', label: '1 день' },
+                      { value: 'week', label: '1 тиждень' },
+                      { value: 'month', label: '1 місяць' },
+                      { value: 'year', label: '1 рік' },
+                    ]}
+                    defaultValue="never"
+                  />
+                  <ToggleItem
+                    label="Пароль для відкриття чату"
+                    description="Можливість встановити додатковий пароль на відриття вибраних чатів"
+                    defaultValue={true}
+                  />
+                  <ToggleItem
+                    label="."
+                    description="."
+                    defaultValue={true}
+                  />
+                  <ToggleItem
+                    label="."
+                    description="."
+                    defaultValue={true}
+                  />
+                  <ToggleItem
+                    label="."
+                    description="."
+                    defaultValue={true}
+                  />
+                </SettingsCard>
 
       </div>
     </SettingsContentLayout>
