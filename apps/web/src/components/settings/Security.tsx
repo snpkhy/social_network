@@ -13,9 +13,10 @@ import {
   Ban
 } from "lucide-react";
 import { setActiveSection } from "@/store/settingsSlice";
-import { store } from "@/store/store";
+import { useDispatch } from "react-redux";
 
 export default function Security() {
+  const dispatch = useDispatch();
   return (
     <SettingsContentLayout>
       <HeaderForSettings />
@@ -24,22 +25,22 @@ export default function Security() {
           <SettingsItemWithIcon
             icon={Lock}
             label="Двоетапна перевірка"
-            onClick={() => store.dispatch(setActiveSection('profile'))}
+            onClick={() => dispatch(setActiveSection('profile'))}
           />
           <SettingsItemWithIcon
             icon={KeyRound}
             label="Ключ доступу"
-            onClick={() => store.dispatch(setActiveSection('profile'))}
+            onClick={() => dispatch(setActiveSection('profile'))}
           />
           <SettingsItemWithIcon
             icon={BookKey}
             label="Код блокування"
-            onClick={() => store.dispatch(setActiveSection('profile'))}
+            onClick={() => dispatch(setActiveSection('profile'))}
           />
           <SettingsItemWithIcon
             icon={Ban}
             label="Заблоковані користувачі"
-            onClick={() => store.dispatch(setActiveSection('profile'))}
+            onClick={() => dispatch(setActiveSection('profile'))}
           />
         </SettingsCard>
 
