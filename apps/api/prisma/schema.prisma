@@ -65,6 +65,8 @@ model Message {
 
   text              String?
   mediaUrl          String?
+  voiceUrl          String?
+  voiceDurationMs   Int?
   encryptedPayload  String?
   encryptionIv      String?
   encryptionVersion Int      @default(0)
@@ -118,4 +120,5 @@ enum MediaType {
   AVATAR
   IMAGE
   FILE
+  VOICE
 }

@@ -166,5 +166,45 @@ export function useChatMessages(
     [chat, currentUserId, dispatch, socketRef],
   );
 
-  return { messages: storedMessages, loading, sendMessage, sendError, sending };
+  const sendVoiceMessage = useCallback(
+    async (blob: Blob, durationMs: number) => {
+      if (!socketRef.current || !currentUserId || !chat) {
+        return;
+      }
+
+      setSendError(null);
+      setSending(true);
+
+      const tempId = `temp-voice-${Date.now()}`;
+      try {
+        const optimisticMessage: Message = {
+          id: tempId,
+          chatId: chat.id,
+          senderId: currentUserId,
+          voiceUrl: URL.createObjectURL(blob),
+          voiceDurationMs: durationMs,
+          createdAt: new Date().toISOString(),
+          sender: { id: currentUserId, username: "Ви" },
+        };
+
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+
+        await api.sendVoiceMessage(chat.id, blob, durationMs);
+        // The real message will come via socket and replace the temp one
+      } catch (error) {
+        console.error("Failed to send voice message", error);
+        setSendError(
+          error instanceof Error
+            ? error.message
+            : "Не вдалося відправити голосове повідомлення.",
+        );
+        // Could dispatch removeMessage here
+      } finally {
+        setSending(false);
+      }
+    },
+    [chat, currentUserId, dispatch, socketRef],
+  );
+
+  return { messages: storedMessages, loading, sendMessage, sendVoiceMessage, sendError, sending };
 }

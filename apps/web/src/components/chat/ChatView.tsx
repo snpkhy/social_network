@@ -18,7 +18,7 @@ export default function ChatView({
   currentUserId,
   onClose,
 }: ChatViewProps) {
-  const { messages, loading, sendMessage, sendError, sending } =
+  const { messages, loading, sendMessage, sendVoiceMessage, sendError, sending } =
     useChatMessages(chat, currentUserId);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function ChatView({
         loading={loading}
       />
 
-      <MessageInput onSend={sendMessage} disabled={sending} />
+      <MessageInput onSend={sendMessage} onSendVoice={sendVoiceMessage} disabled={sending} />
 
       {sendError && (
         <div className="px-4 md:px-6 pb-4">

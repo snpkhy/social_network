@@ -157,6 +157,8 @@ exports.Prisma.MessageScalarFieldEnum = {
   senderId: 'senderId',
   text: 'text',
   mediaUrl: 'mediaUrl',
+  voiceUrl: 'voiceUrl',
+  voiceDurationMs: 'voiceDurationMs',
   encryptedPayload: 'encryptedPayload',
   encryptionIv: 'encryptionIv',
   encryptionVersion: 'encryptionVersion',
@@ -206,7 +208,8 @@ exports.ChatType = exports.$Enums.ChatType = {
 exports.MediaType = exports.$Enums.MediaType = {
   AVATAR: 'AVATAR',
   IMAGE: 'IMAGE',
-  FILE: 'FILE'
+  FILE: 'FILE',
+  VOICE: 'VOICE'
 };
 
 exports.Prisma.ModelName = {

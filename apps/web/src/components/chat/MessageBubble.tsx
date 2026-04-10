@@ -1,4 +1,5 @@
 import type { Message } from "@/types/chat";
+import VoiceMessageBubble from "./VoiceMessageBubble";
 
 interface MessageBubbleProps {
   message: Message;
@@ -13,6 +14,10 @@ function formatTime(dateStr: string): string {
 }
 
 export default function MessageBubble({ message, isSent }: MessageBubbleProps) {
+  if (message.voiceUrl) {
+    return <VoiceMessageBubble message={message} isSent={isSent} />;
+  }
+
   const text = message.text ?? "[Зашифроване повідомлення]";
 
   return (

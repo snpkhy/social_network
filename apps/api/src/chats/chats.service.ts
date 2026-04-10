@@ -391,6 +391,8 @@ export class ChatsService {
         senderId: message.senderId,
         text: message.text,
         mediaUrl: message.mediaUrl,
+        voiceUrl: message.voiceUrl,
+        voiceDurationMs: message.voiceDurationMs,
         encryptedPayload: message.encryptedPayload,
         encryptionIv: message.encryptionIv,
         encryptionVersion: message.encryptionVersion,
