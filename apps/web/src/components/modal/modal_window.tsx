@@ -32,7 +32,7 @@ interface ModalProps {
   children: React.ReactNode;
 }
 
-function Modal({ isOpen, type, gradientFrom, gradientTo, onClose, children }: ModalProps) {
+function ModalRoot({ isOpen, type, gradientFrom, gradientTo, onClose, children }: ModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const titleColor = type === 'error' ? '#9b1030' : '#0d6644';
 
@@ -75,6 +75,8 @@ function Modal({ isOpen, type, gradientFrom, gradientTo, onClose, children }: Mo
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby="modal-title"
+        aria-describedby="modal-desc"
         className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md"
         style={{ animation: 'modalOverlayIn 0.2s ease-out' }}
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -93,7 +95,7 @@ function Modal({ isOpen, type, gradientFrom, gradientTo, onClose, children }: Mo
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
-Modal.Icon = function ModalIcon() {
+function ModalIcon() {
   const { type, gradientFrom, gradientTo } = useModalContext();
   const Icon = type === 'error' ? AlertCircle : CheckCircle2;
 
@@ -108,9 +110,9 @@ Modal.Icon = function ModalIcon() {
       <Icon size={30} color="white" strokeWidth={2} />
     </div>
   );
-};
+}
 
-Modal.Title = function ModalTitle({ children }: { children: React.ReactNode }) {
+function ModalTitle({ children }: { children: React.ReactNode }) {
   const { titleColor } = useModalContext();
   return (
     <p
@@ -121,20 +123,21 @@ Modal.Title = function ModalTitle({ children }: { children: React.ReactNode }) {
       {children}
     </p>
   );
-};
+}
 
-Modal.Message = function ModalMessage({ children }: { children: React.ReactNode }) {
+function ModalMessage({ children }: { children: React.ReactNode }) {
   return (
     <p id="modal-desc" className="m-0 text-sm text-gray-500 text-center leading-relaxed">
       {children}
     </p>
   );
-};
+}
 
-Modal.Button = function ModalButton({ children }: { children: React.ReactNode }) {
+function ModalButton({ children, closeBtnRef }: { children: React.ReactNode; closeBtnRef?: React.RefObject<HTMLButtonElement | null> }) {
   const { gradientFrom, gradientTo, onClose } = useModalContext();
   return (
     <button
+      ref={closeBtnRef}
       onClick={onClose}
       className="mt-2 w-full py-[0.85rem] rounded-[14px] border-none text-white text-base font-semibold cursor-pointer transition-all duration-150 hover:brightness-110 hover:-translate-y-px active:brightness-95 active:translate-y-0"
       style={{
@@ -145,11 +148,19 @@ Modal.Button = function ModalButton({ children }: { children: React.ReactNode })
       {children}
     </button>
   );
-};
+}
 
-// ─── Export ──────────────────────────────────────────────────────────────────
+// ─── Compound export ─────────────────────────────────────────────────────────
+
+const Modal = Object.assign(ModalRoot, {
+  Icon: ModalIcon,
+  Title: ModalTitle,
+  Message: ModalMessage,
+  Button: ModalButton,
+});
 
 export { Modal };
+export type { ModalProps };
 
 // Приклад використання:
 //

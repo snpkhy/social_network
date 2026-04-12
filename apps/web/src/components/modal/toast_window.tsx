@@ -35,7 +35,7 @@ interface ToastProps {
   children: React.ReactNode;
 }
 
-function Toast({
+function ToastRoot({
   isVisible,
   type,
   gradientFrom,
@@ -45,13 +45,25 @@ function Toast({
   children,
 }: ToastProps) {
   const [leaving, setLeaving] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaveAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleColor = type === 'error' ? '#9b1030' : '#0d6644';
 
+  const clearAllTimers = () => {
+    if (autoCloseTimerRef.current) {
+      clearTimeout(autoCloseTimerRef.current);
+      autoCloseTimerRef.current = null;
+    }
+    if (leaveAnimTimerRef.current) {
+      clearTimeout(leaveAnimTimerRef.current);
+      leaveAnimTimerRef.current = null;
+    }
+  };
+
   const handleClose = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    clearAllTimers();
     setLeaving(true);
-    setTimeout(onClose, 300);
+    leaveAnimTimerRef.current = setTimeout(onClose, 300);
   };
 
   useEffect(() => {
@@ -59,9 +71,13 @@ function Toast({
       setLeaving(false);
       return;
     }
+
+    // При кожному відкритті — скидаємо все і ставимо новий таймер
+    clearAllTimers();
     setLeaving(false);
-    timerRef.current = setTimeout(handleClose, duration);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    autoCloseTimerRef.current = setTimeout(handleClose, duration);
+
+    return () => { clearAllTimers(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVisible, duration]);
 
@@ -100,7 +116,7 @@ function Toast({
         </div>
 
         {/* ProgressBar виноситься окремо — поза flex-рядком */}
-        <Toast.ProgressBar />
+        <ToastProgressBar />
       </div>
     </ToastContext.Provider>
   );
@@ -108,7 +124,7 @@ function Toast({
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
-Toast.Icon = function ToastIcon() {
+function ToastIcon() {
   const { type, gradientFrom, gradientTo } = useToastContext();
   const Icon = type === 'error' ? AlertCircle : CheckCircle2;
 
@@ -123,31 +139,30 @@ Toast.Icon = function ToastIcon() {
       <Icon size={20} color="white" strokeWidth={2.5} />
     </div>
   );
-};
+}
 
-Toast.Title = function ToastTitle({ children }: { children: React.ReactNode }) {
+function ToastTitle({ children }: { children: React.ReactNode }) {
   const { titleColor } = useToastContext();
   return (
     <p className="m-0 text-[0.875rem] font-bold leading-snug" style={{ color: titleColor }}>
       {children}
     </p>
   );
-};
+}
 
-Toast.Message = function ToastMessage({ children }: { children: React.ReactNode }) {
+function ToastMessage({ children }: { children: React.ReactNode }) {
   return (
     <p className="m-0 mt-0.5 text-[0.775rem] text-gray-500 leading-snug overflow-hidden text-ellipsis whitespace-nowrap">
       {children}
     </p>
   );
-};
+}
 
-// Текстовий блок — обгортка для Title + Message
-Toast.Content = function ToastContent({ children }: { children: React.ReactNode }) {
+function ToastContent({ children }: { children: React.ReactNode }) {
   return <div className="flex-1 min-w-0 flex flex-col">{children}</div>;
-};
+}
 
-Toast.CloseButton = function ToastCloseButton() {
+function ToastCloseButton() {
   const { handleClose } = useToastContext();
   return (
     <button
@@ -158,9 +173,9 @@ Toast.CloseButton = function ToastCloseButton() {
       <X size={16} strokeWidth={2} />
     </button>
   );
-};
+}
 
-Toast.ProgressBar = function ToastProgressBar() {
+function ToastProgressBar() {
   const { gradientFrom, gradientTo, duration, leaving } = useToastContext();
   return (
     <div className="h-[3px] bg-gray-100">
@@ -173,11 +188,21 @@ Toast.ProgressBar = function ToastProgressBar() {
       />
     </div>
   );
-};
+}
 
-// ─── Export ──────────────────────────────────────────────────────────────────
+// ─── Compound export ─────────────────────────────────────────────────────────
+
+const Toast = Object.assign(ToastRoot, {
+  Icon: ToastIcon,
+  Title: ToastTitle,
+  Message: ToastMessage,
+  Content: ToastContent,
+  CloseButton: ToastCloseButton,
+  ProgressBar: ToastProgressBar,
+});
 
 export { Toast };
+export type { ToastProps };
 
 // Приклад використання:
 //
