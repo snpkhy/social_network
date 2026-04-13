@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { Modal } from '@/components/modal/modal_window';
-import { Toast } from '@/components/modal/toast_window';
+import { useToast } from '@/components/modal/toast_manager';
 
 export default function DemoPage() {
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showErrorToast, setShowErrorToast] = useState(false);
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const { show } = useToast();
 
   return (
     <div className="min-h-screen bg-linear-to-br from-purple-200 via-pink-100 to-blue-200 flex items-center justify-center p-8">
@@ -31,13 +30,29 @@ export default function DemoPage() {
               Success Modal
             </button>
             <button
-              onClick={() => setShowErrorToast(true)}
+              onClick={() =>
+                show({
+                  type: 'error',
+                  gradientFrom: '#e0508a',
+                  gradientTo: '#e8253a',
+                  title: 'Помилка відправки',
+                  message: 'Файл занадто великий для відправки',
+                })
+              }
               className="px-4 py-3 rounded-xl bg-[#e8253a] text-white font-medium hover:brightness-110 shadow-lg shadow-[#e8253a]/20 transition-all"
             >
               Error Toast
             </button>
             <button
-              onClick={() => setShowSuccessToast(true)}
+              onClick={() =>
+                show({
+                  type: 'success',
+                  gradientFrom: '#6eddb8',
+                  gradientTo: '#1fb87a',
+                  title: 'Повідомлення надіслано',
+                  message: 'Все пройшло успішно',
+                })
+              }
               className="px-4 py-3 rounded-xl bg-[#1fb87a] text-white font-medium hover:brightness-110 shadow-lg shadow-[#1fb87a]/20 transition-all"
             >
               Success Toast
@@ -72,37 +87,6 @@ export default function DemoPage() {
         <Modal.Message>Повідомлення успішно відправлено та доправлено до адресата.</Modal.Message>
         <Modal.Button>Чудово</Modal.Button>
       </Modal>
-
-      {/* Toasts */}
-      <Toast
-        type="error"
-        gradientFrom="#e0508a"
-        gradientTo="#e8253a"
-        isVisible={showErrorToast}
-        onClose={() => setShowErrorToast(false)}
-      >
-        <Toast.Icon />
-        <Toast.Content>
-          <Toast.Title>Помилка відправки</Toast.Title>
-          <Toast.Message>Файл занадто великий для відправки</Toast.Message>
-        </Toast.Content>
-        <Toast.CloseButton />
-      </Toast>
-
-      <Toast
-        type="success"
-        gradientFrom="#6eddb8"
-        gradientTo="#1fb87a"
-        isVisible={showSuccessToast}
-        onClose={() => setShowSuccessToast(false)}
-      >
-        <Toast.Icon />
-        <Toast.Content>
-          <Toast.Title>Повідомлення надіслано</Toast.Title>
-          <Toast.Message>Все пройшло успішно</Toast.Message>
-        </Toast.Content>
-        <Toast.CloseButton />
-      </Toast>
     </div>
   );
 }
