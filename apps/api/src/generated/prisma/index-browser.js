@@ -163,6 +163,7 @@ exports.Prisma.MessageScalarFieldEnum = {
   encryptionIv: 'encryptionIv',
   encryptionVersion: 'encryptionVersion',
   keyVersion: 'keyVersion',
+  callId: 'callId',
   createdAt: 'createdAt'
 };
 
@@ -184,6 +185,16 @@ exports.Prisma.MediaScalarFieldEnum = {
   type: 'type',
   url: 'url',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.CallScalarFieldEnum = {
+  id: 'id',
+  chatId: 'chatId',
+  callerId: 'callerId',
+  status: 'status',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  duration: 'duration'
 };
 
 exports.Prisma.SortOrder = {
@@ -212,13 +223,22 @@ exports.MediaType = exports.$Enums.MediaType = {
   VOICE: 'VOICE'
 };
 
+exports.CallStatus = exports.$Enums.CallStatus = {
+  RINGING: 'RINGING',
+  ONGOING: 'ONGOING',
+  MISSED: 'MISSED',
+  REJECTED: 'REJECTED',
+  COMPLETED: 'COMPLETED'
+};
+
 exports.Prisma.ModelName = {
   User: 'User',
   Chat: 'Chat',
   ChatMember: 'ChatMember',
   Message: 'Message',
   ChatKeyEnvelope: 'ChatKeyEnvelope',
-  Media: 'Media'
+  Media: 'Media',
+  Call: 'Call'
 };
 
 /**
