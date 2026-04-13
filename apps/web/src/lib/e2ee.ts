@@ -58,31 +58,18 @@ export class EncryptionSetupError extends Error {
 export async function ensureUserEncryptionIdentity(user: EncryptionAwareUser) {
   const localRecord = loadStoredIdentityRecord(user.id);
 
-  if (!localRecord && user.encryptionPublicKey) {
-    throw new EncryptionSetupError(
-      "missing_local_key",
-      "На цьому браузері немає локального ключа для розшифрування старих повідомлень.",
-    );
-  }
-
+  // New device / incognito: no local key but server has one.
+  // Generate a fresh key pair — old messages won't be decryptable,
+  // but new messaging will work (standard E2EE "new device" behaviour).
   const identity = localRecord
     ? await importStoredIdentity(user.id, localRecord)
     : await generateAndStoreIdentity(user.id);
 
   if (
-    user.encryptionPublicKey &&
-    user.encryptionPublicKey !== identity.publicKeySpki
-  ) {
-    throw new EncryptionSetupError(
-      "key_mismatch",
-      "Публічний ключ цього акаунта не збігається з локальним ключем браузера.",
-    );
-  }
-
-  if (
     !user.encryptionPublicKey ||
     !user.encryptionKeyFingerprint ||
-    user.encryptionPublicKeyAlgorithm !== KEY_WRAP_ALGORITHM
+    user.encryptionPublicKeyAlgorithm !== KEY_WRAP_ALGORITHM ||
+    user.encryptionPublicKey !== identity.publicKeySpki
   ) {
     await api.updateMyEncryptionKey({
       publicKey: identity.publicKeySpki,

@@ -1,0 +1,47 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from 'prisma/prisma.service';
+import { ChatsService } from 'src/chats/chats.service';
+import { VoiceStorageService } from './voice-storage.service';
+import type { MemoryUploadedFile } from '../users/uploaded-file.type';
+
+@Injectable()
+export class VoiceMessagesService {
+  private readonly senderSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chatsService: ChatsService,
+    private readonly voiceStorageService: VoiceStorageService,
+  ) {}
+
+  async createVoiceMessage(
+    chatId: string,
+    senderId: string,
+    file: MemoryUploadedFile,
+    durationMs: number,
+  ) {
+    await this.chatsService.assertMember(chatId, senderId);
+
+    const voiceUrl = await this.voiceStorageService.storeVoiceMessage(chatId, file);
+
+    return this.prisma.message.create({
+      data: {
+        chatId,
+        senderId,
+        voiceUrl,
+        voiceDurationMs: durationMs,
+      },
+      include: {
+        sender: {
+          select: this.senderSelect,
+        },
+      },
+    });
+  }
+}

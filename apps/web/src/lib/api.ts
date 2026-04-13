@@ -170,4 +170,22 @@ export const api = {
       .post(`/chats/${chatId}/encryption/sync`, data)
       .then((res) => res.data);
   },
+
+  async sendVoiceMessage(chatId: string, audioBlob: Blob, durationMs: number) {
+    const form = new FormData();
+    form.append("file", audioBlob, "voice.webm");
+    form.append("durationMs", String(durationMs));
+    return $api
+      .post(`/voice-messages/${chatId}`, form, {
+        transformRequest: [
+          (data, headers) => {
+            if (data instanceof FormData) {
+              delete (headers as Record<string, string>)["Content-Type"];
+            }
+            return data;
+          },
+        ],
+      })
+      .then((res) => res.data);
+  },
 };

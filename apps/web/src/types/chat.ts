@@ -34,6 +34,8 @@ export interface Message {
   encryptionVersion?: number;
   keyVersion?: number;
   decryptionError?: string | null;
+  voiceUrl?: string;
+  voiceDurationMs?: number;
   createdAt: string;
   sender?: ChatUser;
 }

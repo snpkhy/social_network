@@ -59,7 +59,8 @@ export type ChatType = (typeof ChatType)[keyof typeof ChatType]
 export const MediaType: {
   AVATAR: 'AVATAR',
   IMAGE: 'IMAGE',
-  FILE: 'FILE'
+  FILE: 'FILE',
+  VOICE: 'VOICE'
 };
 
 export type MediaType = (typeof MediaType)[keyof typeof MediaType]
@@ -4974,11 +4975,13 @@ export namespace Prisma {
   }
 
   export type MessageAvgAggregateOutputType = {
+    voiceDurationMs: number | null
     encryptionVersion: number | null
     keyVersion: number | null
   }
 
   export type MessageSumAggregateOutputType = {
+    voiceDurationMs: number | null
     encryptionVersion: number | null
     keyVersion: number | null
   }
@@ -4989,6 +4992,8 @@ export namespace Prisma {
     senderId: string | null
     text: string | null
     mediaUrl: string | null
+    voiceUrl: string | null
+    voiceDurationMs: number | null
     encryptedPayload: string | null
     encryptionIv: string | null
     encryptionVersion: number | null
@@ -5002,6 +5007,8 @@ export namespace Prisma {
     senderId: string | null
     text: string | null
     mediaUrl: string | null
+    voiceUrl: string | null
+    voiceDurationMs: number | null
     encryptedPayload: string | null
     encryptionIv: string | null
     encryptionVersion: number | null
@@ -5015,6 +5022,8 @@ export namespace Prisma {
     senderId: number
     text: number
     mediaUrl: number
+    voiceUrl: number
+    voiceDurationMs: number
     encryptedPayload: number
     encryptionIv: number
     encryptionVersion: number
@@ -5025,11 +5034,13 @@ export namespace Prisma {
 
 
   export type MessageAvgAggregateInputType = {
+    voiceDurationMs?: true
     encryptionVersion?: true
     keyVersion?: true
   }
 
   export type MessageSumAggregateInputType = {
+    voiceDurationMs?: true
     encryptionVersion?: true
     keyVersion?: true
   }
@@ -5040,6 +5051,8 @@ export namespace Prisma {
     senderId?: true
     text?: true
     mediaUrl?: true
+    voiceUrl?: true
+    voiceDurationMs?: true
     encryptedPayload?: true
     encryptionIv?: true
     encryptionVersion?: true
@@ -5053,6 +5066,8 @@ export namespace Prisma {
     senderId?: true
     text?: true
     mediaUrl?: true
+    voiceUrl?: true
+    voiceDurationMs?: true
     encryptedPayload?: true
     encryptionIv?: true
     encryptionVersion?: true
@@ -5066,6 +5081,8 @@ export namespace Prisma {
     senderId?: true
     text?: true
     mediaUrl?: true
+    voiceUrl?: true
+    voiceDurationMs?: true
     encryptedPayload?: true
     encryptionIv?: true
     encryptionVersion?: true
@@ -5166,6 +5183,8 @@ export namespace Prisma {
     senderId: string
     text: string | null
     mediaUrl: string | null
+    voiceUrl: string | null
+    voiceDurationMs: number | null
     encryptedPayload: string | null
     encryptionIv: string | null
     encryptionVersion: number
@@ -5198,6 +5217,8 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    voiceUrl?: boolean
+    voiceDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5213,6 +5234,8 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    voiceUrl?: boolean
+    voiceDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5228,6 +5251,8 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    voiceUrl?: boolean
+    voiceDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5243,6 +5268,8 @@ export namespace Prisma {
     senderId?: boolean
     text?: boolean
     mediaUrl?: boolean
+    voiceUrl?: boolean
+    voiceDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5250,7 +5277,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "senderId" | "text" | "mediaUrl" | "encryptedPayload" | "encryptionIv" | "encryptionVersion" | "keyVersion" | "createdAt", ExtArgs["result"]["message"]>
+  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "senderId" | "text" | "mediaUrl" | "voiceUrl" | "voiceDurationMs" | "encryptedPayload" | "encryptionIv" | "encryptionVersion" | "keyVersion" | "createdAt", ExtArgs["result"]["message"]>
   export type MessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     sender?: boolean | UserDefaultArgs<ExtArgs>
@@ -5276,6 +5303,8 @@ export namespace Prisma {
       senderId: string
       text: string | null
       mediaUrl: string | null
+      voiceUrl: string | null
+      voiceDurationMs: number | null
       encryptedPayload: string | null
       encryptionIv: string | null
       encryptionVersion: number
@@ -5711,6 +5740,8 @@ export namespace Prisma {
     readonly senderId: FieldRef<"Message", 'String'>
     readonly text: FieldRef<"Message", 'String'>
     readonly mediaUrl: FieldRef<"Message", 'String'>
+    readonly voiceUrl: FieldRef<"Message", 'String'>
+    readonly voiceDurationMs: FieldRef<"Message", 'Int'>
     readonly encryptedPayload: FieldRef<"Message", 'String'>
     readonly encryptionIv: FieldRef<"Message", 'String'>
     readonly encryptionVersion: FieldRef<"Message", 'Int'>
@@ -8408,6 +8439,8 @@ export namespace Prisma {
     senderId: 'senderId',
     text: 'text',
     mediaUrl: 'mediaUrl',
+    voiceUrl: 'voiceUrl',
+    voiceDurationMs: 'voiceDurationMs',
     encryptedPayload: 'encryptedPayload',
     encryptionIv: 'encryptionIv',
     encryptionVersion: 'encryptionVersion',
@@ -8800,6 +8833,8 @@ export namespace Prisma {
     senderId?: StringFilter<"Message"> | string
     text?: StringNullableFilter<"Message"> | string | null
     mediaUrl?: StringNullableFilter<"Message"> | string | null
+    voiceUrl?: StringNullableFilter<"Message"> | string | null
+    voiceDurationMs?: IntNullableFilter<"Message"> | number | null
     encryptedPayload?: StringNullableFilter<"Message"> | string | null
     encryptionIv?: StringNullableFilter<"Message"> | string | null
     encryptionVersion?: IntFilter<"Message"> | number
@@ -8815,6 +8850,8 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrderInput | SortOrder
     mediaUrl?: SortOrderInput | SortOrder
+    voiceUrl?: SortOrderInput | SortOrder
+    voiceDurationMs?: SortOrderInput | SortOrder
     encryptedPayload?: SortOrderInput | SortOrder
     encryptionIv?: SortOrderInput | SortOrder
     encryptionVersion?: SortOrder
@@ -8833,6 +8870,8 @@ export namespace Prisma {
     senderId?: StringFilter<"Message"> | string
     text?: StringNullableFilter<"Message"> | string | null
     mediaUrl?: StringNullableFilter<"Message"> | string | null
+    voiceUrl?: StringNullableFilter<"Message"> | string | null
+    voiceDurationMs?: IntNullableFilter<"Message"> | number | null
     encryptedPayload?: StringNullableFilter<"Message"> | string | null
     encryptionIv?: StringNullableFilter<"Message"> | string | null
     encryptionVersion?: IntFilter<"Message"> | number
@@ -8848,6 +8887,8 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrderInput | SortOrder
     mediaUrl?: SortOrderInput | SortOrder
+    voiceUrl?: SortOrderInput | SortOrder
+    voiceDurationMs?: SortOrderInput | SortOrder
     encryptedPayload?: SortOrderInput | SortOrder
     encryptionIv?: SortOrderInput | SortOrder
     encryptionVersion?: SortOrder
@@ -8869,6 +8910,8 @@ export namespace Prisma {
     senderId?: StringWithAggregatesFilter<"Message"> | string
     text?: StringNullableWithAggregatesFilter<"Message"> | string | null
     mediaUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    voiceUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    voiceDurationMs?: IntNullableWithAggregatesFilter<"Message"> | number | null
     encryptedPayload?: StringNullableWithAggregatesFilter<"Message"> | string | null
     encryptionIv?: StringNullableWithAggregatesFilter<"Message"> | string | null
     encryptionVersion?: IntWithAggregatesFilter<"Message"> | number
@@ -9266,6 +9309,8 @@ export namespace Prisma {
     id?: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -9281,6 +9326,8 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -9292,6 +9339,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -9307,6 +9356,8 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -9320,6 +9371,8 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -9331,6 +9384,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -9344,6 +9399,8 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -9821,12 +9878,25 @@ export namespace Prisma {
     lastReadAt?: SortOrder
   }
 
+  export type IntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
   export type MessageCountOrderByAggregateInput = {
     id?: SortOrder
     chatId?: SortOrder
     senderId?: SortOrder
     text?: SortOrder
     mediaUrl?: SortOrder
+    voiceUrl?: SortOrder
+    voiceDurationMs?: SortOrder
     encryptedPayload?: SortOrder
     encryptionIv?: SortOrder
     encryptionVersion?: SortOrder
@@ -9835,6 +9905,7 @@ export namespace Prisma {
   }
 
   export type MessageAvgOrderByAggregateInput = {
+    voiceDurationMs?: SortOrder
     encryptionVersion?: SortOrder
     keyVersion?: SortOrder
   }
@@ -9845,6 +9916,8 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrder
     mediaUrl?: SortOrder
+    voiceUrl?: SortOrder
+    voiceDurationMs?: SortOrder
     encryptedPayload?: SortOrder
     encryptionIv?: SortOrder
     encryptionVersion?: SortOrder
@@ -9858,6 +9931,8 @@ export namespace Prisma {
     senderId?: SortOrder
     text?: SortOrder
     mediaUrl?: SortOrder
+    voiceUrl?: SortOrder
+    voiceDurationMs?: SortOrder
     encryptedPayload?: SortOrder
     encryptionIv?: SortOrder
     encryptionVersion?: SortOrder
@@ -9866,8 +9941,25 @@ export namespace Prisma {
   }
 
   export type MessageSumOrderByAggregateInput = {
+    voiceDurationMs?: SortOrder
     encryptionVersion?: SortOrder
     keyVersion?: SortOrder
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type ChatKeyEnvelopeChatIdUserIdKeyVersionCompoundUniqueInput = {
@@ -10369,6 +10461,14 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput
   }
 
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
   export type ChatUpdateOneRequiredWithoutMessagesNestedInput = {
     create?: XOR<ChatCreateWithoutMessagesInput, ChatUncheckedCreateWithoutMessagesInput>
     connectOrCreate?: ChatCreateOrConnectWithoutMessagesInput
@@ -10636,6 +10736,33 @@ export namespace Prisma {
     not?: NestedFloatFilter<$PrismaModel> | number
   }
 
+  export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type NestedFloatNullableFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatNullableFilter<$PrismaModel> | number | null
+  }
+
   export type NestedEnumMediaTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.MediaType | EnumMediaTypeFieldRefInput<$PrismaModel>
     in?: $Enums.MediaType[] | ListEnumMediaTypeFieldRefInput<$PrismaModel>
@@ -10681,6 +10808,8 @@ export namespace Prisma {
     id?: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -10694,6 +10823,8 @@ export namespace Prisma {
     chatId: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -10851,6 +10982,8 @@ export namespace Prisma {
     senderId?: StringFilter<"Message"> | string
     text?: StringNullableFilter<"Message"> | string | null
     mediaUrl?: StringNullableFilter<"Message"> | string | null
+    voiceUrl?: StringNullableFilter<"Message"> | string | null
+    voiceDurationMs?: IntNullableFilter<"Message"> | number | null
     encryptedPayload?: StringNullableFilter<"Message"> | string | null
     encryptionIv?: StringNullableFilter<"Message"> | string | null
     encryptionVersion?: IntFilter<"Message"> | number
@@ -10960,6 +11093,8 @@ export namespace Prisma {
     id?: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -10973,6 +11108,8 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -11718,6 +11855,8 @@ export namespace Prisma {
     chatId: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -11779,6 +11918,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -11792,6 +11933,8 @@ export namespace Prisma {
     chatId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -11804,6 +11947,8 @@ export namespace Prisma {
     chatId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -11910,6 +12055,8 @@ export namespace Prisma {
     senderId: string
     text?: string | null
     mediaUrl?: string | null
+    voiceUrl?: string | null
+    voiceDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -11953,6 +12100,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -11966,6 +12115,8 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -11978,6 +12129,8 @@ export namespace Prisma {
     senderId?: StringFieldUpdateOperationsInput | string
     text?: NullableStringFieldUpdateOperationsInput | string | null
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
