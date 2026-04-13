@@ -139,6 +139,8 @@ export default function MessengerApp() {
   const [showNewChat, setShowNewChat] = useState(false);
   const socketRef = useSocket();
 
+
+
   const encryptionSignature =
     authLoading || !isAuthenticated || !user?.id
       ? null
@@ -447,11 +449,13 @@ export default function MessengerApp() {
                     ? "Шифрування потребує уваги"
                     : "Оберіть чат"}
                 </h3>
-                <p className="text-gray-600">
+                <p className="text-gray-600 mb-8">
                   {encryptionError
                     ? encryptionError
                     : "Виберіть розмову зі списку для початку спілкування"}
                 </p>
+
+
               </div>
             </div>
           </>
@@ -464,6 +468,8 @@ export default function MessengerApp() {
           onChatCreated={handleChatCreated}
         />
       )}
+
+
 
       <style jsx>{`
         @keyframes blob {
