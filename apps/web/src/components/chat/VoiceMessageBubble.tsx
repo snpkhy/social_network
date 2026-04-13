@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Play, Pause } from "lucide-react";
 import type { Message } from "@/types/chat";
 
 interface VoiceMessageBubbleProps {
   message: Message;
   isSent: boolean;
+  showSender?: boolean;
 }
 
 function formatTime(dateStr: string): string {
@@ -23,12 +24,28 @@ function formatDuration(ms: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export default function VoiceMessageBubble({ message, isSent }: VoiceMessageBubbleProps) {
+export default function VoiceMessageBubble({ message, isSent, showSender = false }: VoiceMessageBubbleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const durationMs = message.voiceDurationMs || 0;
+
+  // Generate a deterministic pseudo-random waveform based on message.id
+  const waveform = React.useMemo(() => {
+    let hash = 0;
+    const id = message.id || "temp";
+    for (let i = 0; i < id.length; i++) {
+        hash = id.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const bars = [];
+    const count = 35; // Number of bars to display
+    for (let i = 0; i < count; i++) {
+        const x = Math.sin(hash + i) * 10000;
+        bars.push(0.3 + Math.abs(x - Math.floor(x)) * 0.7);
+    }
+    return bars;
+  }, [message.id]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -78,14 +95,14 @@ export default function VoiceMessageBubble({ message, isSent }: VoiceMessageBubb
   return (
     <div className={`flex ${isSent ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-xs sm:max-w-sm min-w-[200px] px-4 py-3 rounded-2xl shadow-xl backdrop-blur-xl flex flex-col gap-2 ${
+        className={`max-w-xs sm:max-w-sm w-64 md:w-72 px-3 py-2.5 rounded-[22px] shadow-sm flex flex-col gap-1 ${
           isSent
             ? "bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-br-md"
-            : "bg-white/50 border border-white/30 text-gray-800 rounded-bl-md"
+            : "bg-white/70 backdrop-blur-xl border border-white/40 text-gray-800 rounded-bl-md shadow-md"
         }`}
       >
-        {!isSent && (
-          <p className="text-xs font-semibold text-violet-600">
+        {!isSent && showSender && (
+          <p className="text-xs font-semibold text-violet-600 ml-1">
             {message.sender?.username}
           </p>
         )}
@@ -93,31 +110,39 @@ export default function VoiceMessageBubble({ message, isSent }: VoiceMessageBubb
         <div className="flex items-center gap-3">
           <button
             onClick={togglePlay}
-            className={`flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
+            className={`flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors shadow-sm ${
               isSent
                 ? "bg-white/20 hover:bg-white/30 text-white"
                 : "bg-violet-100 hover:bg-violet-200 text-violet-600"
             }`}
           >
-            {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-1" />}
+            {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="translate-x-0.5" />}
           </button>
 
-          <div className="flex-1 flex flex-col justify-center gap-1">
-            {/* Custom Progress Bar */}
+          <div className="flex-1 flex flex-col justify-center">
+            {/* Custom Waveform Progress */}
             <div
               ref={progressRef}
-              className="relative w-full h-2 rounded-full cursor-pointer bg-black/10 overflow-hidden"
+              className="flex items-end gap-[2px] h-6 w-full cursor-pointer py-1"
               onClick={handleSeek}
             >
-              <div
-                className={`absolute top-0 left-0 h-full rounded-full transition-all duration-100 ${
-                  isSent ? "bg-white" : "bg-violet-500"
-                }`}
-                style={{ width: `${progress}%` }}
-              />
+              {waveform.map((heightPerc, i) => {
+                const isActive = (i / waveform.length) * 100 <= progress;
+                return (
+                  <div
+                    key={i}
+                    className={`flex-1 rounded-full transition-colors duration-100 ${
+                      isActive
+                        ? isSent ? "bg-white" : "bg-violet-500"
+                        : isSent ? "bg-white/30" : "bg-black/10"
+                    }`}
+                    style={{ height: `${heightPerc * 100}%`, minHeight: '3px' }}
+                  />
+                );
+              })}
             </div>
             
-            <div className="flex justify-between items-center text-[10px] opacity-80 font-medium">
+            <div className="flex justify-between items-center text-[11px] opacity-80 mt-0.5 font-medium px-0.5">
               <span>{formatDuration(durationMs)}</span>
               <span>{formatTime(message.createdAt)}</span>
             </div>

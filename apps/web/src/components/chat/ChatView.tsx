@@ -45,6 +45,7 @@ export default function ChatView({
         messages={messages}
         currentUserId={currentUserId}
         loading={loading}
+        isGroup={chat.type === "GROUP"}
       />
 
       <MessageInput onSend={sendMessage} onSendVoice={sendVoiceMessage} disabled={sending} />

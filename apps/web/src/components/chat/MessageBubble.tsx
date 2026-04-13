@@ -4,6 +4,7 @@ import VoiceMessageBubble from "./VoiceMessageBubble";
 interface MessageBubbleProps {
   message: Message;
   isSent: boolean;
+  showSender?: boolean;
 }
 
 function formatTime(dateStr: string): string {
@@ -13,9 +14,9 @@ function formatTime(dateStr: string): string {
   });
 }
 
-export default function MessageBubble({ message, isSent }: MessageBubbleProps) {
+export default function MessageBubble({ message, isSent, showSender = false }: MessageBubbleProps) {
   if (message.voiceUrl) {
-    return <VoiceMessageBubble message={message} isSent={isSent} />;
+    return <VoiceMessageBubble message={message} isSent={isSent} showSender={showSender} />;
   }
 
   const text = message.text ?? "[Зашифроване повідомлення]";
@@ -23,26 +24,32 @@ export default function MessageBubble({ message, isSent }: MessageBubbleProps) {
   return (
     <div className={`flex ${isSent ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-md min-w-0 px-5 py-3 rounded-2xl shadow-xl backdrop-blur-xl ${
+        className={`max-w-[75%] sm:max-w-md min-w-[60px] px-3.5 py-2 rounded-[20px] shadow-sm flex flex-col relative ${
           isSent
-            ? "bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-br-md"
-            : "bg-white/50 border border-white/30 text-gray-800 rounded-bl-md"
+            ? "bg-linear-to-tr from-violet-500 to-rose-400 text-white rounded-br-[4px]"
+            : "bg-white/80 backdrop-blur-xl border border-white/40 text-gray-800 rounded-bl-[4px]"
         }`}
       >
-        {!isSent && (
-          <p className="text-xs font-semibold mb-1 text-violet-600">
+        {!isSent && showSender && (
+          <p className="text-[11px] font-semibold text-violet-600 mb-0.5">
             {message.sender?.username}
           </p>
         )}
 
-        <p className="text-sm mb-1 break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {text}
-        </p>
-        <span
-          className={`text-xs ${isSent ? "text-white/80" : "text-gray-600"}`}
-        >
-          {formatTime(message.createdAt)}
-        </span>
+        <div className="relative">
+          <span className="text-[15px] leading-snug break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {text}
+            {/* Inline spacer to reserve space for the absolutely positioned timestamp */}
+            <span className="inline-block w-11 h-1" />
+          </span>
+          <span
+            className={`absolute bottom-0 right-0 text-[10px] font-medium leading-none ${
+              isSent ? "text-white/80" : "text-gray-500/80"
+            }`}
+          >
+            {formatTime(message.createdAt)}
+          </span>
+        </div>
       </div>
     </div>
   );

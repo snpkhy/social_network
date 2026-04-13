@@ -24,11 +24,12 @@ export default function ChatButton({
   const colorClass = getAvatarColorClass(displayName);
 
   const lastMessage = chat.messages?.[0];
-  const lastMessageText =
-    lastMessage?.text ??
-    (lastMessage?.encryptedPayload
-      ? "Зашифроване повідомлення"
-      : "Немає повідомлень");
+  let lastMessageText = "Немає повідомлень";
+  if (lastMessage) {
+    if (lastMessage.voiceUrl) lastMessageText = "🎤 Голосове повідомлення";
+    else if (lastMessage.text) lastMessageText = lastMessage.text;
+    else if (lastMessage.encryptedPayload) lastMessageText = "Зашифроване повідомлення";
+  }
   const lastMessageTime = lastMessage
     ? new Date(lastMessage.createdAt).toLocaleTimeString("uk-UA", {
         hour: "2-digit",
