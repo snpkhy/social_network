@@ -77,13 +77,13 @@ function ModalRoot({ isOpen, type, gradientFrom, gradientTo, onClose, children }
         aria-modal="true"
         aria-labelledby="modal-title"
         aria-describedby="modal-desc"
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md"
+        className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md"
         style={{ animation: 'modalOverlayIn 0.2s ease-out' }}
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         {/* Card */}
         <div
-          className="bg-white rounded-3xl pt-10 pb-8 px-8 w-full max-w-[400px] flex flex-col items-center gap-4 shadow-[0_24px_64px_rgba(0,0,0,0.12)]"
+          className="bg-white rounded-3xl pt-10 pb-8 px-8 w-full max-w-100 flex flex-col items-center gap-4 shadow-[0_24px_64px_rgba(0,0,0,0.12)]"
           style={{ animation: 'modalCardIn 0.3s cubic-bezier(0.34,1.56,0.64,1)' }}
         >
           {children}
@@ -101,7 +101,7 @@ function ModalIcon() {
 
   return (
     <div
-      className="w-[72px] h-[72px] rounded-full flex items-center justify-center shrink-0"
+      className="w-18 h-18 rounded-full flex items-center justify-center shrink-0"
       style={{
         background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
         boxShadow: `0 8px 24px ${gradientTo}66`,

@@ -11,7 +11,12 @@ interface MessageListProps {
   isGroup?: boolean;
 }
 
-export default function MessageList({ messages, currentUserId, loading, isGroup = false }: MessageListProps) {
+export default function MessageList({
+  messages,
+  currentUserId,
+  loading,
+  isGroup = false,
+}: MessageListProps) {
   const isInitialLoad = useRef(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -55,3 +60,4 @@ export default function MessageList({ messages, currentUserId, loading, isGroup 
     </div>
   );
 }
+

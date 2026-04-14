@@ -1,3 +1,4 @@
+
 FROM node:22-bookworm-slim AS base
 WORKDIR /app
 RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -18,6 +19,7 @@ COPY package.json package-lock.json ./
 COPY packages/types ./packages/types
 COPY apps/api ./apps/api
 WORKDIR /app/apps/api
+
 ARG DATABASE_URL=postgresql://social:social@postgres:5432/social_network?schema=public
 ENV DATABASE_URL=$DATABASE_URL
 RUN npx prisma generate
