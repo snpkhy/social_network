@@ -9,7 +9,7 @@ import { useChatMessages } from "@/hooks/useChatMessages";
 import type { Chat, ChatMember, Message } from "@/types/chat";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
-import { Toast } from "@/components/modal/toast_window";
+import CopyToast from "@/components/modal/CopyToast";
 
 interface ChatViewProps {
   chat: Chat;
@@ -156,20 +156,10 @@ export default function ChatView({
       {/* Rendered outside overflow-hidden so position:fixed works correctly */}
       <ContextWindowForChats {...contextMenuActions} />
 
-      <Toast 
-        type="success" 
-        gradientFrom="#a78bfa" 
-        gradientTo="#8b5cf6" 
+      <CopyToast 
         isVisible={showCopyToast} 
-        onClose={() => setShowCopyToast(false)}
-      >
-        <Toast.Icon />
-        <Toast.Content>
-          <Toast.Title>Текст скопійовано</Toast.Title>
-          <Toast.Message>Текст повідомлення додано до буферу обміну</Toast.Message>
-        </Toast.Content>
-        <Toast.CloseButton />
-      </Toast>
+        onClose={() => setShowCopyToast(false)} 
+      />
     </>
   );
 }

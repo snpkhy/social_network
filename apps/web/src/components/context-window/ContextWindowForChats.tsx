@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Item, type ItemParams } from "react-contexify";
+import { Menu, Item } from "react-contexify";
 import {
   Reply,
   Languages,
