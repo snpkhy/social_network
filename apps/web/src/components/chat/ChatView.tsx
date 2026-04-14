@@ -9,6 +9,7 @@ import { useChatMessages } from "@/hooks/useChatMessages";
 import type { Chat, ChatMember, Message } from "@/types/chat";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
+import { Toast } from "@/components/modal/toast_window";
 
 interface ChatViewProps {
   chat: Chat;
@@ -25,6 +26,7 @@ export default function ChatView({
     useChatMessages(chat, currentUserId);
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [showCopyToast, setShowCopyToast] = useState(false);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -48,10 +50,15 @@ export default function ChatView({
     setReplyTo(message);
   }, []);
 
-  const handleCopy = useCallback((message: Message) => {
+  const handleCopy = useCallback(async (message: Message) => {
     const text = message.text ?? "";
     if (text) {
-      void navigator.clipboard.writeText(text);
+      try {
+        await navigator.clipboard.writeText(text);
+        setShowCopyToast(true);
+      } catch (err) {
+        console.error("Failed to copy text:", err);
+      }
     }
   }, []);
 
@@ -148,6 +155,21 @@ export default function ChatView({
 
       {/* Rendered outside overflow-hidden so position:fixed works correctly */}
       <ContextWindowForChats {...contextMenuActions} />
+
+      <Toast 
+        type="success" 
+        gradientFrom="#a78bfa" 
+        gradientTo="#8b5cf6" 
+        isVisible={showCopyToast} 
+        onClose={() => setShowCopyToast(false)}
+      >
+        <Toast.Icon />
+        <Toast.Content>
+          <Toast.Title>Текст скопійовано</Toast.Title>
+          <Toast.Message>Текст повідомлення додано до буферу обміну</Toast.Message>
+        </Toast.Content>
+        <Toast.CloseButton />
+      </Toast>
     </>
   );
 }

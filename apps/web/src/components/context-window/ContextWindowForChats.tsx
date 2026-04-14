@@ -122,8 +122,8 @@ export default function ContextWindowForChats({
         {/* Menu items */}
         <div className="py-1">
           <Item
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onReply) onReply(msg);
             }}
           >
@@ -131,8 +131,8 @@ export default function ContextWindowForChats({
           </Item>
 
           <Item
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onTranslate) onTranslate(msg);
             }}
           >
@@ -140,8 +140,8 @@ export default function ContextWindowForChats({
           </Item>
 
           <Item
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onCopy) onCopy(msg);
             }}
           >
@@ -149,8 +149,8 @@ export default function ContextWindowForChats({
           </Item>
 
           <Item
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onPin) onPin(msg);
             }}
           >
@@ -158,8 +158,8 @@ export default function ContextWindowForChats({
           </Item>
 
           <Item
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onForward) onForward(msg);
             }}
           >
@@ -167,8 +167,8 @@ export default function ContextWindowForChats({
           </Item>
 
           <Item
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onSelect) onSelect(msg);
             }}
           >
@@ -182,9 +182,18 @@ export default function ContextWindowForChats({
         {/* Delete */}
         <div className="py-1">
           <Item
-            hidden={({ props }: { props?: MenuItemProps }) => !props?.isSent}
-            onClick={({ props }: ItemParams<MenuItemProps>) => {
-              const msg = props?.message;
+            hidden={({ props }: { props?: MenuItemProps }) => {
+              const msg = getContextMessage() || props?.message;
+              // If we can't determine, assume not sent to hide it safely
+              if (!msg) return true;
+              // Wait, hidden takes a function. We can just use the store:
+              // Actually for hidden we need to determine dynamically or use props.
+              // Let's rely on getContextMessage if it's there.
+              const isSent = props?.isSent;
+              return !isSent;
+            }}
+            onClick={() => {
+              const msg = getContextMessage();
               if (msg && onDelete) onDelete(msg);
             }}
           >
