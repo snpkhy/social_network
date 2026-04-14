@@ -72,7 +72,7 @@ type MenuItemProps = {
   isSent: boolean;
 };
 
-interface ContextWindowForChatsProps extends ContextMenuActions {}
+type ContextWindowForChatsProps = ContextMenuActions;
 
 export default function ContextWindowForChats({
   onReply,

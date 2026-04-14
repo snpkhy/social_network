@@ -56,27 +56,27 @@ export default function ChatView({
   }, []);
 
   // Stub callbacks for future backend integration
-  const handleTranslate = useCallback((_message: Message) => {
+  const handleTranslate = useCallback(() => {
     // TODO: integrate with translation API
   }, []);
 
-  const handlePin = useCallback((_message: Message) => {
+  const handlePin = useCallback(() => {
     // TODO: integrate with pin API
   }, []);
 
-  const handleForward = useCallback((_message: Message) => {
+  const handleForward = useCallback(() => {
     // TODO: integrate with forward API
   }, []);
 
-  const handleSelect = useCallback((_message: Message) => {
+  const handleSelect = useCallback(() => {
     // TODO: implement multi-select mode
   }, []);
 
-  const handleDelete = useCallback((_message: Message) => {
+  const handleDelete = useCallback(() => {
     // TODO: integrate with delete API
   }, []);
 
-  const handleReaction = useCallback((_emoji: string, _message: Message) => {
+  const handleReaction = useCallback(() => {
     // TODO: integrate with reaction API
   }, []);
 

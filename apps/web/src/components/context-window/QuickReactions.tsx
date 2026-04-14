@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import EmojiPickerPopover from "./EmojiPickerPopover";
 
@@ -49,21 +49,15 @@ export default function QuickReactions({ onReaction }: QuickReactionsProps) {
   const [showFullPicker, setShowFullPicker] = useState(false);
   const reactions = getRecentReactions();
 
-  const handleReaction = useCallback(
-    (emoji: string) => {
-      saveReaction(emoji);
-      onReaction(emoji);
-    },
-    [onReaction],
-  );
+  const handleReaction = (emoji: string) => {
+    saveReaction(emoji);
+    onReaction(emoji);
+  };
 
-  const handleFullPickerSelect = useCallback(
-    (emoji: string) => {
-      saveReaction(emoji);
-      onReaction(emoji);
-    },
-    [onReaction],
-  );
+  const handleFullPickerSelect = (emoji: string) => {
+    saveReaction(emoji);
+    onReaction(emoji);
+  };
 
   return (
     <div className="relative px-2.5 pt-2.5 pb-1.5">
