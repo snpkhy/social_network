@@ -29,7 +29,11 @@ export default function EmojiPickerPopover({
     };
 
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        onClose();
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);

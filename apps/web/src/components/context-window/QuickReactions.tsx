@@ -47,15 +47,17 @@ interface QuickReactionsProps {
 
 export default function QuickReactions({ onReaction }: QuickReactionsProps) {
   const [showFullPicker, setShowFullPicker] = useState(false);
-  const reactions = getRecentReactions();
+  const [reactions, setReactions] = useState<string[]>(() => getRecentReactions());
 
   const handleReaction = (emoji: string) => {
     saveReaction(emoji);
+    setReactions(getRecentReactions());
     onReaction(emoji);
   };
 
   const handleFullPickerSelect = (emoji: string) => {
     saveReaction(emoji);
+    setReactions(getRecentReactions());
     onReaction(emoji);
   };
 
