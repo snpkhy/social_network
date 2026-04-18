@@ -210,11 +210,12 @@ async function ensureChatKey(
         keyVersion: activeKeyVersion,
       };
     } catch (error) {
-      if (!(error instanceof EncryptionSetupError)) {
-        throw error;
-      }
-
-      if (error.code !== "missing_chat_key") {
+      if (
+        error instanceof EncryptionSetupError &&
+        (error.code === "missing_chat_key" || error.code === "key_mismatch")
+      ) {
+        // Key is missing or was wrapped for a different device key — regenerate.
+      } else {
         throw error;
       }
     }
@@ -330,11 +331,22 @@ async function resolveChatKey(
 
   const identity = await getLocalIdentity(currentUserId);
   const wrappedKey = base64ToBytes(envelope.wrappedKey);
-  const rawKey = await crypto.subtle.decrypt(
-    { name: "RSA-OAEP" },
-    identity.privateKey,
-    wrappedKey,
-  );
+
+  let rawKey: ArrayBuffer;
+  try {
+    rawKey = await crypto.subtle.decrypt(
+      { name: "RSA-OAEP" },
+      identity.privateKey,
+      wrappedKey,
+    );
+  } catch {
+    chatKeyCache.delete(cacheId);
+    throw new EncryptionSetupError(
+      "key_mismatch",
+      "Ключ чату був зашифрований для іншого пристрою/ключа.",
+    );
+  }
+
   const chatKey = await crypto.subtle.importKey(
     "raw",
     rawKey,

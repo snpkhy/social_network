@@ -52,7 +52,7 @@ test.describe('Authentication E2E Flow', () => {
     await expect(page.getByText('Welcome back')).toBeVisible({ timeout: 30000 });
     await expect(page).toHaveURL(/\/auth\/login/);
 
-    await page.getByLabel('Phone number').fill('+380501234567');
+    await page.getByRole('textbox').fill('501234567');
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByPlaceholder('Enter your password')).toBeVisible({ timeout: 30000 });
@@ -69,14 +69,14 @@ test.describe('Authentication E2E Flow', () => {
     await page.goto('/auth/register');
     await expect(page.getByText('Registration')).toBeVisible({ timeout: 30000 });
 
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText('Phone number is required')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
 
-    await page.getByLabel('Phone number').fill('invalid');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText('Please enter a valid phone number')).toBeVisible();
+    // Invalid length disables button
+    await page.getByRole('textbox').fill('123');
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
 
-    await page.getByLabel('Phone number').fill('+380509998877');
+    // Valid length enables button
+    await page.getByRole('textbox').fill('509998877');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.locator('text=Verify your phone')).toBeVisible();
   });

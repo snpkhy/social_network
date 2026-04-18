@@ -18,15 +18,15 @@ describe('RegisterPage', () => {
   it('renders phone step initially', () => {
     render(<RegisterPage />);
     expect(screen.getByText('Registration')).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
 
   it('completes the full registration flow', async () => {
     (api.register as any).mockResolvedValueOnce({ user: { id: 1 } });
     render(<RegisterPage />);
 
-    const phoneInput = screen.getByLabelText('Phone number');
-    fireEvent.change(phoneInput, { target: { value: '0987654321' } });
+    const phoneInput = screen.getByRole('textbox');
+    fireEvent.change(phoneInput, { target: { value: '123456789' } });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     expect(screen.getByText('Verify your phone')).toBeInTheDocument();
@@ -47,9 +47,9 @@ describe('RegisterPage', () => {
 
     await waitFor(() => {
       expect(api.register).toHaveBeenCalledWith({
-        phone: '0987654321',
+        phone: '+380123456789',
         password: 'Password123',
-        username: 'user_87654321'
+        username: 'user_23456789'
       });
     });
 
@@ -64,7 +64,7 @@ describe('RegisterPage', () => {
     });
     render(<RegisterPage />);
 
-    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0987654321' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '123456789' } });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     const otpInputs = screen.getAllByRole('textbox');
@@ -87,7 +87,7 @@ describe('RegisterPage', () => {
   it('can navigate backward using back button', () => {
     render(<RegisterPage />);
 
-    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0987654321' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '123456789' } });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     expect(screen.getByText('Verify your phone')).toBeInTheDocument();
