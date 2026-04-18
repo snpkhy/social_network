@@ -23,43 +23,40 @@ describe('LoginPage', () => {
   it('renders phone step initially', () => {
     render(<LoginPage />);
     expect(screen.getByText('Welcome back')).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
   });
 
   it('goes to password step when valid phone is entered and continued', () => {
     render(<LoginPage />);
 
-    const phoneInput = screen.getByLabelText('Phone number');
-    fireEvent.change(phoneInput, { target: { value: '0987654321' } });
+    const phoneInput = screen.getByRole('textbox');
+    fireEvent.change(phoneInput, { target: { value: '123456789' } });
 
     const continueButton = screen.getByRole('button', { name: /continue/i });
     fireEvent.click(continueButton);
 
     expect(screen.getByText('Enter your password')).toBeInTheDocument();
     expect(screen.getByText('for')).toBeInTheDocument();
-    expect(screen.getByText('0987654321')).toBeInTheDocument();
+    expect(screen.getByText('+380123456789')).toBeInTheDocument();
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
   });
 
-  it('does not advance if phone is invalid', () => {
+  it('disables continue button if phone is invalid length', () => {
     render(<LoginPage />);
 
-    const phoneInput = screen.getByLabelText('Phone number');
-    fireEvent.change(phoneInput, { target: { value: '123' } }); // invalid
+    const phoneInput = screen.getByRole('textbox');
+    fireEvent.change(phoneInput, { target: { value: '+380123' } }); // invalid length
 
     const continueButton = screen.getByRole('button', { name: /continue/i });
-    fireEvent.click(continueButton);
-
-    expect(screen.getByText('Please enter a valid phone number')).toBeInTheDocument();
-    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    expect(continueButton).toBeDisabled();
   });
 
   it('submits login correctly on step 2', async () => {
     (api.login as any).mockResolvedValueOnce({ user: { id: 1 } });
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0987654321' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '123456789' } });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
@@ -67,7 +64,7 @@ describe('LoginPage', () => {
 
     await waitFor(() => {
       expect(api.login).toHaveBeenCalledWith({
-        phone: '0987654321',
+        phone: '+380123456789',
         password: 'password123',
       });
     });
@@ -81,7 +78,7 @@ describe('LoginPage', () => {
     });
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0987654321' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '123456789' } });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
@@ -95,7 +92,7 @@ describe('LoginPage', () => {
   it('goes back to step 1 when back button is clicked in step 2', () => {
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0987654321' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '123456789' } });
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     expect(screen.getByText('Enter your password')).toBeInTheDocument();
@@ -103,6 +100,6 @@ describe('LoginPage', () => {
     fireEvent.click(backButton);
 
     expect(screen.getByText('Welcome back')).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number')).toHaveValue('0987654321');
+    expect(screen.getByRole('textbox')).toHaveValue('12 345 67 89');
   });
 });

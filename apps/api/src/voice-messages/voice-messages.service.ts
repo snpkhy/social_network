@@ -28,7 +28,10 @@ export class VoiceMessagesService {
   ) {
     await this.chatsService.assertMember(chatId, senderId);
 
-    const voiceUrl = await this.voiceStorageService.storeVoiceMessage(chatId, file);
+    const voiceUrl = await this.voiceStorageService.storeVoiceMessage(
+      chatId,
+      file,
+    );
 
     return this.prisma.message.create({
       data: {

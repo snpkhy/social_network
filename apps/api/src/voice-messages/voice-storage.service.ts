@@ -17,7 +17,10 @@ export class VoiceStorageService {
 
   constructor(private readonly configService: ConfigService) {}
 
-  async storeVoiceMessage(chatId: string, file: MemoryUploadedFile): Promise<string> {
+  async storeVoiceMessage(
+    chatId: string,
+    file: MemoryUploadedFile,
+  ): Promise<string> {
     const extension = this.getExtension(file.mimetype);
     const directory = join(process.cwd(), 'uploads', 'voice', chatId);
 
@@ -31,8 +34,10 @@ export class VoiceStorageService {
 
   private getExtension(mimeType: string): string {
     const baseMimeType = mimeType.split(';')[0].trim();
-    const extension = this.extensionByMime.get(baseMimeType) || this.extensionByMime.get(mimeType);
-    
+    const extension =
+      this.extensionByMime.get(baseMimeType) ||
+      this.extensionByMime.get(mimeType);
+
     if (!extension) {
       throw new BadRequestException(
         `Unsupported audio format: ${mimeType}. Allowed: WebM, OGG, MP4, MP3`,

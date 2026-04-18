@@ -52,7 +52,7 @@ export default function PhoneInputStep({
       }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [onPhoneChange]);
 
   const dialCodeDigits = country.dialCode.replace(/\D/g, '');
   const allDigits = phone.replace(/\D/g, '');
