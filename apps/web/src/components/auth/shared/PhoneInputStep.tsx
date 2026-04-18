@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Phone, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { validatePhone } from "@/lib/validators/auth";
+import {
+  validatePhone,
+  extractLocalDigits,
+  formatLocalPhone,
+  buildFullPhone,
+} from "@/lib/validators/auth";
 
 interface PhoneInputStepProps {
   phone: string;
@@ -28,19 +33,46 @@ export default function PhoneInputStep({
 }: PhoneInputStepProps) {
   const [error, setError] = useState('');
 
+  // Extract local digits from the full phone for display
+  const localDigits = extractLocalDigits(phone);
+  const displayValue = formatLocalPhone(localDigits);
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const rawInput = e.target.value;
+      // Only keep digits from the input (user types in the local part)
+      const digits = rawInput.replace(/\D/g, '').slice(0, 9);
+      // Build the full phone and pass it up
+      onPhoneChange(buildFullPhone(digits));
+      if (error) setError('');
+    },
+    [onPhoneChange, error],
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone) {
-      setError('Phone number is required');
+
+    if (!localDigits) {
+      setError('Введіть номер телефону');
       return;
     }
+
+    if (localDigits.length < 9) {
+      setError(`Введіть ще ${9 - localDigits.length} цифр(и)`);
+      return;
+    }
+
     if (!validatePhone(phone)) {
-      setError('Please enter a valid phone number');
+      setError('Невірний формат номера');
       return;
     }
+
     setError('');
     onNext();
   };
+
+  const digitsRemaining = 9 - localDigits.length;
+  const isComplete = localDigits.length === 9;
 
   return (
     <div className="animate-fadeIn">
@@ -54,28 +86,42 @@ export default function PhoneInputStep({
       <form onSubmit={handleSubmit}>
         <div className="mb-6">
           <label htmlFor="phone" className="block text-sm text-gray-800 mb-2">
-            Phone number
+            Номер телефону
           </label>
-          <input
-            type="tel"
-            id="phone"
-            value={phone}
-            onChange={(e) => {
-              onPhoneChange(e.target.value);
-              setError('');
-            }}
-            className={`w-full px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all placeholder:text-gray-500 text-gray-900 ${
-              error ? 'border-red-500' : 'border-white/50'
-            }`}
-            placeholder="+380 XX XXX XX XX"
-            autoFocus
-          />
+          <div className="relative">
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 font-medium select-none pointer-events-none">
+              +380
+            </div>
+            <input
+              type="tel"
+              id="phone"
+              value={displayValue}
+              onChange={handleInputChange}
+              inputMode="numeric"
+              className={`w-full pl-16 pr-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all placeholder:text-gray-400 text-gray-900 ${
+                error ? 'border-red-500' : 'border-white/50'
+              }`}
+              placeholder="XX XXX XX XX"
+              autoFocus
+              autoComplete="tel-national"
+            />
+          </div>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+          {!error && localDigits.length > 0 && !isComplete && (
+            <p className="mt-2 text-xs text-gray-500">
+              Залишилось {digitsRemaining} цифр(и)
+            </p>
+          )}
         </div>
 
         <button
           type="submit"
-          className="w-full bg-gradient-to-r from-purple-600 to-violet-600 text-white py-3 rounded-lg hover:from-purple-700 hover:to-violet-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-500/50"
+          disabled={!isComplete}
+          className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 shadow-lg transition-all ${
+            isComplete
+              ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-700 hover:to-violet-700 shadow-purple-500/50'
+              : 'bg-gray-300/60 text-gray-500 cursor-not-allowed shadow-none'
+          }`}
         >
           Continue
           <ArrowRight className="w-5 h-5" />
