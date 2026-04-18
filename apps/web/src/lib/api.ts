@@ -171,10 +171,11 @@ export const api = {
       .then((res) => res.data);
   },
 
-  async sendVoiceMessage(chatId: string, audioBlob: Blob, durationMs: number) {
+  async sendVoiceMessage(chatId: string, audioBlob: Blob, durationMs: number, tempId: string) {
     const form = new FormData();
     form.append("file", audioBlob, "voice.webm");
     form.append("durationMs", String(durationMs));
+    form.append("tempId", tempId);
     return $api
       .post(`/voice-messages/${chatId}`, form, {
         transformRequest: [

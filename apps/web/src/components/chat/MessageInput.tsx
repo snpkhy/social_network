@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Smile, Paperclip, Send, Mic, Square, Trash2, Radio } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 
@@ -25,8 +25,11 @@ export default function MessageInput({
     audioBlob,
   } = useVoiceRecorder();
 
+  const sentBlobRef = React.useRef<Blob | null>(null);
+
   useEffect(() => {
-    if (audioBlob && durationMs > 0 && onSendVoice) {
+    if (audioBlob && durationMs > 0 && onSendVoice && sentBlobRef.current !== audioBlob) {
+      sentBlobRef.current = audioBlob;
       onSendVoice(audioBlob, durationMs);
       cancelRecording();
     }

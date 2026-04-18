@@ -41,14 +41,21 @@ const chatsSlice = createSlice({
       const isRealMessage = !message.id.startsWith("temp-");
 
       if (isRealMessage) {
-        const tempMsgIndex = chatMessages.findIndex(
-          (m) =>
-            m.id.startsWith("temp-") &&
-            ((m.encryptedPayload &&
-              m.encryptedPayload === message.encryptedPayload) ||
-              (!m.encryptedPayload && m.text === message.text)) &&
-            m.senderId === message.senderId,
-        );
+        let tempMsgIndex = -1;
+
+        if (message.tempId) {
+          tempMsgIndex = chatMessages.findIndex((m) => m.id === message.tempId);
+        } else {
+          // Fallback for older text messages without tempId
+          tempMsgIndex = chatMessages.findIndex(
+            (m) =>
+              m.id.startsWith("temp-") &&
+              ((m.encryptedPayload &&
+                m.encryptedPayload === message.encryptedPayload) ||
+                (m.text && m.text === message.text)) &&
+              m.senderId === message.senderId,
+          );
+        }
 
         if (tempMsgIndex !== -1) {
           chatMessages[tempMsgIndex] = message;
