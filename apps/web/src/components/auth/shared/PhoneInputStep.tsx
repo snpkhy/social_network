@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Phone, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import CountryCodeSelector from "./CountryCodeSelector";
@@ -12,6 +12,7 @@ import {
   isValidLocalLength,
   type CountryInfo,
 } from "@/lib/phone/countries";
+import { detectCountryByIP } from "@/lib/phone/detectCountry";
 
 interface PhoneInputStepProps {
   phone: string;
@@ -38,8 +39,21 @@ export default function PhoneInputStep({
   const [country, setCountry] = useState<CountryInfo>(
     () => findCountryByCode(DEFAULT_COUNTRY_CODE) ?? COUNTRIES[0],
   );
+  const hasInteracted = useRef(false);
 
-  // Extract only the local digits from current phone value
+  useEffect(() => {
+    let cancelled = false;
+    detectCountryByIP().then((code) => {
+      if (cancelled || hasInteracted.current) return;
+      const detected = findCountryByCode(code);
+      if (detected) {
+        setCountry(detected);
+        onPhoneChange(detected.dialCode);
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const dialCodeDigits = country.dialCode.replace(/\D/g, '');
   const allDigits = phone.replace(/\D/g, '');
   const localDigits = allDigits.startsWith(dialCodeDigits)
@@ -51,6 +65,7 @@ export default function PhoneInputStep({
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
+      hasInteracted.current = true;
       const digits = e.target.value.replace(/\D/g, '').slice(0, maxLen);
       onPhoneChange(`${country.dialCode}${digits}`);
       if (error) setError('');
@@ -60,6 +75,7 @@ export default function PhoneInputStep({
 
   const handleCountryChange = useCallback(
     (newCountry: CountryInfo) => {
+      hasInteracted.current = true;
       setCountry(newCountry);
       onPhoneChange(newCountry.dialCode);
       setError('');
@@ -144,8 +160,8 @@ export default function PhoneInputStep({
           type="submit"
           disabled={!isComplete}
           className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 shadow-lg transition-all ${isComplete
-              ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-700 hover:to-violet-700 shadow-purple-500/50'
-              : 'bg-gray-300/60 text-gray-500 cursor-not-allowed shadow-none'
+            ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-700 hover:to-violet-700 shadow-purple-500/50'
+            : 'bg-gray-300/60 text-gray-500 cursor-not-allowed shadow-none'
             }`}
         >
           Continue

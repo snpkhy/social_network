@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { COUNTRIES, DEFAULT_COUNTRY_CODE, type CountryInfo } from '@/lib/phone/countries';
+import { COUNTRIES, type CountryInfo } from '@/lib/phone/countries';
 
 interface CountryCodeSelectorProps {
   selected: CountryInfo;
@@ -15,7 +15,6 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Close on click outside
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -28,7 +27,6 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  // Close on Escape
   useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
@@ -42,7 +40,6 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
     return () => document.removeEventListener('keydown', handleEsc);
   }, [isOpen]);
 
-  // Focus search on open
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => searchRef.current?.focus(), 50);
@@ -51,11 +48,11 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
 
   const filtered = search
     ? COUNTRIES.filter(
-        (c) =>
-          c.name.toLowerCase().includes(search.toLowerCase()) ||
-          c.dialCode.includes(search) ||
-          c.code.toLowerCase().includes(search.toLowerCase()),
-      )
+      (c) =>
+        c.name.toLowerCase().includes(search.toLowerCase()) ||
+        c.dialCode.includes(search) ||
+        c.code.toLowerCase().includes(search.toLowerCase()),
+    )
     : COUNTRIES;
 
   const handleSelect = useCallback(
@@ -69,7 +66,6 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
 
   return (
     <div ref={dropdownRef} className="relative">
-      {/* Trigger button */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -83,10 +79,8 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
         />
       </button>
 
-      {/* Dropdown */}
       {isOpen && (
         <div className="absolute left-0 top-full mt-2 w-72 max-h-72 bg-white/95 backdrop-blur-xl rounded-xl shadow-2xl border border-white/50 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          {/* Search */}
           <div className="p-2 border-b border-gray-100">
             <div className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -111,9 +105,8 @@ export default function CountryCodeSelector({ selected, onSelect }: CountryCodeS
                   key={country.code}
                   type="button"
                   onClick={() => handleSelect(country)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-purple-50 transition-colors cursor-pointer ${
-                    selected.code === country.code ? 'bg-purple-50/70' : ''
-                  }`}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-purple-50 transition-colors cursor-pointer ${selected.code === country.code ? 'bg-purple-50/70' : ''
+                    }`}
                 >
                   <span className="text-lg leading-none">{country.flag}</span>
                   <span className="flex-1 text-sm text-gray-800 truncate">{country.name}</span>
