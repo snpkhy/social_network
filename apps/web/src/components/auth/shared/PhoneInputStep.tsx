@@ -130,9 +130,6 @@ export default function PhoneInputStep({
 
       <form onSubmit={handleSubmit}>
         <div className="mb-6">
-          <label htmlFor="phone" className="block text-sm text-gray-800 mb-2">
-            Номер телефону
-          </label>
           <div className="flex gap-2">
             <CountryCodeSelector selected={country} onSelect={handleCountryChange} />
             <input
