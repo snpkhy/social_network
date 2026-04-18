@@ -1,15 +1,11 @@
 'use client';
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, useMemo, useEffect } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
-
-// ─── Types ──────────────────────────────────────────────────────────────────
 
 interface ToastData {
   id: string;
   type: 'error' | 'success';
-  gradientFrom: string;
-  gradientTo: string;
   title: string;
   message: string;
   duration?: number;
@@ -22,32 +18,35 @@ interface ToastManagerContextValue {
   dismiss: (id: string) => void;
 }
 
-// ─── Context ────────────────────────────────────────────────────────────────
-
 const ToastManagerContext = createContext<ToastManagerContextValue | null>(null);
 
 const MAX_TOASTS = 3;
 const TOAST_GAP = 12;
 
-let toastIdCounter = 0;
-
-// ─── Provider ───────────────────────────────────────────────────────────────
+const TOAST_THEMES = {
+  error: {
+    gradientFrom: '#e0508a',
+    gradientTo: '#e8253a',
+    titleColor: '#9b1030',
+    Icon: AlertCircle,
+  },
+  success: {
+    gradientFrom: '#6eddb8',
+    gradientTo: '#1fb87a',
+    titleColor: '#0d6644',
+    Icon: CheckCircle2,
+  },
+};
 
 function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastData[]>([]);
-  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismiss = useCallback((id: string) => {
-    const timer = timersRef.current.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      timersRef.current.delete(id);
-    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const show = useCallback((input: ShowToastInput) => {
-    const id = `toast-${++toastIdCounter}`;
+    const id = `toast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     const duration = input.duration ?? 4000;
     const newToast: ToastData = { ...input, id, duration };
 
@@ -55,42 +54,27 @@ function ToastProvider({ children }: { children: React.ReactNode }) {
       const next = [...prev, newToast];
       // Якщо більше MAX_TOASTS — видаляємо найстаріший
       if (next.length > MAX_TOASTS) {
-        const oldest = next[0];
-        const timer = timersRef.current.get(oldest.id);
-        if (timer) {
-          clearTimeout(timer);
-          timersRef.current.delete(oldest.id);
-        }
         next.shift();
       }
       return next;
     });
-
-    // Авто-закриття
-    const timer = setTimeout(() => {
-      timersRef.current.delete(id);
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, duration);
-    timersRef.current.set(id, timer);
   }, []);
 
+  const contextValue = useMemo(() => ({ show, dismiss }), [show, dismiss]);
+
   return (
-    <ToastManagerContext.Provider value={{ show, dismiss }}>
+    <ToastManagerContext.Provider value={contextValue}>
       {children}
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </ToastManagerContext.Provider>
   );
 }
 
-// ─── Hook ───────────────────────────────────────────────────────────────────
-
 function useToast(): ToastManagerContextValue {
   const ctx = useContext(ToastManagerContext);
   if (!ctx) throw new Error('useToast must be used inside <ToastProvider>');
   return ctx;
 }
-
-// ─── Container ──────────────────────────────────────────────────────────────
 
 function ToastContainer({ toasts, onDismiss }: { toasts: ToastData[]; onDismiss: (id: string) => void }) {
   return (
@@ -123,24 +107,32 @@ function ToastContainer({ toasts, onDismiss }: { toasts: ToastData[]; onDismiss:
   );
 }
 
-// ─── Individual Toast ───────────────────────────────────────────────────────
-
 function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: (id: string) => void }) {
   const [leaving, setLeaving] = useState(false);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const titleColor = toast.type === 'error' ? '#9b1030' : '#0d6644';
-  const Icon = toast.type === 'error' ? AlertCircle : CheckCircle2;
+  const theme = TOAST_THEMES[toast.type];
+  const { titleColor, Icon, gradientFrom, gradientTo } = theme;
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (leaving) return;
     setLeaving(true);
     leaveTimerRef.current = setTimeout(() => onDismiss(toast.id), 300);
-  };
+  }, [leaving, onDismiss, toast.id]);
 
-  // Cleanup on unmount
-  const leaveTimerCleanup = leaveTimerRef.current;
-  void leaveTimerCleanup; // suppress unused warning
+  useEffect(() => {
+    const duration = toast.duration ?? 4000;
+    const autoCloseTimer = setTimeout(() => {
+      handleClose();
+    }, duration);
+
+    return () => {
+      clearTimeout(autoCloseTimer);
+      if (leaveTimerRef.current) {
+        clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, [handleClose, toast.duration]);
 
   return (
     <div
@@ -157,8 +149,8 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: (id: str
         <div
           className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0"
           style={{
-            background: `linear-gradient(135deg, ${toast.gradientFrom}, ${toast.gradientTo})`,
-            boxShadow: `0 4px 12px ${toast.gradientTo}55`,
+            background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
+            boxShadow: `0 4px 12px ${gradientTo}55`,
           }}
         >
           <Icon size={20} color="white" strokeWidth={2.5} />
@@ -189,8 +181,8 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: (id: str
         <div
           className="h-full"
           style={{
-            background: `linear-gradient(90deg, ${toast.gradientFrom}, ${toast.gradientTo})`,
-            animation: leaving ? 'none' : `toastProgress ${toast.duration}ms linear forwards`,
+            background: `linear-gradient(90deg, ${gradientFrom}, ${gradientTo})`,
+            animation: leaving ? 'none' : `toastProgress ${toast.duration ?? 4000}ms linear forwards`,
           }}
         />
       </div>
@@ -198,24 +190,5 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: (id: str
   );
 }
 
-// ─── Export ──────────────────────────────────────────────────────────────────
-
 export { ToastProvider, useToast };
 export type { ToastData, ShowToastInput };
-
-// Приклад використання:
-//
-// // У layout або кореневому компоненті:
-// <ToastProvider>
-//   <App />
-// </ToastProvider>
-//
-// // У будь-якому компоненті:
-// const { show } = useToast();
-// show({
-//   type: 'success',
-//   gradientFrom: '#6eddb8',
-//   gradientTo: '#1fb87a',
-//   title: 'Повідомлення надіслано',
-//   message: 'Все пройшло успішно',
-// });

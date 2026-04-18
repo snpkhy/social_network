@@ -33,8 +33,6 @@ export default function DemoPage() {
               onClick={() =>
                 show({
                   type: 'error',
-                  gradientFrom: '#e0508a',
-                  gradientTo: '#e8253a',
                   title: 'Помилка відправки',
                   message: 'Файл занадто великий для відправки',
                 })
@@ -47,8 +45,6 @@ export default function DemoPage() {
               onClick={() =>
                 show({
                   type: 'success',
-                  gradientFrom: '#6eddb8',
-                  gradientTo: '#1fb87a',
                   title: 'Повідомлення надіслано',
                   message: 'Все пройшло успішно',
                 })
@@ -61,7 +57,6 @@ export default function DemoPage() {
         </div>
       </div>
 
-      {/* Modals */}
       <Modal
         type="error"
         gradientFrom="#e0508a"
