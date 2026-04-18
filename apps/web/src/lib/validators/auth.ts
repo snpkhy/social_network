@@ -1,4 +1,4 @@
-import { COUNTRIES, type CountryInfo } from '@/lib/phone/countries';
+import { COUNTRIES } from '@/lib/phone/countries';
 
 export const validatePhone = (phone: string): boolean => {
   const digits = phone.replace(/\D/g, '');
