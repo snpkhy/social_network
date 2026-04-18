@@ -3,12 +3,15 @@
 import { useState, useCallback } from "react";
 import { Phone, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import CountryCodeSelector from "./CountryCodeSelector";
 import {
-  validatePhone,
-  extractLocalDigits,
-  formatLocalPhone,
-  buildFullPhone,
-} from "@/lib/validators/auth";
+  COUNTRIES,
+  DEFAULT_COUNTRY_CODE,
+  findCountryByCode,
+  getMaxPhoneLength,
+  isValidLocalLength,
+  type CountryInfo,
+} from "@/lib/phone/countries";
 
 interface PhoneInputStepProps {
   phone: string;
@@ -32,21 +35,36 @@ export default function PhoneInputStep({
   footerLinkHref,
 }: PhoneInputStepProps) {
   const [error, setError] = useState('');
+  const [country, setCountry] = useState<CountryInfo>(
+    () => findCountryByCode(DEFAULT_COUNTRY_CODE) ?? COUNTRIES[0],
+  );
 
-  // Extract local digits from the full phone for display
-  const localDigits = extractLocalDigits(phone);
-  const displayValue = formatLocalPhone(localDigits);
+  // Extract only the local digits from current phone value
+  const dialCodeDigits = country.dialCode.replace(/\D/g, '');
+  const allDigits = phone.replace(/\D/g, '');
+  const localDigits = allDigits.startsWith(dialCodeDigits)
+    ? allDigits.slice(dialCodeDigits.length)
+    : allDigits;
+
+  const maxLen = getMaxPhoneLength(country);
+  const isComplete = isValidLocalLength(country, localDigits);
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const rawInput = e.target.value;
-      // Only keep digits from the input (user types in the local part)
-      const digits = rawInput.replace(/\D/g, '').slice(0, 9);
-      // Build the full phone and pass it up
-      onPhoneChange(buildFullPhone(digits));
+      const digits = e.target.value.replace(/\D/g, '').slice(0, maxLen);
+      onPhoneChange(`${country.dialCode}${digits}`);
       if (error) setError('');
     },
-    [onPhoneChange, error],
+    [onPhoneChange, error, country, maxLen],
+  );
+
+  const handleCountryChange = useCallback(
+    (newCountry: CountryInfo) => {
+      setCountry(newCountry);
+      onPhoneChange(newCountry.dialCode);
+      setError('');
+    },
+    [onPhoneChange],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -57,13 +75,9 @@ export default function PhoneInputStep({
       return;
     }
 
-    if (localDigits.length < 9) {
-      setError(`Введіть ще ${9 - localDigits.length} цифр(и)`);
-      return;
-    }
-
-    if (!validatePhone(phone)) {
-      setError('Невірний формат номера');
+    if (!isComplete) {
+      const needed = Math.min(...country.phoneLengths);
+      setError(`Номер має містити ${needed} цифр`);
       return;
     }
 
@@ -71,8 +85,23 @@ export default function PhoneInputStep({
     onNext();
   };
 
-  const digitsRemaining = 9 - localDigits.length;
-  const isComplete = localDigits.length === 9;
+  const formatDisplay = (digits: string): string => {
+    if (!country.mask) return digits;
+    let result = '';
+    let di = 0;
+    for (const ch of country.mask) {
+      if (di >= digits.length) break;
+      if (ch === 'X') {
+        result += digits[di++];
+      } else {
+        result += ch;
+      }
+    }
+    return result;
+  };
+
+  const displayValue = formatDisplay(localDigits);
+  const digitsRemaining = Math.min(...country.phoneLengths) - localDigits.length;
 
   return (
     <div className="animate-fadeIn">
@@ -88,26 +117,23 @@ export default function PhoneInputStep({
           <label htmlFor="phone" className="block text-sm text-gray-800 mb-2">
             Номер телефону
           </label>
-          <div className="relative">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 font-medium select-none pointer-events-none">
-              +380
-            </div>
+          <div className="flex gap-2">
+            <CountryCodeSelector selected={country} onSelect={handleCountryChange} />
             <input
               type="tel"
               id="phone"
               value={displayValue}
               onChange={handleInputChange}
               inputMode="numeric"
-              className={`w-full pl-16 pr-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all placeholder:text-gray-400 text-gray-900 ${
-                error ? 'border-red-500' : 'border-white/50'
-              }`}
-              placeholder="XX XXX XX XX"
+              className={`flex-1 min-w-0 px-4 py-3 bg-white/40 backdrop-blur-md border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all placeholder:text-gray-400 text-gray-900 ${error ? 'border-red-500' : 'border-white/50'
+                }`}
+              placeholder={country.mask ?? 'XX XXX XX XX'}
               autoFocus
               autoComplete="tel-national"
             />
           </div>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-          {!error && localDigits.length > 0 && !isComplete && (
+          {!error && localDigits.length > 0 && digitsRemaining > 0 && (
             <p className="mt-2 text-xs text-gray-500">
               Залишилось {digitsRemaining} цифр(и)
             </p>
@@ -117,11 +143,10 @@ export default function PhoneInputStep({
         <button
           type="submit"
           disabled={!isComplete}
-          className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 shadow-lg transition-all ${
-            isComplete
+          className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 shadow-lg transition-all ${isComplete
               ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-700 hover:to-violet-700 shadow-purple-500/50'
               : 'bg-gray-300/60 text-gray-500 cursor-not-allowed shadow-none'
-          }`}
+            }`}
         >
           Continue
           <ArrowRight className="w-5 h-5" />
