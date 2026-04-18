@@ -19,13 +19,13 @@ export default function DemoPage() {
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => setShowErrorModal(true)}
-              className="px-4 py-3 rounded-xl bg-gradient-to-r from-[#e0508a]/10 to-[#e8253a]/10 text-[#e8253a] border border-[#e8253a]/20 font-medium hover:bg-[#e8253a]/20 transition-colors"
+              className="px-4 py-3 rounded-xl bg-linear-to-r from-[#e0508a]/10 to-[#e8253a]/10 text-[#e8253a] border border-[#e8253a]/20 font-medium hover:bg-[#e8253a]/20 transition-colors"
             >
               Error Modal
             </button>
             <button
               onClick={() => setShowSuccessModal(true)}
-              className="px-4 py-3 rounded-xl bg-gradient-to-r from-[#6eddb8]/10 to-[#1fb87a]/10 text-[#0d6644] border border-[#1fb87a]/20 font-medium hover:bg-[#1fb87a]/20 transition-colors"
+              className="px-4 py-3 rounded-xl bg-linear-to-r from-[#6eddb8]/10 to-[#1fb87a]/10 text-[#0d6644] border border-[#1fb87a]/20 font-medium hover:bg-[#1fb87a]/20 transition-colors"
             >
               Success Modal
             </button>

@@ -1,4 +1,65 @@
+@import "react-contexify/dist/ReactContexify.css";
 @import "tailwindcss";
+
+/* react-contexify overrides for context menu design */
+.contexify {
+  --contexify-menu-bgColor: transparent;
+  --contexify-menu-shadow: none;
+  --contexify-menu-radius: 0;
+  --contexify-menu-padding: 0;
+  --contexify-menu-minWidth: 0;
+  --contexify-activeItem-bgColor: transparent;
+  --contexify-activeItem-color: inherit;
+  --contexify-activeItem-radius: 12px;
+  --contexify-itemContent-padding: 0;
+  --contexify-separator-color: transparent;
+  --contexify-separator-margin: 0;
+  --contexify-item-color: inherit;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.contexify_itemContent {
+  padding: 0 !important;
+}
+
+.contexify_item:not(.contexify_item-disabled):hover>.contexify_itemContent,
+.contexify_item:not(.contexify_item-disabled):focus>.contexify_itemContent {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+/* emoji-picker-react overrides for glassmorphism theme */
+.custom-emoji-picker .EmojiPickerReact {
+  --epr-bg-color: transparent !important;
+  --epr-category-label-bg-color: transparent !important;
+  --epr-hover-bg-color: rgba(139, 92, 246, 0.15) !important;
+  --epr-focus-bg-color: rgba(139, 92, 246, 0.2) !important;
+  --epr-highlight-color: #8b5cf6 !important;
+  --epr-search-input-bg-color: rgba(255, 255, 255, 0.5) !important;
+  --epr-search-input-bg-color-active: rgba(255, 255, 255, 0.8) !important;
+  border: none !important;
+}
+
+.custom-emoji-picker .EmojiPickerReact .epr-search {
+  border-color: rgba(139, 92, 246, 0.3) !important;
+}
+
+/* Compress spacing around search and category navigation */
+.custom-emoji-picker .EmojiPickerReact .epr-header {
+  padding-bottom: 0px !important;
+}
+
+.custom-emoji-picker .EmojiPickerReact .epr-search-container {
+  margin-bottom: 5px !important;
+}
+
+.custom-emoji-picker .EmojiPickerReact .epr-category-nav {
+  padding-top: 0px !important;
+  padding-bottom: 5px !important;
+}
 
 @layer base {
   body {
@@ -30,6 +91,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -40,12 +102,15 @@
   0% {
     transform: translate(0px, 0px) scale(1);
   }
+
   33% {
     transform: translate(30px, -50px) scale(1.1);
   }
+
   66% {
     transform: translate(-20px, 20px) scale(0.9);
   }
+
   100% {
     transform: translate(0px, 0px) scale(1);
   }

@@ -103,7 +103,7 @@ function ToastRoot({
       <div
         role="alert"
         aria-live="assertive"
-        className="fixed top-6 right-6 z-[10000] w-[min(360px,calc(100vw-3rem))] bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] overflow-hidden"
+        className="fixed top-6 right-6 z-10000 w-[min(360px,calc(100vw-3rem))] bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] overflow-hidden"
         style={{
           animation: leaving
             ? 'toastSlideOut 0.3s cubic-bezier(0.4,0,1,1) forwards'
@@ -130,7 +130,7 @@ function ToastIcon() {
 
   return (
     <div
-      className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0"
+      className="w-10.5 h-10.5 rounded-full flex items-center justify-center shrink-0"
       style={{
         background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
         boxShadow: `0 4px 12px ${gradientTo}55`,
@@ -178,7 +178,7 @@ function ToastCloseButton() {
 function ToastProgressBar() {
   const { gradientFrom, gradientTo, duration, leaving } = useToastContext();
   return (
-    <div className="h-[3px] bg-gray-100">
+    <div className="h-0.75 bg-gray-100">
       <div
         className="h-full"
         style={{

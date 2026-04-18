@@ -8,6 +8,7 @@ interface VoiceMessageBubbleProps {
   message: Message;
   isSent: boolean;
   showSender?: boolean;
+  onContextMenu?: (e: React.MouseEvent) => void;
 }
 
 function formatTime(dateStr: string): string {
@@ -24,7 +25,7 @@ function formatDuration(ms: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export default function VoiceMessageBubble({ message, isSent, showSender = false }: VoiceMessageBubbleProps) {
+export default function VoiceMessageBubble({ message, isSent, showSender = false, onContextMenu }: VoiceMessageBubbleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -95,6 +96,7 @@ export default function VoiceMessageBubble({ message, isSent, showSender = false
   return (
     <div className={`flex ${isSent ? "justify-end" : "justify-start"}`}>
       <div
+        onContextMenu={onContextMenu}
         className={`max-w-xs sm:max-w-sm w-64 md:w-72 px-3 py-2.5 rounded-[22px] shadow-sm flex flex-col gap-1 ${
           isSent
             ? "bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-br-md"
