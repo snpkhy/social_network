@@ -189,7 +189,7 @@ export function useChatMessages(
 
         dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
 
-        await api.sendVoiceMessage(chat.id, blob, durationMs);
+        await api.sendVoiceMessage(chat.id, blob, durationMs, tempId);
         // The real message will come via socket and replace the temp one
       } catch (error) {
         console.error("Failed to send voice message", error);

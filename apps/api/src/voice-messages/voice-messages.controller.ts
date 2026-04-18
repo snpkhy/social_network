@@ -9,6 +9,7 @@ import {
   MaxFileSizeValidator,
   Body,
   ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VoiceMessagesService } from './voice-messages.service';
@@ -34,6 +35,7 @@ export class VoiceMessagesController {
     @Param('chatId') chatId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body('durationMs', ParseIntPipe) durationMs: number,
+    @Body('tempId') tempId: string,
     @UploadedFile(
       new ParseFilePipe({
         fileIsRequired: true,
@@ -51,9 +53,14 @@ export class VoiceMessagesController {
       durationMs,
     );
 
-    const memberIds = await this.chatsService.getChatMemberIds(chatId);
-    this.realtimeService.emitNewMessage(chatId, memberIds, message);
+    const messagePayload = {
+      ...message,
+      ...(tempId ? { tempId } : {}),
+    };
 
-    return message;
+    const memberIds = await this.chatsService.getChatMemberIds(chatId);
+    this.realtimeService.emitNewMessage(chatId, memberIds, messagePayload);
+
+    return messagePayload;
   }
 }
