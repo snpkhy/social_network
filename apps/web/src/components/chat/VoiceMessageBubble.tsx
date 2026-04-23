@@ -6,7 +6,7 @@ import type { Message } from "@/types/chat";
 import { useDecryptedAudio } from "@/hooks/useDecryptedAudio";
 
 interface VoiceMessageBubbleProps {
-  message: Message & { encryptionIv?: string | null };
+  message: Message;
   isSent: boolean;
   showSender?: boolean;
   onContextMenu?: (e: React.MouseEvent) => void;

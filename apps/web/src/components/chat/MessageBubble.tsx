@@ -30,7 +30,7 @@ export default function MessageBubble({ message, isSent, showSender = false, roo
   if (message.voiceUrl) {
     return (
       <VoiceMessageBubble
-        message={message as any}
+        message={message}
         isSent={isSent}
         showSender={showSender}
         onContextMenu={handleContextMenu}
