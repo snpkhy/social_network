@@ -28,7 +28,7 @@ export default function ChatView({
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
-  const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
+  const [roomKey] = useState<CryptoKey | null>(null);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
