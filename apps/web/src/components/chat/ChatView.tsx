@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -27,6 +28,7 @@ export default function ChatView({
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
+  const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -120,6 +122,7 @@ export default function ChatView({
           currentUserId={currentUserId}
           loading={loading}
           isGroup={chat.type === "GROUP"}
+          roomKey={roomKey}
         />
 
         {/* Reply preview bar */}
@@ -156,9 +159,9 @@ export default function ChatView({
       {/* Rendered outside overflow-hidden so position:fixed works correctly */}
       <ContextWindowForChats {...contextMenuActions} />
 
-      <CopyToast 
-        isVisible={showCopyToast} 
-        onClose={() => setShowCopyToast(false)} 
+      <CopyToast
+        isVisible={showCopyToast}
+        onClose={() => setShowCopyToast(false)}
       />
     </>
   );

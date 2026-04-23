@@ -105,7 +105,7 @@ export async function decryptAudioMessage(
 ): Promise<{ url: string; revokeUrl: () => void }> {
   try {
     // 1. Виконуємо фоновий fetch для отримання зашифрованого ArrayBuffer
-    const response = await fetch(url);
+    const response = await fetch(url, { credentials: "include" });
     if (!response.ok) {
       throw new Error(`Не вдалося завантажити файл: ${response.statusText}`);
     }

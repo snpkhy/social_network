@@ -9,6 +9,7 @@ interface MessageListProps {
   currentUserId: string | undefined;
   loading: boolean;
   isGroup?: boolean;
+  roomKey?: CryptoKey | null;
 }
 
 export default function MessageList({
@@ -16,6 +17,7 @@ export default function MessageList({
   currentUserId,
   loading,
   isGroup = false,
+  roomKey,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -53,6 +55,7 @@ export default function MessageList({
             message={msg}
             isSent={msg.senderId === currentUserId}
             showSender={isGroup}
+            roomKey={roomKey ?? null}
           />
         ))
       )}

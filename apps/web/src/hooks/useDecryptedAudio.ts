@@ -28,9 +28,15 @@ export function useDecryptedAudio(
     let revokeObjectUrl: (() => void) | null = null;
 
     async function loadAudio() {
-      // Якщо немає всіх необхідних даних для дешифрування — нічого не робимо
-      if (!encryptedUrl || !key || !ivHex) {
+      // Якщо немає URL, нічого не робимо
+      if (!encryptedUrl) {
         setAudioUrl(null);
+        return;
+      }
+
+      // Якщо немає ключа або IV, вважаємо, що це незашифроване аудіо (старе повідомлення)
+      if (!key || !ivHex) {
+        setAudioUrl(encryptedUrl);
         return;
       }
 
