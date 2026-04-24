@@ -155,6 +155,7 @@ exports.Prisma.MessageScalarFieldEnum = {
   id: 'id',
   chatId: 'chatId',
   senderId: 'senderId',
+  replyToMessageId: 'replyToMessageId',
   text: 'text',
   mediaUrl: 'mediaUrl',
   voiceUrl: 'voiceUrl',
@@ -163,6 +164,16 @@ exports.Prisma.MessageScalarFieldEnum = {
   encryptionIv: 'encryptionIv',
   encryptionVersion: 'encryptionVersion',
   keyVersion: 'keyVersion',
+  editedAt: 'editedAt',
+  deletedAt: 'deletedAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.MessageReactionScalarFieldEnum = {
+  id: 'id',
+  messageId: 'messageId',
+  userId: 'userId',
+  emoji: 'emoji',
   createdAt: 'createdAt'
 };
 
@@ -217,6 +228,7 @@ exports.Prisma.ModelName = {
   Chat: 'Chat',
   ChatMember: 'ChatMember',
   Message: 'Message',
+  MessageReaction: 'MessageReaction',
   ChatKeyEnvelope: 'ChatKeyEnvelope',
   Media: 'Media'
 };

@@ -44,6 +44,7 @@ export class MessagesGateway implements OnGatewayInit {
       encryptionIv?: string;
       encryptionVersion?: number;
       keyVersion?: number;
+      replyToMessageId?: string;
       tempId?: string;
     },
     @ConnectedSocket() client: SocketWithUser,
@@ -62,6 +63,7 @@ export class MessagesGateway implements OnGatewayInit {
           encryptionIv: body.encryptionIv,
           encryptionVersion: body.encryptionVersion,
           keyVersion: body.keyVersion,
+          replyToMessageId: body.replyToMessageId,
         },
       );
       const memberIds = await this.chatsService.getChatMemberIds(body.chatId);

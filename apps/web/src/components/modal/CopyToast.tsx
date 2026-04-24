@@ -1,6 +1,6 @@
 "use client";
 
-import { Toast } from "@/components/modal/toast_window";
+import { Toast } from "@/components/modal/ToastWindow";
 
 interface CopyToastProps {
   isVisible: boolean;

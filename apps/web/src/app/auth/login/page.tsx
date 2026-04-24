@@ -5,7 +5,6 @@ import PhoneInputStep from "@/components/auth/shared/PhoneInputStep";
 import StepPassword from "@/components/auth/login-steps/StepPassword";
 import AuthLayout from "@/components/auth/shared/AuthLayout";
 import AuthStepper from "@/components/auth/shared/AuthStepper";
-import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 
 export default function LoginPage() {
@@ -13,7 +12,6 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({ phone: '', password: '' });
   const [status, setStatus] = useState<{ type: "error" | "success"; message: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
 
   const updateFormData = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -34,8 +32,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await api.login({ phone: formData.phone, password: formData.password });
-      setStatus({ type: "success", message: "Login successful! Redirecting..." }); 
-      setTimeout(() => { router.push("/home"); }, 500);
+      window.location.assign("/home");
     } catch(error: any) {
       setIsSubmitting(false);
       if (error.response?.status === 429) {

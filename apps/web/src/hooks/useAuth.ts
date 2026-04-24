@@ -1,3 +1,3 @@
-'use client';
+"use client";
 
-export { useAuth, type AuthUser } from '@/components/auth/AuthProvider';
+export { useAuth, type AuthUser } from "@/components/auth/AuthProvider";

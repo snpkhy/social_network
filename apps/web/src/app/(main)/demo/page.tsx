@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Modal } from '@/components/modal/modal_window';
-import { useToast } from '@/components/modal/toast_manager';
+import { Modal } from '@/components/modal/ModalWindow';
+import { useToast } from '@/components/modal/ToastManager';
 
 export default function DemoPage() {
   const [showErrorModal, setShowErrorModal] = useState(false);

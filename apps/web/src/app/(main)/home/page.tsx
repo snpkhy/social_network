@@ -80,6 +80,31 @@ function mergeIncomingMessage(
   );
 }
 
+function mergeUpdatedMessage(chats: Chat[], message: Message): Chat[] {
+  return chats.map((chat) => {
+    if (String(chat.id) !== String(message.chatId)) {
+      return chat;
+    }
+
+    const lastMessage = chat.messages?.[0];
+    if (!lastMessage || String(lastMessage.id) !== String(message.id)) {
+      return chat;
+    }
+
+    if (message.deletedAt) {
+      return {
+        ...chat,
+        messages: [],
+      };
+    }
+
+    return {
+      ...chat,
+      messages: [message],
+    };
+  });
+}
+
 function mergeChatKeyUpdate(
   chats: Chat[],
   update: ChatKeyUpdatePayload,
@@ -276,6 +301,19 @@ export default function MessengerApp() {
       );
     };
 
+    const handleGlobalMessageUpdated = (message: Message) => {
+      if (message.deletedAt) {
+        setChats((prevChats) => mergeUpdatedMessage(prevChats, message));
+        return;
+      }
+
+      void decryptMessagePayload(message.chatId, message, user.id).then(
+        (decryptedMessage) => {
+          setChats((prevChats) => mergeUpdatedMessage(prevChats, decryptedMessage));
+        },
+      );
+    };
+
     const handleUserOnline = (userId: string) => {
       setChats((prevChats) =>
         prevChats.map((chat) => {
@@ -336,6 +374,7 @@ export default function MessengerApp() {
     };
 
     socket.on("newMessage", handleGlobalNewMessage);
+    socket.on("messageUpdated", handleGlobalMessageUpdated);
     socket.on("newChat", handleNewChat);
     socket.on("chatKeyUpdated", handleChatKeyUpdated);
     socket.on("userOnline", handleUserOnline);
@@ -343,6 +382,7 @@ export default function MessengerApp() {
 
     return () => {
       socket.off("newMessage", handleGlobalNewMessage);
+      socket.off("messageUpdated", handleGlobalMessageUpdated);
       socket.off("newChat", handleNewChat);
       socket.off("chatKeyUpdated", handleChatKeyUpdated);
       socket.off("userOnline", handleUserOnline);

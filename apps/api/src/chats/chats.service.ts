@@ -43,6 +43,26 @@ export class ChatsService {
     lastSeen: true,
   } as const;
 
+  private readonly reactionUserSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  private readonly replyPreviewSelect = {
+    id: true,
+    senderId: true,
+    text: true,
+    voiceUrl: true,
+    createdAt: true,
+    deletedAt: true,
+    sender: {
+      select: this.senderSelect,
+    },
+  } as const;
+
   private readonly chatKeyEnvelopeSelect = {
     keyVersion: true,
     wrappedKey: true,
@@ -169,6 +189,7 @@ export class ChatsService {
         INNER JOIN "ChatMember" cm
           ON cm."chatId" = m."chatId" AND cm."userId" = ${userId}
         WHERE m."senderId" <> ${userId}
+          AND m."deletedAt" IS NULL
           AND m."createdAt" > COALESCE(cm."lastReadAt", cm."joinedAt", TIMESTAMP '1970-01-01')
       `,
     );
@@ -317,11 +338,25 @@ export class ChatsService {
       ...(includeLastMessage
         ? {
             messages: {
+              where: {
+                deletedAt: null,
+              },
               orderBy: { createdAt: 'desc' as const },
               take: 1,
               include: {
                 sender: {
                   select: this.senderSelect,
+                },
+                reactions: {
+                  orderBy: { createdAt: 'asc' as const },
+                  include: {
+                    user: {
+                      select: this.reactionUserSelect,
+                    },
+                  },
+                },
+                replyToMessage: {
+                  select: this.replyPreviewSelect,
                 },
               },
             },
@@ -351,6 +386,7 @@ export class ChatsService {
           ON cm."chatId" = m."chatId"
         WHERE cm."userId" = ${userId}
           AND m."senderId" <> ${userId}
+          AND m."deletedAt" IS NULL
           AND m."createdAt" > COALESCE(
             cm."lastReadAt",
             cm."joinedAt",
@@ -397,8 +433,30 @@ export class ChatsService {
         encryptionIv: message.encryptionIv,
         encryptionVersion: message.encryptionVersion,
         keyVersion: message.keyVersion,
+        replyToMessageId: message.replyToMessageId,
+        editedAt: message.editedAt,
+        deletedAt: message.deletedAt,
         createdAt: message.createdAt,
         sender: message.sender,
+        replyToMessage: message.replyToMessage
+          ? {
+              id: message.replyToMessage.id,
+              senderId: message.replyToMessage.senderId,
+              text: message.replyToMessage.text,
+              voiceUrl: message.replyToMessage.voiceUrl,
+              createdAt: message.replyToMessage.createdAt,
+              deletedAt: message.replyToMessage.deletedAt,
+              sender: message.replyToMessage.sender,
+            }
+          : null,
+        reactions: (message.reactions ?? []).map((reaction: any) => ({
+          id: reaction.id,
+          messageId: reaction.messageId,
+          userId: reaction.userId,
+          emoji: reaction.emoji,
+          createdAt: reaction.createdAt,
+          user: reaction.user,
+        })),
       })),
       myChatKey: this.serializeChatKeyEnvelope(chat.keyEnvelopes?.[0]),
       unreadCount,

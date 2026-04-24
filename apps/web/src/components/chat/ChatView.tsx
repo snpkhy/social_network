@@ -2,15 +2,23 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { X } from "lucide-react";
 import ChatHeader from "@/components/chat/ChatHeader";
 import MessageList from "@/components/chat/MessageList";
 import MessageInput from "@/components/chat/MessageInput";
+import SelectionToolbar from "@/components/chat/SelectionToolbar";
 import { useChatMessages } from "@/hooks/useChatMessages";
 import type { Chat, ChatMember, Message } from "@/types/chat";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
 import CopyToast from "@/components/modal/CopyToast";
+import {
+  enterSelectMode,
+  toggleSelected,
+  clearSelection,
+} from "@/store/selectionSlice";
+import type { RootState } from "@/store/store";
 
 interface ChatViewProps {
   chat: Chat;
@@ -23,17 +31,48 @@ export default function ChatView({
   currentUserId,
   onClose,
 }: ChatViewProps) {
-  const { messages, loading, sendMessage, sendVoiceMessage, sendError, sending } =
-    useChatMessages(chat, currentUserId);
+  const maxReactionsPerMessage = 3;
+  const dispatch = useDispatch();
+  const isDirectChat = chat.type === "DIRECT";
+
+  const { isSelecting, selectedIds } = useSelector(
+    (state: RootState) => state.selection,
+  );
+
+  const {
+    messages,
+    loading,
+    sendMessage,
+    sendVoiceMessage,
+    toggleReaction,
+    deleteMessage,
+    deleteMessageForEveryone,
+    editMessage,
+    sendError,
+    sending,
+  } = useChatMessages(chat, currentUserId);
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [roomKey] = useState<CryptoKey | null>(null);
+
+  // Clear selection when chat changes
+  useEffect(() => {
+    dispatch(clearSelection());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditingMessage(null);
+    setReplyTo(null);
+  }, [chat.id, dispatch]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (replyTo) {
+        if (isSelecting) {
+          dispatch(clearSelection());
+        } else if (editingMessage) {
+          setEditingMessage(null);
+        } else if (replyTo) {
           setReplyTo(null);
         } else {
           onClose();
@@ -42,7 +81,7 @@ export default function ChatView({
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose, replyTo]);
+  }, [onClose, replyTo, editingMessage, isSelecting, dispatch]);
 
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
@@ -50,6 +89,7 @@ export default function ChatView({
 
   const handleReply = useCallback((message: Message) => {
     setReplyTo(message);
+    setEditingMessage(null);
   }, []);
 
   const handleCopy = useCallback(async (message: Message) => {
@@ -77,35 +117,129 @@ export default function ChatView({
     // TODO: integrate with forward API
   }, []);
 
-  const handleSelect = useCallback(() => {
-    // TODO: implement multi-select mode
-  }, []);
+  const handleSelect = useCallback(
+    (message: Message) => {
+      dispatch(enterSelectMode(message.id));
+    },
+    [dispatch],
+  );
 
-  const handleDelete = useCallback(() => {
-    // TODO: integrate with delete API
-  }, []);
+  const handleToggleSelect = useCallback(
+    (messageId: string) => {
+      dispatch(toggleSelected(messageId));
+    },
+    [dispatch],
+  );
 
-  const handleReaction = useCallback(() => {
-    // TODO: integrate with reaction API
-  }, []);
+  const handleCancelSelection = useCallback(() => {
+    dispatch(clearSelection());
+  }, [dispatch]);
+
+  const handleBulkDelete = useCallback(async () => {
+    if (selectedIds.length === 0) return;
+    // Each selected message needs to be deleted; split by ownership
+    const selectedMessages = messages.filter((m) => selectedIds.includes(m.id));
+    await Promise.all(
+      selectedMessages.map((m) => {
+        const isMine = m.senderId === currentUserId;
+        if (isMine) {
+          return deleteMessage(m.id);
+        } else if (isDirectChat) {
+          return deleteMessageForEveryone(m.id);
+        }
+        return Promise.resolve();
+      }),
+    );
+    dispatch(clearSelection());
+  }, [
+    selectedIds,
+    messages,
+    currentUserId,
+    isDirectChat,
+    deleteMessage,
+    deleteMessageForEveryone,
+    dispatch,
+  ]);
+
+  const handleDelete = useCallback(
+    (message: Message) => {
+      void deleteMessage(message.id);
+    },
+    [deleteMessage],
+  );
+
+  const handleDeleteForEveryone = useCallback(
+    (message: Message) => {
+      void deleteMessageForEveryone(message.id);
+    },
+    [deleteMessageForEveryone],
+  );
+
+  /** Inline edit: called when user submits text from MessageInput while editing */
+  const handleEdit = useCallback(
+    (message: Message) => {
+      if (message.deletedAt) return;
+      // Open inline edit mode — MessageInput will call handleSendOrEdit
+      setEditingMessage(message);
+      setReplyTo(null);
+    },
+    [],
+  );
+
+  const handleReaction = useCallback(
+    (emoji: string, message: Message) => {
+      const myReactionCount =
+        message.reactions?.filter(
+          (reaction) => reaction.userId === currentUserId,
+        ).length ?? 0;
+      const alreadyReactedWithEmoji =
+        message.reactions?.some(
+          (reaction) =>
+            reaction.userId === currentUserId && reaction.emoji === emoji,
+        ) ?? false;
+
+      if (!alreadyReactedWithEmoji && myReactionCount >= maxReactionsPerMessage) {
+        return;
+      }
+
+      void toggleReaction(message.id, emoji);
+    },
+    [currentUserId, maxReactionsPerMessage, toggleReaction],
+  );
+
+  const handleReactionByMessageId = useCallback(
+    (messageId: string, emoji: string) => {
+      void toggleReaction(messageId, emoji);
+    },
+    [toggleReaction],
+  );
 
   const contextMenuActions: ContextMenuActions = {
     onReply: handleReply,
+    onEdit: handleEdit,
     onCopy: handleCopy,
     onTranslate: handleTranslate,
     onPin: handlePin,
     onForward: handleForward,
     onSelect: handleSelect,
     onDelete: handleDelete,
+    onDeleteForEveryone: handleDeleteForEveryone,
     onReaction: handleReaction,
+    isDirectChat,
   };
 
-  const handleSendMessage = useCallback(
+  /** Called when user presses Enter / Send button in MessageInput */
+  const handleSendOrEdit = useCallback(
     (text: string) => {
-      sendMessage(text);
-      setReplyTo(null);
+      if (editingMessage) {
+        void editMessage(editingMessage.id, text);
+        setEditingMessage(null);
+      } else {
+        sendMessage(text, { replyToMessageId: replyTo?.id });
+        setReplyTo(null);
+      }
     },
-    [sendMessage],
+    [editingMessage, editMessage, sendMessage, replyTo],
   );
 
   return (
@@ -121,12 +255,16 @@ export default function ChatView({
           messages={messages}
           currentUserId={currentUserId}
           loading={loading}
+          onToggleReaction={handleReactionByMessageId}
           isGroup={chat.type === "GROUP"}
+          isSelecting={isSelecting}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelect}
           roomKey={roomKey}
         />
 
-        {/* Reply preview bar */}
-        {replyTo && (
+        {/* Reply preview bar — hidden during selection or editing */}
+        {replyTo && !isSelecting && !editingMessage && (
           <div className="px-4 md:px-6 py-2 border-t border-white/20 bg-violet-50/60 backdrop-blur-xl flex items-center gap-3">
             <div className="w-1 h-8 rounded-full bg-violet-400 shrink-0" />
             <div className="flex-1 min-w-0">
@@ -147,7 +285,22 @@ export default function ChatView({
           </div>
         )}
 
-        <MessageInput onSend={handleSendMessage} onSendVoice={sendVoiceMessage} disabled={sending} />
+        {/* Bottom bar: SelectionToolbar in select mode, MessageInput otherwise */}
+        {isSelecting ? (
+          <SelectionToolbar
+            selectedCount={selectedIds.length}
+            onCancel={handleCancelSelection}
+            onDelete={handleBulkDelete}
+          />
+        ) : (
+          <MessageInput
+            onSend={handleSendOrEdit}
+            onSendVoice={sendVoiceMessage}
+            editingMessage={editingMessage}
+            onCancelEdit={() => setEditingMessage(null)}
+            disabled={sending}
+          />
+        )}
 
         {sendError && (
           <div className="px-4 md:px-6 pb-4">
@@ -166,4 +319,3 @@ export default function ChatView({
     </>
   );
 }
-
