@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import { encryptAudioMessage } from "../lib/audioCrypto";
 
 export interface VoiceRecorderReturn {
   isRecording: boolean;
   durationMs: number;
   startRecording: () => Promise<void>;
-  stopRecording: () => void;
+  stopRecording: () => Promise<Blob | null>;
   cancelRecording: () => void;
   audioBlob: Blob | null;
+  getEncryptedAudio: (key: CryptoKey, blob?: Blob | null) => Promise<{ formData: FormData; ivHex: string } | null>;
+  stopAndEncrypt: (key: CryptoKey) => Promise<{ formData: FormData; ivHex: string } | null>;
 }
 
 export function useVoiceRecorder(): VoiceRecorderReturn {
@@ -20,6 +23,9 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
   const audioChunksRef = useRef<Blob[]>([]);
   const startTimeRef = useRef<number>(0);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Додаємо ref для збереження resolve-функції промісу зупинки
+  const onStopResolverRef = useRef<((blob: Blob | null) => void) | null>(null);
 
   const cleanup = useCallback(() => {
     if (timerIntervalRef.current) {
@@ -56,6 +62,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
 
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
+      onStopResolverRef.current = null;
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -64,9 +71,16 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
       };
 
       mediaRecorder.onstop = () => {
+        let blob: Blob | null = null;
         if (audioChunksRef.current.length > 0) {
-          const blob = new Blob(audioChunksRef.current, { type: mimeType });
+          blob = new Blob(audioChunksRef.current, { type: mimeType });
           setAudioBlob(blob);
+        }
+        
+        // Викликаємо resolve промісу з `stopRecording`, якщо хтось на нього чекає
+        if (onStopResolverRef.current) {
+          onStopResolverRef.current(blob);
+          onStopResolverRef.current = null;
         }
       };
 
@@ -80,6 +94,8 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
         const elapsed = Date.now() - startTimeRef.current;
         setDurationMs(elapsed);
         if (elapsed >= 120000) { // Limit to 2 minutes
+          // Якщо запис зупиняється через ліміт часу, він не поверне blob напряму в Promise,
+          // але state оновиться.
           cleanup();
         }
       }, 100);
@@ -90,16 +106,49 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     }
   }, [cleanup]);
 
-  const stopRecording = useCallback(() => {
-    cleanup();
+  const stopRecording = useCallback((): Promise<Blob | null> => {
+    return new Promise((resolve) => {
+      // Якщо немає активного запису, одразу повертаємо null
+      if (!mediaRecorderRef.current || mediaRecorderRef.current.state === "inactive") {
+        cleanup();
+        resolve(null);
+        return;
+      }
+      
+      // Зберігаємо resolve, який буде викликаний у `mediaRecorder.onstop`
+      onStopResolverRef.current = resolve;
+      cleanup(); // Цей виклик синхронно зробить mediaRecorder.stop(), що запустить onstop асинхронно
+    });
   }, [cleanup]);
 
   const cancelRecording = useCallback(() => {
     audioChunksRef.current = []; // Clear chunks so blob is not generated/usable
+    
+    // Якщо хтось чекав на результат у Promise, повертаємо null
+    if (onStopResolverRef.current) {
+      onStopResolverRef.current(null);
+      onStopResolverRef.current = null;
+    }
+    
     cleanup();
     setAudioBlob(null);
     setDurationMs(0);
   }, [cleanup]);
+
+  const getEncryptedAudio = useCallback(async (key: CryptoKey, blob?: Blob | null) => {
+    const targetBlob = blob !== undefined ? blob : audioBlob;
+    if (!targetBlob) return null;
+    return await encryptAudioMessage(targetBlob, key);
+  }, [audioBlob]);
+
+  const stopAndEncrypt = useCallback(async (key: CryptoKey) => {
+    // Зупиняємо і чекаємо на створення Blob
+    const blob = await stopRecording();
+    if (!blob) return null;
+    
+    // Одразу шифруємо щойно створений Blob
+    return await getEncryptedAudio(key, blob);
+  }, [stopRecording, getEncryptedAudio]);
 
   return {
     isRecording,
@@ -108,5 +157,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     stopRecording,
     cancelRecording,
     audioBlob,
+    getEncryptedAudio,
+    stopAndEncrypt,
   };
 }

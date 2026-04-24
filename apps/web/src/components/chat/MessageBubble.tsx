@@ -8,6 +8,7 @@ interface MessageBubbleProps {
   message: Message;
   isSent: boolean;
   showSender?: boolean;
+  roomKey: CryptoKey | null;
 }
 
 function formatTime(dateStr: string): string {
@@ -17,7 +18,7 @@ function formatTime(dateStr: string): string {
   });
 }
 
-export default function MessageBubble({ message, isSent, showSender = false }: MessageBubbleProps) {
+export default function MessageBubble({ message, isSent, showSender = false, roomKey }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -33,6 +34,7 @@ export default function MessageBubble({ message, isSent, showSender = false }: M
         isSent={isSent}
         showSender={showSender}
         onContextMenu={handleContextMenu}
+        roomKey={roomKey}
       />
     );
   }

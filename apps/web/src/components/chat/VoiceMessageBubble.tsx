@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, Loader2 } from "lucide-react";
 import type { Message } from "@/types/chat";
+import { useDecryptedAudio } from "@/hooks/useDecryptedAudio";
 
 interface VoiceMessageBubbleProps {
   message: Message;
   isSent: boolean;
   showSender?: boolean;
   onContextMenu?: (e: React.MouseEvent) => void;
+  roomKey: CryptoKey | null;
 }
 
 function formatTime(dateStr: string): string {
@@ -25,12 +27,18 @@ function formatDuration(ms: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export default function VoiceMessageBubble({ message, isSent, showSender = false, onContextMenu }: VoiceMessageBubbleProps) {
+export default function VoiceMessageBubble({ message, isSent, showSender = false, onContextMenu, roomKey }: VoiceMessageBubbleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const durationMs = message.voiceDurationMs || 0;
+
+  const { audioUrl, isLoading, error } = useDecryptedAudio(
+    message.voiceUrl,
+    roomKey,
+    message.encryptionIv
+  );
 
   // Generate a deterministic pseudo-random waveform based on message.id
   const waveform = React.useMemo(() => {
@@ -74,10 +82,10 @@ export default function VoiceMessageBubble({ message, isSent, showSender = false
       audio.removeEventListener("pause", () => setIsPlaying(false));
       audio.removeEventListener("play", () => setIsPlaying(true));
     };
-  }, []);
+  }, [audioUrl]);
 
   const togglePlay = () => {
-    if (!audioRef.current) return;
+    if (!audioRef.current || isLoading) return;
     if (isPlaying) {
       audioRef.current.pause();
     } else {
@@ -86,7 +94,7 @@ export default function VoiceMessageBubble({ message, isSent, showSender = false
   };
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audioRef.current || !progressRef.current) return;
+    if (!audioRef.current || !progressRef.current || isLoading) return;
     const rect = progressRef.current.getBoundingClientRect();
     const percent = (e.clientX - rect.left) / rect.width;
     audioRef.current.currentTime = percent * audioRef.current.duration;
@@ -112,20 +120,27 @@ export default function VoiceMessageBubble({ message, isSent, showSender = false
         <div className="flex items-center gap-3">
           <button
             onClick={togglePlay}
-            className={`flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors shadow-sm ${
+            disabled={isLoading || !!error}
+            className={`flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed ${
               isSent
                 ? "bg-white/20 hover:bg-white/30 text-white"
                 : "bg-violet-100 hover:bg-violet-200 text-violet-600"
             }`}
           >
-            {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="translate-x-0.5" />}
+            {isLoading ? (
+              <Loader2 size={20} className="animate-spin" />
+            ) : isPlaying ? (
+              <Pause size={20} fill="currentColor" />
+            ) : (
+              <Play size={20} fill="currentColor" className="translate-x-0.5" />
+            )}
           </button>
 
           <div className="flex-1 flex flex-col justify-center">
             {/* Custom Waveform Progress */}
             <div
               ref={progressRef}
-              className="flex items-end gap-[2px] h-6 w-full cursor-pointer py-1"
+              className={`flex items-end gap-[2px] h-6 w-full py-1 ${isLoading || !!error ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
               onClick={handleSeek}
             >
               {waveform.map((heightPerc, i) => {
@@ -151,8 +166,14 @@ export default function VoiceMessageBubble({ message, isSent, showSender = false
           </div>
         </div>
 
-        {message.voiceUrl && (
-          <audio ref={audioRef} src={message.voiceUrl} preload="metadata" />
+        {error && (
+          <p className={`text-[10px] mt-1 font-medium px-1 ${isSent ? "text-rose-200" : "text-red-500"}`}>
+            Помилка дешифрування
+          </p>
+        )}
+
+        {audioUrl && (
+          <audio ref={audioRef} src={audioUrl} preload="metadata" />
         )}
       </div>
     </div>
