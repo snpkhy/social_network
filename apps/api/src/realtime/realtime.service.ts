@@ -57,7 +57,11 @@ export class RealtimeService {
     }
   }
 
-  emitMessageUpdated(chatId: string, userIds: string[], message: unknown): void {
+  emitMessageUpdated(
+    chatId: string,
+    userIds: string[],
+    message: unknown,
+  ): void {
     const uniqueUserIds = new Set(userIds);
 
     for (const server of this.servers) {

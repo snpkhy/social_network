@@ -150,10 +150,7 @@ export class MessagesService {
     });
   }
 
-  async editMessagesBulk(
-    userId: string,
-    items: BulkEditMessagePayloadItem[],
-  ) {
+  async editMessagesBulk(userId: string, items: BulkEditMessagePayloadItem[]) {
     if (items.length === 0) {
       throw new BadRequestException('At least one message is required');
     }
@@ -235,8 +232,12 @@ export class MessagesService {
     });
 
     return messageIds
-      .map((messageId) => updatedMessages.find((message) => message.id === messageId))
-      .filter((message): message is NonNullable<typeof message> => Boolean(message));
+      .map((messageId) =>
+        updatedMessages.find((message) => message.id === messageId),
+      )
+      .filter((message): message is NonNullable<typeof message> =>
+        Boolean(message),
+      );
   }
 
   async deleteMessage(messageId: string, userId: string) {
@@ -424,8 +425,12 @@ export class MessagesService {
     });
 
     return messageIds
-      .map((messageId) => updatedMessages.find((message) => message.id === messageId))
-      .filter((message): message is NonNullable<typeof message> => Boolean(message));
+      .map((messageId) =>
+        updatedMessages.find((message) => message.id === messageId),
+      )
+      .filter((message): message is NonNullable<typeof message> =>
+        Boolean(message),
+      );
   }
 
   async toggleReaction(messageId: string, userId: string, emoji?: string) {
@@ -475,12 +480,14 @@ export class MessagesService {
         },
       });
     } else {
-      const currentUserReactionsCount = await this.prisma.messageReaction.count({
-        where: {
-          messageId,
-          userId,
+      const currentUserReactionsCount = await this.prisma.messageReaction.count(
+        {
+          where: {
+            messageId,
+            userId,
+          },
         },
-      });
+      );
 
       if (currentUserReactionsCount >= this.maxReactionsPerMessagePerUser) {
         throw new BadRequestException(
@@ -555,7 +562,9 @@ export class MessagesService {
     });
 
     if (!replyTarget || replyTarget.chatId !== chatId) {
-      throw new BadRequestException('Reply target message not found in this chat');
+      throw new BadRequestException(
+        'Reply target message not found in this chat',
+      );
     }
   }
 

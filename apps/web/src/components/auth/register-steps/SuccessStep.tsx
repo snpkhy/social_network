@@ -1,7 +1,6 @@
 'use client';
 
 import { CheckCircle, Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';  
 import { useEffect } from 'react';
 
 interface SuccessStepProps {
@@ -10,18 +9,16 @@ interface SuccessStepProps {
 }
 
 export default function SuccessStep({ phoneNumber, message }: SuccessStepProps) {
-  const router = useRouter();
-
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.push('/home');
+      window.location.assign('/home');
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [router]);
+  }, []);
 
   const handleGoToApp = () => {
-    router.push('/home');
+    window.location.assign('/home');
   };
 
   return (

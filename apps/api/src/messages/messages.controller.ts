@@ -85,7 +85,11 @@ export class MessagesController {
     },
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const message = await this.messagesService.editMessage(messageId, user.id, body);
+    const message = await this.messagesService.editMessage(
+      messageId,
+      user.id,
+      body,
+    );
     const memberIds = await this.chatsService.getChatMemberIds(message.chatId);
     this.realtimeService.emitMessageUpdated(message.chatId, memberIds, message);
     return message;
@@ -115,7 +119,10 @@ export class MessagesController {
     @Param('messageId') messageId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const message = await this.messagesService.deleteMessage(messageId, user.id);
+    const message = await this.messagesService.deleteMessage(
+      messageId,
+      user.id,
+    );
     if (!message) {
       return null;
     }
@@ -151,7 +158,9 @@ export class MessagesController {
 
     for (const message of messages) {
       if (!memberIdsByChatId.has(message.chatId)) {
-        const memberIds = await this.chatsService.getChatMemberIds(message.chatId);
+        const memberIds = await this.chatsService.getChatMemberIds(
+          message.chatId,
+        );
         memberIdsByChatId.set(message.chatId, memberIds);
       }
 
