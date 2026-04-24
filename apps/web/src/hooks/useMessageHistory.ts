@@ -16,7 +16,9 @@ export function useMessageHistory(
   const chatId = chat?.id;
 
   const chatRef = useRef(chat);
-  chatRef.current = chat;
+  useEffect(() => {
+    chatRef.current = chat;
+  }, [chat]);
 
   useEffect(() => {
     if (!chatId || !currentUserId) {

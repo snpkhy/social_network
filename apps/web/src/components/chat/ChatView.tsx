@@ -60,6 +60,7 @@ export default function ChatView({
   // Clear selection when chat changes
   useEffect(() => {
     dispatch(clearSelection());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditingMessage(null);
     setReplyTo(null);
   }, [chat.id, dispatch]);

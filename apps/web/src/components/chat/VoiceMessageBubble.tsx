@@ -57,9 +57,6 @@ export default function VoiceMessageBubble({
   onContextMenu,
   roomKey,
 }: VoiceMessageBubbleProps) {
-  if (message.deletedAt) {
-    return null;
-  }
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -139,6 +136,10 @@ export default function VoiceMessageBubble({
     audioRef.current.currentTime = percent * audioRef.current.duration;
     setProgress(percent * 100);
   };
+
+  if (message.deletedAt) {
+    return null;
+  }
 
   return (
     <div className={`flex flex-col ${isSent ? "items-end" : "items-start"}`}>

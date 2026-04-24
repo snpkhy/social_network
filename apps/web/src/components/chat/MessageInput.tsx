@@ -36,6 +36,7 @@ export default function MessageInput({
   // When editingMessage changes, pre-fill the input
   useEffect(() => {
     if (editingMessage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMessage(editingMessage.text ?? "");
       setTimeout(() => inputRef.current?.focus(), 0);
     }

@@ -57,10 +57,11 @@ export default function MessageBubble({
   isLastInGroup = true,
   roomKey,
 }: MessageBubbleProps) {
+  const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
+
   if (message.deletedAt) {
     return null;
   }
-  const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
   const handleContextMenu = (e: React.MouseEvent) => {
     if (isSelecting) return;
@@ -122,9 +123,8 @@ export default function MessageBubble({
       <div className={`flex items-center gap-2 w-full ${isSent ? "flex-row-reverse" : "flex-row"}`}>
         {isSelecting && (
           <div
-            className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${
-              isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"
-            }`}
+            className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"
+              }`}
           >
             {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
           </div>
@@ -133,13 +133,11 @@ export default function MessageBubble({
         <div className={`flex ${isSent ? "justify-end" : "justify-start"} flex-1`}>
           <div
             onContextMenu={handleContextMenu}
-            className={`max-w-[min(82vw,420px)] sm:max-w-md min-w-[60px] px-3.5 py-2 shadow-sm flex flex-col relative transition-all cursor-pointer ${
-              isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
-            } ${radiusClasses} ${
-              isSent
+            className={`max-w-[min(82vw,420px)] sm:max-w-md min-w-[60px] px-3.5 py-2 shadow-sm flex flex-col relative transition-all cursor-pointer ${isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
+              } ${radiusClasses} ${isSent
                 ? "bg-linear-to-tr from-violet-500 to-rose-400 text-white"
                 : "bg-white/80 backdrop-blur-xl border border-white/40 text-gray-800"
-            }`}
+              }`}
           >
             {!isSent && showSender && (
               <p className="text-[11px] font-semibold text-violet-600 mb-0.5">
@@ -149,23 +147,20 @@ export default function MessageBubble({
 
             {canShowReplyPreview && (
               <div
-                className={`mb-1.5 rounded-xl px-2.5 py-1.5 ${
-                  isSent
+                className={`mb-1.5 rounded-xl px-2.5 py-1.5 ${isSent
                     ? "bg-white/14 border-l-[3px] border-white/80"
                     : "bg-slate-100/80 border-l-[3px] border-violet-500"
-                }`}
+                  }`}
               >
                 <p
-                  className={`text-[11px] font-semibold ${
-                    isSent ? "text-white/90" : "text-violet-600"
-                  }`}
+                  className={`text-[11px] font-semibold ${isSent ? "text-white/90" : "text-violet-600"
+                    }`}
                 >
                   {replySource?.sender?.username ?? "Повідомлення"}
                 </p>
                 <p
-                  className={`text-[12px] truncate ${
-                    isSent ? "text-white/80" : "text-slate-600"
-                  }`}
+                  className={`text-[12px] truncate ${isSent ? "text-white/80" : "text-slate-600"
+                    }`}
                 >
                   {getReplyPreviewText(replySource)}
                 </p>
@@ -179,12 +174,11 @@ export default function MessageBubble({
                   <span className="inline-block w-16 h-1" />
                 )}
               </span>
-              
+
               {(!message.reactions || message.reactions.length === 0) && (
                 <span
-                  className={`absolute bottom-0 right-0 text-[10px] font-medium leading-none ${
-                    isSent ? "text-white/80" : "text-gray-500/80"
-                  }`}
+                  className={`absolute bottom-0 right-0 text-[10px] font-medium leading-none ${isSent ? "text-white/80" : "text-gray-500/80"
+                    }`}
                 >
                   {formatTime(message.createdAt)}
                   {message.editedAt && !message.deletedAt ? " · ред." : ""}
@@ -203,9 +197,8 @@ export default function MessageBubble({
                     />
                   </div>
                   <span
-                    className={`text-[10px] font-medium leading-none whitespace-nowrap mb-0.5 ${
-                      isSent ? "text-white/80" : "text-gray-500/80"
-                    }`}
+                    className={`text-[10px] font-medium leading-none whitespace-nowrap mb-0.5 ${isSent ? "text-white/80" : "text-gray-500/80"
+                      }`}
                   >
                     {formatTime(message.createdAt)}
                     {message.editedAt && !message.deletedAt ? " · ред." : ""}
