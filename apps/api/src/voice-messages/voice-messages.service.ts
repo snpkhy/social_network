@@ -45,6 +45,9 @@ export class VoiceMessagesService {
     senderId: string,
     file: MemoryUploadedFile,
     durationMs: number,
+    encryptionIv?: string,
+    encryptionVersion?: number,
+    keyVersion?: number,
   ) {
     await this.chatsService.assertMember(chatId, senderId);
 
@@ -59,6 +62,9 @@ export class VoiceMessagesService {
         senderId,
         voiceUrl,
         voiceDurationMs: durationMs,
+        encryptionIv,
+        encryptionVersion: encryptionVersion ?? 0,
+        keyVersion: keyVersion ?? 0,
       },
       include: {
         sender: {

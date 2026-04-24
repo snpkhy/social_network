@@ -13,6 +13,7 @@ interface MessageListProps {
   isSelecting?: boolean;
   selectedIds?: string[];
   onToggleSelect?: (messageId: string) => void;
+  roomKey?: CryptoKey | null;
 }
 
 export default function MessageList({
@@ -24,6 +25,7 @@ export default function MessageList({
   isSelecting = false,
   selectedIds = [],
   onToggleSelect,
+  roomKey,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -87,6 +89,7 @@ export default function MessageList({
                 onToggleSelect={onToggleSelect}
                 isFirstInGroup={!isSameSenderAsPrev}
                 isLastInGroup={!isSameSenderAsNext}
+                roomKey={roomKey ?? null}
               />
             </div>
           );
