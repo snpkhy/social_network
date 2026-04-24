@@ -9,12 +9,14 @@ export interface VoiceRecorderReturn {
   stopRecording: () => void;
   cancelRecording: () => void;
   audioBlob: Blob | null;
+  stream: MediaStream | null;
 }
 
 export function useVoiceRecorder(): VoiceRecorderReturn {
   const [isRecording, setIsRecording] = useState(false);
   const [durationMs, setDurationMs] = useState(0);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -34,6 +36,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     }
     mediaRecorderRef.current = null;
     setIsRecording(false);
+    setStream(null);
   }, []);
 
   const startRecording = useCallback(async () => {
@@ -55,6 +58,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
 
       mediaRecorderRef.current = mediaRecorder;
+      setStream(stream);
       audioChunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
@@ -108,5 +112,6 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     stopRecording,
     cancelRecording,
     audioBlob,
+    stream,
   };
 }
