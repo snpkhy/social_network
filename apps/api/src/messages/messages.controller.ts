@@ -1,13 +1,69 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { JwtAuthGuard } from 'src/auth/auth.guard';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import type { AuthenticatedUser } from 'src/auth/auth.types';
+import { RealtimeService } from 'src/realtime/realtime.service';
+import { ChatsService } from 'src/chats/chats.service';
 
 @Controller('messages')
 @UseGuards(JwtAuthGuard)
 export class MessagesController {
-  constructor(private readonly messagesService: MessagesService) {}
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly realtimeService: RealtimeService,
+    private readonly chatsService: ChatsService,
+  ) {}
+
+  @Patch('bulk/edit')
+  async editMessagesBulk(
+    @Body('items')
+    items: Array<{
+      messageId: string;
+      encryptedPayload?: string;
+      encryptionIv?: string;
+      encryptionVersion?: number;
+      keyVersion?: number;
+    }>,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const updatedMessages = await this.messagesService.editMessagesBulk(
+      user.id,
+      items ?? [],
+    );
+
+    await this.emitUpdatedMessages(updatedMessages);
+
+    return {
+      messages: updatedMessages,
+    };
+  }
+
+  @Delete('bulk')
+  async deleteMessagesBulk(
+    @Body('messageIds') messageIds: string[],
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const updatedMessages = await this.messagesService.deleteMessagesBulk(
+      user.id,
+      messageIds ?? [],
+    );
+
+    await this.emitUpdatedMessages(updatedMessages);
+
+    return {
+      messages: updatedMessages,
+    };
+  }
 
   @Get(':chatId')
   async getMessages(
@@ -15,5 +71,95 @@ export class MessagesController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.messagesService.getMessages(chatId, user.id);
+  }
+
+  @Patch(':messageId')
+  async editMessage(
+    @Param('messageId') messageId: string,
+    @Body()
+    body: {
+      encryptedPayload?: string;
+      encryptionIv?: string;
+      encryptionVersion?: number;
+      keyVersion?: number;
+    },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const message = await this.messagesService.editMessage(messageId, user.id, body);
+    const memberIds = await this.chatsService.getChatMemberIds(message.chatId);
+    this.realtimeService.emitMessageUpdated(message.chatId, memberIds, message);
+    return message;
+  }
+
+  @Delete(':messageId/for-everyone')
+  async deleteMessageForEveryone(
+    @Param('messageId') messageId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const message = await this.messagesService.deleteMessageForEveryone(
+      messageId,
+      user.id,
+    );
+    if (!message) {
+      return null;
+    }
+
+    const memberIds = await this.chatsService.getChatMemberIds(message.chatId);
+    this.realtimeService.emitMessageUpdated(message.chatId, memberIds, message);
+
+    return message;
+  }
+
+  @Delete(':messageId')
+  async deleteMessage(
+    @Param('messageId') messageId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const message = await this.messagesService.deleteMessage(messageId, user.id);
+    if (!message) {
+      return null;
+    }
+
+    const memberIds = await this.chatsService.getChatMemberIds(message.chatId);
+    this.realtimeService.emitMessageUpdated(message.chatId, memberIds, message);
+
+    return message;
+  }
+
+  @Post(':messageId/reactions')
+  async toggleReaction(
+    @Param('messageId') messageId: string,
+    @Body('emoji') emoji: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const payload = await this.messagesService.toggleReaction(
+      messageId,
+      user.id,
+      emoji,
+    );
+    const memberIds = await this.chatsService.getChatMemberIds(payload.chatId);
+    this.realtimeService.emitMessageReactionsUpdated(
+      payload.chatId,
+      memberIds,
+      payload,
+    );
+    return payload;
+  }
+
+  private async emitUpdatedMessages(messages: Array<{ chatId: string }>) {
+    const memberIdsByChatId = new Map<string, string[]>();
+
+    for (const message of messages) {
+      if (!memberIdsByChatId.has(message.chatId)) {
+        const memberIds = await this.chatsService.getChatMemberIds(message.chatId);
+        memberIdsByChatId.set(message.chatId, memberIds);
+      }
+
+      this.realtimeService.emitMessageUpdated(
+        message.chatId,
+        memberIdsByChatId.get(message.chatId) ?? [],
+        message,
+      );
+    }
   }
 }

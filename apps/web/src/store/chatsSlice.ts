@@ -67,8 +67,74 @@ const chatsSlice = createSlice({
         chatMessages.push(message);
       }
     },
+    updateMessageReactions: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        messageId: string;
+        reactions: any[];
+      }>,
+    ) => {
+      const { chatId, messageId, reactions } = action.payload;
+      const chatMessages = state.messagesByChatId[chatId];
+      if (!chatMessages) {
+        return;
+      }
+
+      const message = chatMessages.find((m) => m.id === messageId);
+      if (!message) {
+        return;
+      }
+
+      message.reactions = reactions;
+    },
+    upsertMessage: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        message: any;
+      }>,
+    ) => {
+      const { chatId, message } = action.payload;
+      const chatMessages = state.messagesByChatId[chatId];
+      if (!chatMessages) {
+        return;
+      }
+
+      const existingIndex = chatMessages.findIndex((m) => m.id === message.id);
+      if (existingIndex === -1) {
+        chatMessages.push(message);
+        return;
+      }
+
+      chatMessages[existingIndex] = message;
+    },
+    removeMessage: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        messageId: string;
+      }>,
+    ) => {
+      const { chatId, messageId } = action.payload;
+      const chatMessages = state.messagesByChatId[chatId];
+      if (!chatMessages) {
+        return;
+      }
+
+      state.messagesByChatId[chatId] = chatMessages.filter(
+        (message) => message.id !== messageId,
+      );
+    },
   },
 });
 
-export const { setMessages, setLoading, addMessage } = chatsSlice.actions;
+export const {
+  setMessages,
+  setLoading,
+  addMessage,
+  updateMessageReactions,
+  upsertMessage,
+  removeMessage,
+} = chatsSlice.actions;
 export default chatsSlice.reducer;

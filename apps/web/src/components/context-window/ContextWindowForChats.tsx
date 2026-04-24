@@ -1,8 +1,9 @@
 "use client";
 
-import { Menu, Item } from "react-contexify";
+import { Menu, Item, contextMenu } from "react-contexify";
 import {
   Reply,
+  Pencil,
   Languages,
   Copy,
   Pin,
@@ -13,20 +14,27 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import QuickReactions from "./QuickReactions";
-import { getContextMessage, clearContextMessage } from "./contextMenuStore";
+import {
+  getContextMessage,
+  getContextIsSent,
+  clearContextMessage,
+} from "./contextMenuStore";
 import type { Message } from "@/types/chat";
 
 export const CONTEXT_MENU_ID = "message-context-menu";
 
 export interface ContextMenuActions {
   onReply?: (message: Message) => void;
+  onEdit?: (message: Message) => void;
   onTranslate?: (message: Message) => void;
   onCopy?: (message: Message) => void;
   onPin?: (message: Message) => void;
   onForward?: (message: Message) => void;
   onSelect?: (message: Message) => void;
   onDelete?: (message: Message) => void;
+  onDeleteForEveryone?: (message: Message) => void;
   onReaction?: (emoji: string, message: Message) => void;
+  isDirectChat?: boolean;
 }
 
 interface ContextMenuItemRowProps {
@@ -46,18 +54,18 @@ function ContextMenuItemRow({
 
   return (
     <div
-      className={`flex items-center gap-2.5 w-full px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-        isDanger ? "hover:bg-rose-50/60" : "hover:bg-violet-100/40"
+      className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-[14px] transition-colors duration-150 cursor-pointer ${
+        isDanger ? "hover:bg-rose-50" : "hover:bg-slate-100/60"
       }`}
     >
       <Icon
         size={16}
-        className={`shrink-0 ${isDanger ? "text-rose-500" : "text-violet-600"}`}
+        className={`shrink-0 ${isDanger ? "text-rose-500" : "text-slate-600"}`}
         strokeWidth={2}
       />
       <span
         className={`flex-1 text-left text-[13px] font-medium ${
-          isDanger ? "text-rose-500" : "text-slate-800"
+          isDanger ? "text-rose-600 font-semibold" : "text-slate-700"
         }`}
       >
         {label}
@@ -67,22 +75,20 @@ function ContextMenuItemRow({
   );
 }
 
-type MenuItemProps = {
-  message: Message;
-  isSent: boolean;
-};
-
 type ContextWindowForChatsProps = ContextMenuActions;
 
 export default function ContextWindowForChats({
   onReply,
+  onEdit,
   onTranslate,
   onCopy,
   onPin,
   onForward,
   onSelect,
   onDelete,
+  onDeleteForEveryone,
   onReaction,
+  isDirectChat = false,
 }: ContextWindowForChatsProps) {
   return (
     <Menu
@@ -96,10 +102,11 @@ export default function ContextWindowForChats({
     >
       {/* Card wrapper */}
       <div
-        className="rounded-[16px] overflow-visible min-w-[200px] shadow-2xl border border-white/50"
+        className="rounded-[22px] overflow-visible min-w-[240px] shadow-[0_8px_40px_rgba(0,0,0,0.12)] border border-white/60 p-1"
         style={{
-          background: "linear-gradient(145deg, rgba(253,242,248,0.97) 0%, rgba(245,235,255,0.97) 50%, rgba(255,245,247,0.97) 100%)",
-          backdropFilter: "blur(20px)",
+          background:
+            "linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(248, 250, 255, 0.8) 100%)",
+          backdropFilter: "blur(24px)",
         }}
       >
         {/* Quick Reactions */}
@@ -111,13 +118,14 @@ export default function ContextWindowForChats({
               const msg = getContextMessage();
               if (msg && onReaction) {
                 onReaction(emoji, msg);
+                contextMenu.hideAll();
               }
             }}
           />
         </Item>
 
         {/* Separator */}
-        <div className="mx-4 h-px bg-violet-200/30" />
+        <div className="mx-3 my-1 h-px bg-slate-200/60" />
 
         {/* Menu items */}
         <div className="py-1">
@@ -128,6 +136,19 @@ export default function ContextWindowForChats({
             }}
           >
             <ContextMenuItemRow icon={Reply} label="Відповісти" />
+          </Item>
+
+          <Item
+            hidden={() => {
+              const msg = getContextMessage();
+              return !getContextIsSent() || !msg || Boolean(msg.deletedAt);
+            }}
+            onClick={() => {
+              const msg = getContextMessage();
+              if (msg && onEdit) onEdit(msg);
+            }}
+          >
+            <ContextMenuItemRow icon={Pencil} label="Редагувати" />
           </Item>
 
           <Item
@@ -177,20 +198,14 @@ export default function ContextWindowForChats({
         </div>
 
         {/* Separator before delete */}
-        <div className="mx-4 h-px bg-violet-200/30" />
+        <div className="mx-3 my-1 h-px bg-slate-200/60" />
 
-        {/* Delete */}
+        {/* Delete own message */}
         <div className="py-1">
           <Item
-            hidden={({ props }: { props?: MenuItemProps }) => {
-              const msg = getContextMessage() || props?.message;
-              // If we can't determine, assume not sent to hide it safely
-              if (!msg) return true;
-              // Wait, hidden takes a function. We can just use the store:
-              // Actually for hidden we need to determine dynamically or use props.
-              // Let's rely on getContextMessage if it's there.
-              const isSent = props?.isSent;
-              return !isSent;
+            hidden={() => {
+              const msg = getContextMessage();
+              return !getContextIsSent() || !msg || Boolean(msg.deletedAt);
             }}
             onClick={() => {
               const msg = getContextMessage();
@@ -198,6 +213,20 @@ export default function ContextWindowForChats({
             }}
           >
             <ContextMenuItemRow icon={Trash2} label="Видалити" variant="danger" />
+          </Item>
+
+          {/* Delete other user's message (only in direct chats) */}
+          <Item
+            hidden={() => {
+              const msg = getContextMessage();
+              return !isDirectChat || getContextIsSent() || !msg || Boolean(msg.deletedAt);
+            }}
+            onClick={() => {
+              const msg = getContextMessage();
+              if (msg && onDeleteForEveryone) onDeleteForEveryone(msg);
+            }}
+          >
+            <ContextMenuItemRow icon={Trash2} label="Видалити для всіх" variant="danger" />
           </Item>
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { ToastProvider } from '@/components/modal/toast_manager';
+import { ToastProvider } from '@/components/modal/ToastManager';
 import type { ReactNode } from 'react';
 
 interface MainLayoutProps {

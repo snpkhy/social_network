@@ -41,6 +41,34 @@ export class RealtimeService {
     }
   }
 
+  emitMessageReactionsUpdated(
+    chatId: string,
+    userIds: string[],
+    payload: unknown,
+  ): void {
+    const uniqueUserIds = new Set(userIds);
+
+    for (const server of this.servers) {
+      server.to(chatId).emit('messageReactionsUpdated', payload);
+
+      for (const userId of uniqueUserIds) {
+        server.to(userId).emit('messageReactionsUpdated', payload);
+      }
+    }
+  }
+
+  emitMessageUpdated(chatId: string, userIds: string[], message: unknown): void {
+    const uniqueUserIds = new Set(userIds);
+
+    for (const server of this.servers) {
+      server.to(chatId).emit('messageUpdated', message);
+
+      for (const userId of uniqueUserIds) {
+        server.to(userId).emit('messageUpdated', message);
+      }
+    }
+  }
+
   emitChatKeyUpdated(
     updates: Array<{
       userId: string;

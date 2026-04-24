@@ -62,14 +62,14 @@ export default function QuickReactions({ onReaction }: QuickReactionsProps) {
   };
 
   return (
-    <div className="relative px-2.5 pt-2.5 pb-1.5">
-      <div className="flex items-center gap-0.5">
+    <div className="relative px-2.5 pt-2 pb-1">
+      <div className="flex items-center gap-1.5 flex-wrap max-w-[min(86vw,340px)] rounded-[22px] bg-white/75 backdrop-blur-xl border border-white/60 px-2.5 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
         {reactions.map((emoji) => (
           <button
             key={emoji}
             type="button"
             onClick={() => handleReaction(emoji)}
-            className="w-8 h-8 flex items-center justify-center text-[20px] rounded-xl hover:bg-violet-100/50 active:scale-90 transition-all duration-150 cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-[26px] rounded-full hover:bg-black/5 active:scale-90 transition-all duration-150 cursor-pointer"
           >
             {emoji}
           </button>
@@ -77,9 +77,9 @@ export default function QuickReactions({ onReaction }: QuickReactionsProps) {
         <button
           type="button"
           onClick={() => setShowFullPicker((prev) => !prev)}
-          className="w-7 h-7 flex items-center justify-center rounded-full bg-violet-100/70 hover:bg-violet-200/70 text-violet-500 transition-all duration-150 cursor-pointer ml-1"
+          className="w-9 h-9 flex items-center justify-center rounded-full bg-slate-100/60 hover:bg-slate-200/60 text-slate-600 transition-all duration-150 cursor-pointer ml-1 backdrop-blur-md"
         >
-          <ChevronRight size={14} strokeWidth={2.5} />
+          <ChevronRight size={18} strokeWidth={2.5} />
         </button>
       </div>
 
@@ -87,6 +87,7 @@ export default function QuickReactions({ onReaction }: QuickReactionsProps) {
         isOpen={showFullPicker}
         onClose={() => setShowFullPicker(false)}
         onEmojiSelect={handleFullPickerSelect}
+        align="right"
       />
     </div>
   );

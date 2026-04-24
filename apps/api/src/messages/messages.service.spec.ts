@@ -7,9 +7,21 @@ import { ChatsService } from 'src/chats/chats.service';
 describe('MessagesService', () => {
   let service: MessagesService;
   let prisma: {
+    $transaction: jest.Mock;
     message: {
       findMany: jest.Mock;
+      findUnique: jest.Mock;
       create: jest.Mock;
+      update: jest.Mock;
+      updateMany: jest.Mock;
+    };
+    messageReaction: {
+      findUnique: jest.Mock;
+      count: jest.Mock;
+      create: jest.Mock;
+      delete: jest.Mock;
+      deleteMany: jest.Mock;
+      findMany: jest.Mock;
     };
   };
   let chatsService: {
@@ -18,9 +30,21 @@ describe('MessagesService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $transaction: jest.fn(),
       message: {
         findMany: jest.fn(),
+        findUnique: jest.fn(),
         create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      messageReaction: {
+        findUnique: jest.fn(),
+        count: jest.fn(),
+        create: jest.fn(),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        findMany: jest.fn(),
       },
     };
     chatsService = {
@@ -45,7 +69,9 @@ describe('MessagesService', () => {
 
     expect(chatsService.assertMember).toHaveBeenCalledWith('chat-1', 'user-1');
     expect(prisma.message.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { chatId: 'chat-1' } }),
+      expect.objectContaining({
+        where: { chatId: 'chat-1', deletedAt: null },
+      }),
     );
     expect(result).toEqual([{ id: 'message-1' }]);
   });
@@ -88,8 +114,140 @@ describe('MessagesService', () => {
           encryptionIv: 'iv-value',
           encryptionVersion: 1,
           keyVersion: 2,
+          replyToMessageId: undefined,
         },
       }),
     );
+  });
+
+  it('edits message payload for sender', async () => {
+    prisma.message.findUnique.mockResolvedValue({
+      id: 'message-1',
+      chatId: 'chat-1',
+      senderId: 'user-1',
+      deletedAt: null,
+    });
+    prisma.message.update.mockResolvedValue({ id: 'message-1' });
+
+    await service.editMessage('message-1', 'user-1', {
+      encryptedPayload: ' updated-cipher ',
+      encryptionIv: ' updated-iv ',
+      encryptionVersion: 1,
+      keyVersion: 2,
+    });
+
+    expect(chatsService.assertMember).toHaveBeenCalledWith('chat-1', 'user-1');
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'message-1' },
+        data: expect.objectContaining({
+          encryptedPayload: 'updated-cipher',
+          encryptionIv: 'updated-iv',
+          editedAt: expect.any(Date),
+        }),
+      }),
+    );
+  });
+
+  it('soft deletes a message', async () => {
+    prisma.message.findUnique.mockResolvedValue({
+      id: 'message-1',
+      chatId: 'chat-1',
+      senderId: 'user-1',
+      deletedAt: null,
+    });
+    prisma.$transaction.mockResolvedValue([{}, { id: 'message-1' }]);
+
+    await service.deleteMessage('message-1', 'user-1');
+
+    expect(prisma.messageReaction.deleteMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { messageId: 'message-1' } }),
+    );
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'message-1' },
+        data: expect.objectContaining({
+          deletedAt: expect.any(Date),
+          encryptedPayload: null,
+        }),
+      }),
+    );
+  });
+
+  it('adds a reaction when user has not reacted with the emoji yet', async () => {
+    prisma.message.findUnique.mockResolvedValue({
+      id: 'message-1',
+      chatId: 'chat-1',
+      deletedAt: null,
+    });
+    prisma.messageReaction.findUnique.mockResolvedValue(null);
+    prisma.messageReaction.count.mockResolvedValue(0);
+    prisma.messageReaction.findMany.mockResolvedValue([
+      { id: 'reaction-1', emoji: '🔥', userId: 'user-1' },
+    ]);
+
+    const result = await service.toggleReaction('message-1', 'user-1', '🔥');
+
+    expect(chatsService.assertMember).toHaveBeenCalledWith('chat-1', 'user-1');
+    expect(prisma.messageReaction.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          messageId: 'message-1',
+          userId: 'user-1',
+          emoji: '🔥',
+        },
+      }),
+    );
+    expect(result).toEqual({
+      chatId: 'chat-1',
+      messageId: 'message-1',
+      reactions: [{ id: 'reaction-1', emoji: '🔥', userId: 'user-1' }],
+    });
+  });
+
+  it('removes a reaction when it already exists', async () => {
+    prisma.message.findUnique.mockResolvedValue({
+      id: 'message-1',
+      chatId: 'chat-1',
+      deletedAt: null,
+    });
+    prisma.messageReaction.findUnique.mockResolvedValue({ id: 'reaction-1' });
+    prisma.messageReaction.findMany.mockResolvedValue([]);
+
+    await service.toggleReaction('message-1', 'user-1', '🔥');
+
+    expect(prisma.messageReaction.delete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          messageId_userId_emoji: {
+            messageId: 'message-1',
+            userId: 'user-1',
+            emoji: '🔥',
+          },
+        },
+      }),
+    );
+  });
+
+  it('rejects adding the 4th reaction for one user on the same message', async () => {
+    prisma.message.findUnique.mockResolvedValue({
+      id: 'message-1',
+      chatId: 'chat-1',
+      deletedAt: null,
+    });
+    prisma.messageReaction.findUnique.mockResolvedValue(null);
+    prisma.messageReaction.count.mockResolvedValue(3);
+
+    await expect(
+      service.toggleReaction('message-1', 'user-1', '🔥'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.messageReaction.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects bulk mutation with duplicate ids', async () => {
+    await expect(
+      service.deleteMessagesBulk('user-1', ['message-1', 'message-1']),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

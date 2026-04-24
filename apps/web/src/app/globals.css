@@ -34,17 +34,18 @@
 /* emoji-picker-react overrides for glassmorphism theme */
 .custom-emoji-picker .EmojiPickerReact {
   --epr-bg-color: transparent !important;
-  --epr-category-label-bg-color: transparent !important;
-  --epr-hover-bg-color: rgba(139, 92, 246, 0.15) !important;
-  --epr-focus-bg-color: rgba(139, 92, 246, 0.2) !important;
+  --epr-category-label-bg-color: rgba(248, 250, 255, 0.88) !important;
+  --epr-hover-bg-color: rgba(0, 0, 0, 0.05) !important;
+  --epr-focus-bg-color: rgba(0, 0, 0, 0.08) !important;
   --epr-highlight-color: #8b5cf6 !important;
-  --epr-search-input-bg-color: rgba(255, 255, 255, 0.5) !important;
-  --epr-search-input-bg-color-active: rgba(255, 255, 255, 0.8) !important;
+  --epr-search-input-bg-color: rgba(0, 0, 0, 0.04) !important;
+  --epr-search-input-bg-color-active: rgba(0, 0, 0, 0.08) !important;
+  --epr-text-color: rgba(15, 23, 42, 0.9) !important;
   border: none !important;
 }
 
 .custom-emoji-picker .EmojiPickerReact .epr-search {
-  border-color: rgba(139, 92, 246, 0.3) !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
 }
 
 /* Compress spacing around search and category navigation */

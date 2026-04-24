@@ -14,6 +14,26 @@ export class VoiceMessagesService {
     lastSeen: true,
   } as const;
 
+  private readonly reactionUserSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  private readonly replyPreviewSelect = {
+    id: true,
+    senderId: true,
+    text: true,
+    voiceUrl: true,
+    createdAt: true,
+    deletedAt: true,
+    sender: {
+      select: this.senderSelect,
+    },
+  } as const;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatsService: ChatsService,
@@ -43,6 +63,17 @@ export class VoiceMessagesService {
       include: {
         sender: {
           select: this.senderSelect,
+        },
+        reactions: {
+          orderBy: { createdAt: 'asc' as const },
+          include: {
+            user: {
+              select: this.reactionUserSelect,
+            },
+          },
+        },
+        replyToMessage: {
+          select: this.replyPreviewSelect,
         },
       },
     });

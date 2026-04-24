@@ -1,11 +1,13 @@
 import { configureStore } from '@reduxjs/toolkit';
 import chatsReducer from './chatsSlice';
 import settingsReducer from './settingsSlice';
+import selectionReducer from './selectionSlice';
 
 export const store = configureStore({
     reducer: {
         chats: chatsReducer,
         settings: settingsReducer,
+        selection: selectionReducer,
     },
 });
 
