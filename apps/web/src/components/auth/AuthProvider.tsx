@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
 
@@ -43,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
   const socketRef = useSocket();
 
   const checkAuth = useCallback(async () => {
@@ -60,8 +61,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (pathname.startsWith("/auth")) {
+      // Auth screens are public; skip session probing to avoid expected 401 noise.
+      authCheckIdRef.current += 1;
+      setLoading(false);
+      setIsAuthenticated(false);
+      setUser(null);
+      return;
+    }
+
     checkAuth();
-  }, [checkAuth]);
+  }, [checkAuth, pathname]);
 
   useEffect(() => {
     const socket = socketRef.current;

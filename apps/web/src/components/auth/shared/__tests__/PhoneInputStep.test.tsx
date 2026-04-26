@@ -1,6 +1,11 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import PhoneInputStep from '../PhoneInputStep';
+import { detectCountryByIP } from '@/lib/phone/detectCountry';
+
+vi.mock('@/lib/phone/detectCountry', () => ({
+  detectCountryByIP: vi.fn(),
+}));
 
 describe('Shared PhoneInputStep', () => {
   const defaultProps = {
@@ -13,6 +18,10 @@ describe('Shared PhoneInputStep', () => {
     footerLinkText: 'Click here',
     footerLinkHref: '/somewhere'
   };
+
+  beforeEach(() => {
+    vi.mocked(detectCountryByIP).mockResolvedValue('UA');
+  });
 
   it('renders correctly', () => {
     render(<PhoneInputStep {...defaultProps} />);
@@ -56,5 +65,31 @@ describe('Shared PhoneInputStep', () => {
     fireEvent.change(input, { target: { value: '098' } });
     // Default country dialCode + typed digits
     expect(onPhoneChangeMock).toHaveBeenCalledWith('+380098');
+  });
+
+  it('detects country only once across rerenders', async () => {
+    const firstOnPhoneChange = vi.fn();
+    const secondOnPhoneChange = vi.fn();
+
+    const { rerender } = render(
+      <PhoneInputStep {...defaultProps} phone="" onPhoneChange={firstOnPhoneChange} />,
+    );
+
+    await waitFor(() => {
+      expect(detectCountryByIP).toHaveBeenCalledTimes(1);
+    });
+
+    rerender(
+      <PhoneInputStep {...defaultProps} phone="" onPhoneChange={secondOnPhoneChange} />,
+    );
+
+    await waitFor(() => {
+      expect(detectCountryByIP).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('skips country detection when phone already has a value', () => {
+    render(<PhoneInputStep {...defaultProps} phone="+380123" />);
+    expect(detectCountryByIP).not.toHaveBeenCalled();
   });
 });
