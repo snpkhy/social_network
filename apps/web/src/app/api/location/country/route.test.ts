@@ -3,9 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/phone/countries';
 import { GET } from './route';
 
-function createRequest(headers: Record<string, string>) {
+function createRequest(headers: Record<string, string>, query: Record<string, string> = {}) {
   return {
     headers: new Headers(headers),
+    nextUrl: {
+      searchParams: new URLSearchParams(query),
+    },
   } as any;
 }
 

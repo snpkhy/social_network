@@ -90,7 +90,8 @@ function isLocalOrDevHost(): boolean {
 
   if (typeof window === 'undefined') return false;
 
-  const hostname = window.location.hostname.toLowerCase();
+  const hostname = window.location?.hostname?.toLowerCase();
+  if (!hostname) return false;
 
   return (
     hostname === 'localhost' ||
