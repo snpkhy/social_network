@@ -91,6 +91,11 @@ describe('AuthController (e2e)', () => {
         expect.stringContaining('refresh_token=refresh-token'),
       ]),
     );
+    expect(
+      response.headers['set-cookie'].find((cookie: string) =>
+        cookie.includes('refresh_token=refresh-token'),
+      ),
+    ).toContain('Path=/');
   });
 
   it('POST /auth/logout clears auth cookies', async () => {
@@ -105,5 +110,10 @@ describe('AuthController (e2e)', () => {
         expect.stringContaining('refresh_token='),
       ]),
     );
+    expect(
+      response.headers['set-cookie'].find((cookie: string) =>
+        cookie.includes('refresh_token='),
+      ),
+    ).toContain('Path=/');
   });
 });
