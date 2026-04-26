@@ -12,7 +12,7 @@ import {
   isValidLocalLength,
   type CountryInfo,
 } from "@/lib/phone/countries";
-import { detectCountryByIP } from "@/lib/phone/detectCountry";
+import { detectCountryByIP, invalidateCountryCache } from "@/lib/phone/detectCountry";
 
 interface PhoneInputStepProps {
   phone: string;
@@ -40,19 +40,54 @@ export default function PhoneInputStep({
     () => findCountryByCode(DEFAULT_COUNTRY_CODE) ?? COUNTRIES[0],
   );
   const hasInteracted = useRef(false);
+  const hasDetectedCountry = useRef(false);
+  const onPhoneChangeRef = useRef(onPhoneChange);
 
   useEffect(() => {
-    let cancelled = false;
-    detectCountryByIP().then((code) => {
-      if (cancelled || hasInteracted.current) return;
+    onPhoneChangeRef.current = onPhoneChange;
+  }, [onPhoneChange]);
+
+  useEffect(() => {
+    if (hasDetectedCountry.current || phone) return;
+
+    hasDetectedCountry.current = true;
+
+    void detectCountryByIP().then((code) => {
+      if (hasInteracted.current) return;
       const detected = findCountryByCode(code);
       if (detected) {
         setCountry(detected);
-        onPhoneChange(detected.dialCode);
+        onPhoneChangeRef.current(detected.dialCode);
       }
     });
-    return () => { cancelled = true; };
-  }, [onPhoneChange]);
+  }, [phone]);
+
+  useEffect(() => {
+    const handleFocus = () => {
+      if (hasInteracted.current) return;
+      invalidateCountryCache();
+      void detectCountryByIP(true).then((code) => {
+        if (hasInteracted.current) return;
+        const detected = findCountryByCode(code);
+        if (detected) {
+          setCountry(detected);
+          onPhoneChangeRef.current(detected.dialCode);
+        }
+      });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') handleFocus();
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   const dialCodeDigits = country.dialCode.replace(/\D/g, '');
   const allDigits = phone.replace(/\D/g, '');

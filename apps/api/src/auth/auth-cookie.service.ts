@@ -40,7 +40,7 @@ export class AuthCookieService {
       httpOnly: true,
       secure: this.authConfig.isProduction,
       sameSite: 'lax',
-      path: '/auth/refresh',
+      path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     };
   }
