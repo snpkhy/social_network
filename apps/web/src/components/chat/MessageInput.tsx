@@ -1,10 +1,24 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Smile, Paperclip, Send, Mic, Trash2, Play, Pencil, X } from "lucide-react";
+import {
+  Smile,
+  Paperclip,
+  Send,
+  Mic,
+  Trash2,
+  Play,
+  Pencil,
+  X,
+  Lock,
+  ChevronUp,
+} from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import LiveRecordingWaveform from "./LiveRecordingWaveform";
 import type { Message } from "@/types/chat";
+
+const LOCK_THRESHOLD_PX = 56;
+const CANCEL_THRESHOLD_PX = 80;
 
 interface MessageInputProps {
   onSend: (text: string) => void;
@@ -26,7 +40,16 @@ export default function MessageInput({
   const [isPausedRecording, setIsPausedRecording] = useState(false);
   const [isRecordingUiMounted, setIsRecordingUiMounted] = useState(false);
   const [isRecordingUiVisible, setIsRecordingUiVisible] = useState(false);
+  const [isHolding, setIsHolding] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [pendingCancel, setPendingCancel] = useState(false);
+  const [holdDeltaY, setHoldDeltaY] = useState(0);
+  const [holdDeltaX, setHoldDeltaX] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const holdStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const holdActivePointerIdRef = useRef<number | null>(null);
+  const pendingCancelRef = useRef(false);
+  const isLockedRef = useRef(false);
   const {
     isRecording,
     durationMs,
@@ -73,6 +96,8 @@ export default function MessageInput({
   const finishRecording = useCallback(() => {
     setIsStartingRecording(false);
     setIsPausedRecording(false);
+    setIsLocked(false);
+    isLockedRef.current = false;
     hideRecordingUi();
     stopRecording();
   }, [hideRecordingUi, stopRecording]);
@@ -155,8 +180,140 @@ export default function MessageInput({
   const handleCancelRecording = () => {
     setIsStartingRecording(false);
     setIsPausedRecording(false);
+    setIsLocked(false);
+    isLockedRef.current = false;
     hideRecordingUi();
     cancelRecording();
+  };
+
+  const handleLockRecording = () => {
+    setIsLocked(true);
+    isLockedRef.current = true;
+    setIsHolding(false);
+    setPendingCancel(false);
+    pendingCancelRef.current = false;
+    holdStartPosRef.current = null;
+    setHoldDeltaY(0);
+    setHoldDeltaX(0);
+  };
+
+  const handleMicPointerDown = async (
+    e: React.PointerEvent<HTMLButtonElement>,
+  ) => {
+    if (e.pointerType === "mouse") {
+      // Desktop falls back to onClick toggle below.
+      return;
+    }
+    if (disabled || !!editingMessage) return;
+    if (isVoiceRecordingActive || isLocked) return;
+
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* noop */
+    }
+
+    holdActivePointerIdRef.current = e.pointerId;
+    holdStartPosRef.current = { x: e.clientX, y: e.clientY };
+    setHoldDeltaY(0);
+    setHoldDeltaX(0);
+    setPendingCancel(false);
+    pendingCancelRef.current = false;
+    setIsLocked(false);
+    isLockedRef.current = false;
+    setIsHolding(true);
+
+    await handleStartRecording();
+  };
+
+  const handleMicPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (
+      holdActivePointerIdRef.current !== e.pointerId ||
+      !holdStartPosRef.current ||
+      isLockedRef.current
+    ) {
+      return;
+    }
+    const dx = e.clientX - holdStartPosRef.current.x;
+    const dy = e.clientY - holdStartPosRef.current.y;
+    setHoldDeltaY(dy);
+    setHoldDeltaX(dx);
+
+    if (dy <= -LOCK_THRESHOLD_PX) {
+      handleLockRecording();
+      return;
+    }
+
+    const cancelling = dx <= -CANCEL_THRESHOLD_PX;
+    if (cancelling !== pendingCancelRef.current) {
+      pendingCancelRef.current = cancelling;
+      setPendingCancel(cancelling);
+    }
+  };
+
+  const handleMicPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (holdActivePointerIdRef.current !== e.pointerId) return;
+    holdActivePointerIdRef.current = null;
+
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* noop */
+    }
+
+    if (isLockedRef.current) {
+      // Locked: leave recording running; user will press stop/cancel explicitly.
+      setIsHolding(false);
+      holdStartPosRef.current = null;
+      setHoldDeltaY(0);
+      setHoldDeltaX(0);
+      return;
+    }
+
+    setIsHolding(false);
+    holdStartPosRef.current = null;
+    setHoldDeltaY(0);
+    setHoldDeltaX(0);
+
+    if (pendingCancelRef.current) {
+      pendingCancelRef.current = false;
+      setPendingCancel(false);
+      handleCancelRecording();
+    } else {
+      handleStopRecording();
+    }
+  };
+
+  const handleMicPointerCancel = (
+    e: React.PointerEvent<HTMLButtonElement>,
+  ) => {
+    if (holdActivePointerIdRef.current !== e.pointerId) return;
+    holdActivePointerIdRef.current = null;
+    if (isLockedRef.current) {
+      setIsHolding(false);
+      holdStartPosRef.current = null;
+      setHoldDeltaY(0);
+      setHoldDeltaX(0);
+      return;
+    }
+    setIsHolding(false);
+    holdStartPosRef.current = null;
+    setHoldDeltaY(0);
+    setHoldDeltaX(0);
+    pendingCancelRef.current = false;
+    setPendingCancel(false);
+    handleCancelRecording();
+  };
+
+  const handleMicClick = () => {
+    // Desktop click-to-toggle. On touch this is suppressed by preventDefault in pointerdown.
+    if (disabled || !!editingMessage) return;
+    if (isVoiceRecordingActive || isLocked) {
+      handleStopRecording();
+    } else {
+      void handleStartRecording();
+    }
   };
 
   const handlePauseToggle = () => {
@@ -234,6 +391,51 @@ export default function MessageInput({
         )}
 
         {isRecordingUiMounted ? (
+          isHolding && !isLocked ? (
+            // Holding (pre-lock) UI: timer + slide-to-cancel hint, no buttons.
+            <div
+              className={`grid h-[42px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 pl-4 pr-3 backdrop-blur-xl border rounded-xl overflow-hidden shadow-inner transition-all duration-200 ease-out ${
+                pendingCancel
+                  ? "bg-rose-50/70 border-rose-200/60"
+                  : "bg-violet-50/60 border-violet-200/50"
+              } ${
+                isRecordingUiVisible
+                  ? "translate-y-0 scale-100 opacity-100"
+                  : "translate-y-1 scale-[0.98] opacity-0"
+              }`}
+            >
+              <div className="relative flex h-4 w-4 items-center justify-center self-center">
+                <div
+                  className={`h-3 w-3 rounded-full ${pendingCancel ? "bg-rose-600 shadow-[0_0_10px_rgba(225,29,72,0.45)]" : "bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.35)]"}`}
+                  style={{
+                    animation: "recording-dot-blink 1.2s ease-in-out infinite",
+                  }}
+                />
+              </div>
+
+              <span
+                className={`min-w-[46px] self-center whitespace-nowrap text-center text-sm font-semibold leading-none ${pendingCancel ? "text-rose-600" : "text-violet-600"}`}
+              >
+                {formatDuration(durationMs)}
+              </span>
+
+              <div
+                className={`flex flex-1 min-w-0 items-center justify-end self-center text-xs font-medium ${pendingCancel ? "text-rose-600" : "text-violet-500"}`}
+              >
+                {pendingCancel ? (
+                  <span className="flex items-center gap-1.5">
+                    <Trash2 size={14} />
+                    Відпустіть, щоб скасувати
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5 opacity-80">
+                    <span className="text-base leading-none">‹</span>
+                    Свайп для скасування
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : (
           <div
             className={`grid h-[42px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3 pl-4 pr-5 backdrop-blur-xl bg-violet-50/60 border border-violet-200/50 rounded-xl overflow-hidden shadow-inner transition-all duration-200 ease-out ${
               isRecordingUiVisible
@@ -270,6 +472,7 @@ export default function MessageInput({
               <Trash2 size={18} />
             </button>
           </div>
+          )
         ) : (
           <input
             ref={inputRef}
@@ -302,7 +505,7 @@ export default function MessageInput({
           </button>
         )}
 
-        {isRecordingUiMounted && (
+        {isRecordingUiMounted && !(isHolding && !isLocked) && (
           <button
             type="button"
             onClick={handlePauseToggle}
@@ -338,34 +541,77 @@ export default function MessageInput({
             {editingMessage ? <Pencil size={18} /> : <Send size={18} />}
           </button>
         ) : (
-          <button
-            ref={isVoiceRecordingActive || isRecordingUiMounted ? voiceSendBtnRef : null}
-            type="button"
-            onClick={
-              isRecordingUiMounted && !isVoiceRecordingActive
-                ? undefined
-                : isVoiceRecordingActive
-                  ? handleStopRecording
-                  : handleStartRecording
-            }
-            disabled={
-              (disabled && !isVoiceRecordingActive) ||
-              (isRecordingUiMounted && !isVoiceRecordingActive) ||
-              !!editingMessage
-            }
-            className={`flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl text-white shadow-md hover:shadow-lg hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
-              isRecordingUiMounted
-                ? "bg-linear-to-r from-violet-500 to-fuchsia-500 transition-all duration-480 ease-in"
-                : "bg-linear-to-r from-violet-400 to-indigo-500 transition-all"
-            } ${isRecordingUiMounted && !isRecordingUiVisible ? "translate-y-1 scale-[0.96] opacity-0" : "translate-y-0 scale-100 opacity-100"}`}
-            title={isVoiceRecordingActive ? "Зупинити запис" : "Почати запис"}
-          >
-            {isVoiceRecordingActive || isRecordingUiMounted ? (
-              <span className="block h-4 w-4 rounded-[4px] bg-current shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
-            ) : (
-              <Mic size={18} />
+          <div className="relative shrink-0">
+            {/* Lock hint floating above mic during hold */}
+            {isHolding && !isLocked && (
+              <div
+                className={`pointer-events-none absolute left-1/2 -translate-x-1/2 -top-16 flex flex-col items-center gap-1 rounded-2xl border border-violet-200/60 bg-white/85 px-2.5 py-2 shadow-lg backdrop-blur-md transition-all ${
+                  holdDeltaY <= -LOCK_THRESHOLD_PX / 2 ? "scale-110" : "scale-100"
+                }`}
+              >
+                <Lock size={16} className="text-violet-500" />
+                <ChevronUp size={14} className="text-violet-400 animate-bounce" />
+              </div>
             )}
-          </button>
+
+            <button
+              ref={
+                isVoiceRecordingActive || isRecordingUiMounted
+                  ? voiceSendBtnRef
+                  : null
+              }
+              type="button"
+              onPointerDown={handleMicPointerDown}
+              onPointerMove={handleMicPointerMove}
+              onPointerUp={handleMicPointerUp}
+              onPointerCancel={handleMicPointerCancel}
+              onClick={
+                isHolding || isLocked || isVoiceRecordingActive
+                  ? undefined
+                  : handleMicClick
+              }
+              disabled={
+                (disabled && !isVoiceRecordingActive) ||
+                (isRecordingUiMounted && !isVoiceRecordingActive && !isLocked && !isHolding) ||
+                !!editingMessage
+              }
+              style={
+                isHolding && !isLocked
+                  ? {
+                      transform: `translate(${Math.max(holdDeltaX, -CANCEL_THRESHOLD_PX)}px, ${Math.max(holdDeltaY, -LOCK_THRESHOLD_PX)}px) scale(1.15)`,
+                    }
+                  : undefined
+              }
+              className={`flex h-10 w-10 shrink-0 touch-none select-none items-center justify-center self-center rounded-xl text-white shadow-md hover:shadow-lg hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
+                pendingCancel
+                  ? "bg-linear-to-r from-rose-500 to-rose-600"
+                  : isRecordingUiMounted || isHolding
+                    ? "bg-linear-to-r from-violet-500 to-fuchsia-500 transition-all duration-200 ease-out"
+                    : "bg-linear-to-r from-violet-400 to-indigo-500 transition-all"
+              } ${
+                isRecordingUiMounted && !isRecordingUiVisible
+                  ? "translate-y-1 scale-[0.96] opacity-0"
+                  : "translate-y-0 scale-100 opacity-100"
+              }`}
+              title={
+                pendingCancel
+                  ? "Відпустіть, щоб скасувати"
+                  : isHolding
+                    ? "Відпустіть, щоб надіслати"
+                    : isVoiceRecordingActive
+                      ? "Зупинити запис"
+                      : "Почати запис"
+              }
+            >
+              {pendingCancel ? (
+                <Trash2 size={18} />
+              ) : isVoiceRecordingActive || isRecordingUiMounted ? (
+                <span className="block h-4 w-4 rounded-[4px] bg-current shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
+              ) : (
+                <Mic size={18} />
+              )}
+            </button>
+          </div>
         )}
       </div>
     </div>
