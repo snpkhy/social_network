@@ -12,6 +12,22 @@ test.describe('Authentication E2E Flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.route(`${API_BASE}/users/me`, async (route) => route.fulfill({ status: 401 }));
     await page.route(`${API_BASE}/auth/refresh`, async (route) => route.fulfill({ status: 401 }));
+
+    // Pin country detection to UA so phone-length validation is deterministic across CI runners.
+    await page.route('https://api.country.is/**', async (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ country: 'UA' }),
+      }),
+    );
+    await page.route('**/api/location/country**', async (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ countryCode: 'UA', detected: true }),
+      }),
+    );
   });
 
   test('User can successfully log in and is redirected to feed', async ({ page, browserName }) => {
