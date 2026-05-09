@@ -18,25 +18,21 @@ export default function CallOverlay() {
   const { status, peer, isMuted, acceptCall, rejectCall, endCall, toggleMute } =
     useCall();
 
-  const [ongoingStartedAt, setOngoingStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    if (status === "ongoing") {
-      setOngoingStartedAt(Date.now());
-    } else {
-      setOngoingStartedAt(null);
-      setElapsed(0);
+    if (status !== "ongoing") {
+      return;
     }
-  }, [status]);
-
-  useEffect(() => {
-    if (!ongoingStartedAt) return;
+    const startedAt = Date.now();
     const id = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - ongoingStartedAt) / 1000));
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
     }, 1000);
-    return () => window.clearInterval(id);
-  }, [ongoingStartedAt]);
+    return () => {
+      window.clearInterval(id);
+      setElapsed(0);
+    };
+  }, [status]);
 
   if (status === "idle" || !peer) {
     return null;
