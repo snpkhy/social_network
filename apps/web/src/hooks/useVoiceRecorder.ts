@@ -10,6 +10,7 @@ export interface VoiceRecorderReturn {
   stopRecording: () => Promise<Blob | null>;
   cancelRecording: () => void;
   audioBlob: Blob | null;
+  stream: MediaStream | null;
   getEncryptedAudio: (key: CryptoKey, blob?: Blob | null) => Promise<{ formData: FormData; ivHex: string } | null>;
   stopAndEncrypt: (key: CryptoKey) => Promise<{ formData: FormData; ivHex: string } | null>;
 }
@@ -18,6 +19,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
   const [isRecording, setIsRecording] = useState(false);
   const [durationMs, setDurationMs] = useState(0);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -40,6 +42,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     }
     mediaRecorderRef.current = null;
     setIsRecording(false);
+    setStream(null);
   }, []);
 
   const startRecording = useCallback(async () => {
@@ -61,6 +64,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
 
       mediaRecorderRef.current = mediaRecorder;
+      setStream(stream);
       audioChunksRef.current = [];
       onStopResolverRef.current = null;
 
@@ -157,6 +161,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     stopRecording,
     cancelRecording,
     audioBlob,
+    stream,
     getEncryptedAudio,
     stopAndEncrypt,
   };

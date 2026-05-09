@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Play, Pause, Loader2 } from "lucide-react";
 import type { Message, MessageReplyPreview } from "@/types/chat";
 import MessageReactions from "./MessageReactions";
@@ -74,7 +74,7 @@ export default function VoiceMessageBubble({
   );
 
   // Generate a deterministic pseudo-random waveform based on message.id
-  const waveform = React.useMemo(() => {
+  const waveform = useMemo(() => {
     let hash = 0;
     const id = message.id || "temp";
     for (let i = 0; i < id.length; i++) {

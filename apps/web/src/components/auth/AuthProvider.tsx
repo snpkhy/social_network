@@ -77,7 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pathname.startsWith("/auth")) {
       // Auth screens are public; skip session probing to avoid expected 401 noise.
-      authCheckIdRef.current += 1;
       setLoading(false);
       setIsAuthenticated(false);
       setUser(null);
