@@ -390,6 +390,21 @@ export default function MessageInput({
           </button>
         )}
 
+        {isRecordingUiMounted && isLocked && (
+          <button
+            type="button"
+            onClick={handleCancelRecording}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl text-rose-500 hover:bg-rose-50 transition-all ${
+              isRecordingUiVisible
+                ? "translate-y-0 scale-100 opacity-100"
+                : "translate-y-1 scale-[0.96] opacity-0"
+            }`}
+            title="Скасувати запис"
+          >
+            <Trash2 size={20} />
+          </button>
+        )}
+
         {isRecordingUiMounted ? (
           isHolding && !isLocked ? (
             // Holding (pre-lock) UI: timer + slide-to-cancel hint, no buttons.
@@ -437,7 +452,7 @@ export default function MessageInput({
             </div>
           ) : (
           <div
-            className={`grid h-[42px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3 pl-4 pr-5 backdrop-blur-xl bg-violet-50/60 border border-violet-200/50 rounded-xl overflow-hidden shadow-inner transition-all duration-200 ease-out ${
+            className={`grid h-[42px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 pl-4 pr-4 backdrop-blur-xl bg-violet-50/60 border border-violet-200/50 rounded-xl overflow-hidden shadow-inner transition-all duration-200 ease-out ${
               isRecordingUiVisible
                 ? "translate-y-0 scale-100 opacity-100"
                 : "translate-y-1 scale-[0.98] opacity-0"
@@ -455,22 +470,17 @@ export default function MessageInput({
             </span>
 
             <div className="flex flex-1 min-w-0 items-center self-center px-2">
-              {stream && (
-                <LiveRecordingWaveform
-                  stream={stream}
-                  onVolumeChange={handleVolumeChange}
-                />
+              {isPausedRecording ? (
+                <span className="text-xs text-violet-400 italic">На паузі…</span>
+              ) : (
+                stream && (
+                  <LiveRecordingWaveform
+                    stream={stream}
+                    onVolumeChange={handleVolumeChange}
+                  />
+                )
               )}
             </div>
-
-            <button
-              onClick={handleCancelRecording}
-              className="flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-500"
-              type="button"
-              title="Скасувати запис"
-            >
-              <Trash2 size={18} />
-            </button>
           </div>
           )
         ) : (
