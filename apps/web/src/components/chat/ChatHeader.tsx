@@ -29,8 +29,8 @@ export default function ChatHeader({
     : null;
 
   return (
-    <div className="px-3 sm:px-5 py-2 sm:py-3 border-b border-white/20 flex items-center justify-between gap-2 backdrop-blur-xl bg-white/20">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+    <div className="px-3 sm:px-4 py-2 border-b border-white/20 flex items-center justify-between gap-2 backdrop-blur-xl bg-white/20">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <button
           type="button"
           onClick={onClose}
@@ -42,22 +42,22 @@ export default function ChatHeader({
 
         <div className="relative shrink-0">
           <div
-            className={`w-9 h-9 sm:w-10 sm:h-10 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
+            className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
           >
             {avatarInitials}
           </div>
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-gray-800 text-sm sm:text-base truncate leading-tight">
+          <h3 className="font-semibold text-gray-800 text-sm truncate leading-tight">
             {displayName}
           </h3>
           {isOnline ? (
-            <p className="text-[11px] sm:text-xs text-sky-500 font-medium truncate leading-tight">
+            <p className="text-[11px] text-sky-500 font-medium truncate leading-tight">
               В мережі
             </p>
           ) : lastSeenLabel ? (
-            <p className="text-[11px] sm:text-xs text-gray-500 truncate leading-tight">
+            <p className="text-[11px] text-gray-500 truncate leading-tight">
               {lastSeenLabel}
             </p>
           ) : null}

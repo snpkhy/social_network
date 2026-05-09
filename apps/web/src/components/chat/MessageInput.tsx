@@ -397,13 +397,14 @@ export default function MessageInput({
         </div>
       )}
 
-      <div className="px-4 md:px-6 py-3 flex items-center gap-2">
+      <div className="px-3 sm:px-4 py-2 flex items-center gap-1.5">
         {!isRecordingUiMounted && (
           <button
             type="button"
-            className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0"
+            className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all shrink-0"
+            aria-label="Додати файл"
           >
-            <Paperclip size={20} />
+            <Paperclip size={18} />
           </button>
         )}
 
@@ -411,14 +412,14 @@ export default function MessageInput({
           <button
             type="button"
             onClick={handleCancelRecording}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl text-rose-500 hover:bg-rose-50 transition-all ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg text-rose-500 hover:bg-rose-50 transition-all ${
               isRecordingUiVisible
                 ? "translate-y-0 scale-100 opacity-100"
                 : "translate-y-1 scale-[0.96] opacity-0"
             }`}
             title="Скасувати запис"
           >
-            <Trash2 size={20} />
+            <Trash2 size={18} />
           </button>
         )}
 
@@ -426,7 +427,7 @@ export default function MessageInput({
           isHolding && !isLocked ? (
             // Holding (pre-lock) UI: timer + slide-to-cancel hint, no buttons.
             <div
-              className={`grid h-[42px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 pl-4 pr-3 backdrop-blur-xl border rounded-xl overflow-hidden shadow-inner transition-all duration-200 ease-out ${
+              className={`grid h-[36px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2.5 pl-3 pr-3 backdrop-blur-xl border rounded-lg overflow-hidden shadow-inner transition-all duration-200 ease-out ${
                 pendingCancel
                   ? "bg-rose-50/70 border-rose-200/60"
                   : "bg-violet-50/60 border-violet-200/50"
@@ -469,7 +470,7 @@ export default function MessageInput({
             </div>
           ) : (
           <div
-            className={`grid h-[42px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 pl-4 pr-4 backdrop-blur-xl bg-violet-50/60 border border-violet-200/50 rounded-xl overflow-hidden shadow-inner transition-all duration-200 ease-out ${
+            className={`grid h-[36px] flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2.5 pl-3 pr-3 backdrop-blur-xl bg-violet-50/60 border border-violet-200/50 rounded-lg overflow-hidden shadow-inner transition-all duration-200 ease-out ${
               isRecordingUiVisible
                 ? "translate-y-0 scale-100 opacity-100"
                 : "translate-y-1 scale-[0.98] opacity-0"
@@ -515,7 +516,7 @@ export default function MessageInput({
                   : "Введіть повідомлення..."
             }
             disabled={disabled}
-            className={`flex-1 min-w-0 py-2.5 px-4 backdrop-blur-xl border rounded-xl focus:outline-none transition-all text-sm text-gray-800 placeholder-gray-500 ${
+            className={`flex-1 min-w-0 h-9 px-3.5 backdrop-blur-xl border rounded-lg focus:outline-none transition-all text-sm text-gray-800 placeholder-gray-500 ${
               editingMessage
                 ? "bg-amber-50/60 border-amber-300/60 focus:border-amber-400/70"
                 : "bg-white/40 border-white/30 focus:border-violet-400/50"
@@ -526,9 +527,10 @@ export default function MessageInput({
         {!isRecordingUiMounted && (
           <button
             type="button"
-            className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0"
+            className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all shrink-0"
+            aria-label="Емоджі"
           >
-            <Smile size={20} />
+            <Smile size={18} />
           </button>
         )}
 
@@ -536,7 +538,7 @@ export default function MessageInput({
           <button
             type="button"
             onClick={handlePauseToggle}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-[14px] border border-violet-300/70 bg-white/20 text-violet-600 shadow-sm transition-all duration-200 ease-out hover:bg-white/35 ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg border border-violet-300/70 bg-white/20 text-violet-600 shadow-sm transition-all duration-200 ease-out hover:bg-white/35 ${
               isRecordingUiVisible
                 ? "translate-y-0 scale-100 opacity-100"
                 : "translate-y-1 scale-[0.96] opacity-0"
@@ -559,13 +561,13 @@ export default function MessageInput({
             type="button"
             onClick={handleSendText}
             disabled={disabled}
-            className={`p-2.5 text-white rounded-xl hover:shadow-lg hover:brightness-110 transition-all shadow-md shrink-0 flex items-center justify-center ${
+            className={`flex h-9 w-9 items-center justify-center text-white rounded-lg hover:shadow-lg hover:brightness-110 transition-all shadow-md shrink-0 ${
               editingMessage
                 ? "bg-amber-400 hover:bg-amber-500"
                 : "bg-linear-to-r from-[#8B5CF6] to-[#D946EF]"
             }`}
           >
-            {editingMessage ? <Pencil size={18} /> : <Send size={18} />}
+            {editingMessage ? <Pencil size={16} /> : <Send size={16} />}
           </button>
         ) : (
           <div className="relative shrink-0">
@@ -605,7 +607,7 @@ export default function MessageInput({
                     }
                   : undefined
               }
-              className={`flex h-10 w-10 shrink-0 touch-none select-none items-center justify-center self-center rounded-xl text-white shadow-md hover:shadow-lg hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`flex h-9 w-9 shrink-0 touch-none select-none items-center justify-center self-center rounded-lg text-white shadow-md hover:shadow-lg hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
                 pendingCancel
                   ? "bg-linear-to-r from-rose-500 to-rose-600"
                   : isRecordingUiMounted || isHolding
@@ -627,11 +629,11 @@ export default function MessageInput({
               }
             >
               {pendingCancel ? (
-                <Trash2 size={18} />
+                <Trash2 size={16} />
               ) : isVoiceRecordingActive || isRecordingUiMounted ? (
-                <span className="block h-4 w-4 rounded-[4px] bg-current shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
+                <span className="block h-3.5 w-3.5 rounded-[4px] bg-current shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
               ) : (
-                <Mic size={18} />
+                <Mic size={16} />
               )}
             </button>
           </div>
