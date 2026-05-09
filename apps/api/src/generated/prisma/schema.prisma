@@ -27,6 +27,7 @@ model User {
   messages                Message[]
   messageReactions        MessageReaction[]
   media                   Media[]
+  calls                   Call[]
   chatKeyEnvelopes        ChatKeyEnvelope[] @relation("ChatKeyEnvelopeRecipient")
   createdChatKeyEnvelopes ChatKeyEnvelope[] @relation("ChatKeyEnvelopeCreator")
 
@@ -43,6 +44,7 @@ model Chat {
   members      ChatMember[]
   messages     Message[]
   keyEnvelopes ChatKeyEnvelope[]
+  calls        Call[]
 }
 
 model ChatMember {
@@ -75,6 +77,9 @@ model Message {
   keyVersion        Int       @default(0)
   editedAt          DateTime?
   deletedAt         DateTime?
+
+  callId String? @unique
+  call   Call?   @relation(fields: [callId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -144,4 +149,28 @@ enum MediaType {
   IMAGE
   FILE
   VOICE
+}
+
+model Call {
+  id        String     @id @default(uuid())
+  chatId    String
+  callerId  String
+  status    CallStatus
+  startedAt DateTime   @default(now())
+  endedAt   DateTime?
+  duration  Int? // Duration in seconds
+
+  chat    Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  caller  User     @relation(fields: [callerId], references: [id], onDelete: Cascade)
+  message Message?
+
+  @@index([chatId, startedAt])
+}
+
+enum CallStatus {
+  RINGING
+  ONGOING
+  MISSED
+  REJECTED
+  COMPLETED
 }

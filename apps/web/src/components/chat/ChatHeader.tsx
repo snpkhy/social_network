@@ -9,9 +9,17 @@ interface ChatHeaderProps {
   displayName: string;
   otherMember: ChatMember | undefined;
   onClose: () => void;
+  onStartAudioCall?: () => void;
+  callDisabled?: boolean;
 }
 
-export default function ChatHeader({ displayName, otherMember, onClose }: ChatHeaderProps) {
+export default function ChatHeader({
+  displayName,
+  otherMember,
+  onClose,
+  onStartAudioCall,
+  callDisabled = false,
+}: ChatHeaderProps) {
   const avatarInitials = initialsFromUsername(displayName);
   const colorClass = getAvatarColorClass(displayName);
   const isOnline = otherMember?.user?.online;
@@ -54,7 +62,13 @@ export default function ChatHeader({ displayName, otherMember, onClose }: ChatHe
       </div>
 
       <div className="flex gap-1 sm:gap-2 shrink-0">
-        <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
+        <button
+          type="button"
+          onClick={onStartAudioCall}
+          disabled={callDisabled || !onStartAudioCall}
+          className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Аудіодзвінок"
+        >
           <Phone size={20} />
         </button>
         <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">

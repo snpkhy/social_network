@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -9,6 +8,7 @@ import MessageList from "@/components/chat/MessageList";
 import MessageInput from "@/components/chat/MessageInput";
 import SelectionToolbar from "@/components/chat/SelectionToolbar";
 import { useChatMessages } from "@/hooks/useChatMessages";
+import { useCall } from "@/components/call/CallProvider";
 import type { Chat, ChatMember, Message } from "@/types/chat";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
@@ -86,6 +86,24 @@ export default function ChatView({
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
   const displayName = otherMember?.user?.username ?? "Чат";
+
+  const { startAudioCall, status: callStatus } = useCall();
+  const handleStartAudioCall = useCallback(() => {
+    if (!otherMember || otherMember.userId === currentUserId) return;
+    startAudioCall(
+      {
+        userId: otherMember.userId,
+        username: otherMember.user?.username ?? "Виклик",
+        avatarUrl: otherMember.user?.avatarUrl ?? null,
+      },
+      chat.id,
+    );
+  }, [chat.id, currentUserId, otherMember, startAudioCall]);
+
+  const canCall =
+    !!otherMember &&
+    otherMember.userId !== currentUserId &&
+    chat.type !== "GROUP";
 
   const handleReply = useCallback((message: Message) => {
     setReplyTo(message);
@@ -249,6 +267,8 @@ export default function ChatView({
           displayName={displayName}
           otherMember={otherMember}
           onClose={onClose}
+          {...(canCall ? { onStartAudioCall: handleStartAudioCall } : {})}
+          callDisabled={callStatus !== "idle"}
         />
 
         <MessageList
