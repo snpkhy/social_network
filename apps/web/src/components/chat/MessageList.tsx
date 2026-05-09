@@ -28,6 +28,7 @@ export default function MessageList({
   roomKey,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
+  const prevLengthRef = useRef(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const messageById = useMemo(
@@ -36,17 +37,36 @@ export default function MessageList({
   );
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
 
-    setTimeout(() => {
-      if (isInitialLoad.current) {
+    const wasInitial = isInitialLoad.current;
+    const newCount = messages.length;
+    const previousCount = prevLengthRef.current;
+    prevLengthRef.current = newCount;
+
+    if (wasInitial) {
+      setTimeout(() => {
         if (containerRef.current) {
           containerRef.current.scrollTop = containerRef.current.scrollHeight;
         }
         isInitialLoad.current = false;
-      } else {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-      }
+      }, 0);
+      return;
+    }
+
+    // Only auto-scroll when a NEW message appears (length grew). In-place
+    // updates (reactions, edits) must not yank the user away from where
+    // they were reading.
+    if (newCount <= previousCount) return;
+
+    // And even then, only if the user was already near the bottom.
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    if (distanceFromBottom > 120) return;
+
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, 0);
   }, [messages]);
 
