@@ -132,3 +132,18 @@
 .animation-delay-4000 {
   animation-delay: 4s;
 }
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-breathe {
+  animation: breathe 3.5s ease-in-out infinite;
+}
