@@ -235,4 +235,23 @@ export const api = {
       })
       .then((res) => res.data);
   },
+
+  async sendVideoMessage(chatId: string, videoBlob: Blob, durationMs: number, tempId: string) {
+    const form = new FormData();
+    form.append("file", videoBlob, "video.webm");
+    form.append("durationMs", String(durationMs));
+    form.append("tempId", tempId);
+    return $api
+      .post(`/video-messages/${chatId}`, form, {
+        transformRequest: [
+          (data, headers) => {
+            if (data instanceof FormData) {
+              delete (headers as Record<string, string>)["Content-Type"];
+            }
+            return data;
+          },
+        ],
+      })
+      .then((res) => res.data);
+  },
 };

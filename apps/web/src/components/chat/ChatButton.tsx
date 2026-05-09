@@ -27,7 +27,8 @@ export default function ChatButton({
   const lastMessage = chat.messages?.[0];
   let lastMessageText = "Немає повідомлень";
   if (lastMessage) {
-    if (lastMessage.voiceUrl) lastMessageText = "🎤 Голосове повідомлення";
+    if (lastMessage.videoUrl) lastMessageText = "📹 Відеоповідомлення";
+    else if (lastMessage.voiceUrl) lastMessageText = "🎤 Голосове повідомлення";
     else if (lastMessage.text) lastMessageText = lastMessage.text;
     else if (lastMessage.encryptedPayload) lastMessageText = "Зашифроване повідомлення";
   }

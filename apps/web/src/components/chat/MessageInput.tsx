@@ -12,9 +12,11 @@ import {
   X,
   Lock,
   ChevronUp,
+  Video,
 } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import LiveRecordingWaveform from "./LiveRecordingWaveform";
+import VideoRecorderOverlay from "./VideoRecorderOverlay";
 import type { Message } from "@/types/chat";
 
 const LOCK_THRESHOLD_PX = 56;
@@ -24,6 +26,7 @@ const MIN_HOLD_MS = 400;
 interface MessageInputProps {
   onSend: (text: string) => void;
   onSendVoice?: (blob: Blob, durationMs: number) => void;
+  onSendVideo?: (blob: Blob, durationMs: number) => void;
   onCancelEdit?: () => void;
   editingMessage?: Message | null;
   disabled?: boolean;
@@ -32,10 +35,12 @@ interface MessageInputProps {
 export default function MessageInput({
   onSend,
   onSendVoice,
+  onSendVideo,
   onCancelEdit,
   editingMessage = null,
   disabled = false,
 }: MessageInputProps) {
+  const [videoOverlayOpen, setVideoOverlayOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [isStartingRecording, setIsStartingRecording] = useState(false);
   const [isPausedRecording, setIsPausedRecording] = useState(false);
@@ -534,6 +539,18 @@ export default function MessageInput({
           </button>
         )}
 
+        {!isRecordingUiMounted && !message.trim() && onSendVideo && (
+          <button
+            type="button"
+            onClick={() => setVideoOverlayOpen(true)}
+            disabled={disabled || !!editingMessage}
+            className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+            aria-label="Записати відео"
+          >
+            <Video size={18} />
+          </button>
+        )}
+
         {isRecordingUiMounted && !(isHolding && !isLocked) && (
           <button
             type="button"
@@ -639,6 +656,14 @@ export default function MessageInput({
           </div>
         )}
       </div>
+
+      {onSendVideo && (
+        <VideoRecorderOverlay
+          open={videoOverlayOpen}
+          onClose={() => setVideoOverlayOpen(false)}
+          onSend={(blob, durationMs) => onSendVideo(blob, durationMs)}
+        />
+      )}
     </div>
   );
 }

@@ -160,6 +160,8 @@ exports.Prisma.MessageScalarFieldEnum = {
   mediaUrl: 'mediaUrl',
   voiceUrl: 'voiceUrl',
   voiceDurationMs: 'voiceDurationMs',
+  videoUrl: 'videoUrl',
+  videoDurationMs: 'videoDurationMs',
   encryptedPayload: 'encryptedPayload',
   encryptionIv: 'encryptionIv',
   encryptionVersion: 'encryptionVersion',

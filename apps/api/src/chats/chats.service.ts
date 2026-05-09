@@ -56,6 +56,7 @@ export class ChatsService {
     senderId: true,
     text: true,
     voiceUrl: true,
+    videoUrl: true,
     createdAt: true,
     deletedAt: true,
     sender: {

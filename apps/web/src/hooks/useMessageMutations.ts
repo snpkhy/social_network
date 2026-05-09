@@ -135,6 +135,44 @@ export function useMessageMutations(
     [chat, currentUserId, dispatch, socketRef],
   );
 
+  const sendVideoMessage = useCallback(
+    async (blob: Blob, durationMs: number) => {
+      if (!socketRef.current || !currentUserId || !chat) {
+        return;
+      }
+
+      setSendError(null);
+      setSending(true);
+
+      const tempId = `temp-video-${Date.now()}`;
+      try {
+        const optimisticMessage: Message = {
+          id: tempId,
+          chatId: chat.id,
+          senderId: currentUserId,
+          videoUrl: URL.createObjectURL(blob),
+          videoDurationMs: durationMs,
+          createdAt: new Date().toISOString(),
+          sender: { id: currentUserId, username: "Ви" },
+        };
+
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+
+        await api.sendVideoMessage(chat.id, blob, durationMs, tempId);
+      } catch (error) {
+        console.error("Failed to send video message", error);
+        setSendError(
+          error instanceof Error
+            ? error.message
+            : "Не вдалося відправити відеоповідомлення.",
+        );
+      } finally {
+        setSending(false);
+      }
+    },
+    [chat, currentUserId, dispatch, socketRef],
+  );
+
   const toggleReaction = useCallback(
     async (messageId: string, emoji: string) => {
       if (!chatId) {
@@ -259,6 +297,7 @@ export function useMessageMutations(
   return {
     sendMessage,
     sendVoiceMessage,
+    sendVideoMessage,
     toggleReaction,
     deleteMessage,
     deleteMessageForEveryone,

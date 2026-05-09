@@ -44,6 +44,7 @@ export default function ChatView({
     loading,
     sendMessage,
     sendVoiceMessage,
+    sendVideoMessage,
     toggleReaction,
     deleteMessage,
     deleteMessageForEveryone,
@@ -292,7 +293,7 @@ export default function ChatView({
                 {replyTo.sender?.username ?? "Повідомлення"}
               </p>
               <p className="text-sm text-slate-600 truncate">
-                {replyTo.text ?? (replyTo.voiceUrl ? "🎤 Голосове повідомлення" : "Повідомлення")}
+                {replyTo.text ?? (replyTo.videoUrl ? "📹 Відеоповідомлення" : replyTo.voiceUrl ? "🎤 Голосове повідомлення" : "Повідомлення")}
               </p>
             </div>
             <button
@@ -316,6 +317,7 @@ export default function ChatView({
           <MessageInput
             onSend={handleSendOrEdit}
             onSendVoice={sendVoiceMessage}
+            onSendVideo={sendVideoMessage}
             editingMessage={editingMessage}
             onCancelEdit={() => setEditingMessage(null)}
             disabled={sending}
