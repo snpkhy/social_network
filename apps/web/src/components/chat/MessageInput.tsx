@@ -19,6 +19,7 @@ import type { Message } from "@/types/chat";
 
 const LOCK_THRESHOLD_PX = 56;
 const CANCEL_THRESHOLD_PX = 80;
+const MIN_HOLD_MS = 400;
 
 interface MessageInputProps {
   onSend: (text: string) => void;
@@ -47,9 +48,11 @@ export default function MessageInput({
   const [holdDeltaX, setHoldDeltaX] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const holdStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const holdStartTimeRef = useRef<number>(0);
   const holdActivePointerIdRef = useRef<number | null>(null);
   const pendingCancelRef = useRef(false);
   const isLockedRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
   const {
     isRecording,
     durationMs,
@@ -200,12 +203,10 @@ export default function MessageInput({
   const handleMicPointerDown = async (
     e: React.PointerEvent<HTMLButtonElement>,
   ) => {
-    if (e.pointerType === "mouse") {
-      // Desktop falls back to onClick toggle below.
-      return;
-    }
     if (disabled || !!editingMessage) return;
     if (isVoiceRecordingActive || isLocked) return;
+    // Only react to the primary mouse button.
+    if (e.pointerType === "mouse" && e.button !== 0) return;
 
     e.preventDefault();
     try {
@@ -216,6 +217,7 @@ export default function MessageInput({
 
     holdActivePointerIdRef.current = e.pointerId;
     holdStartPosRef.current = { x: e.clientX, y: e.clientY };
+    holdStartTimeRef.current = Date.now();
     setHoldDeltaY(0);
     setHoldDeltaX(0);
     setPendingCancel(false);
@@ -256,6 +258,10 @@ export default function MessageInput({
     if (holdActivePointerIdRef.current !== e.pointerId) return;
     holdActivePointerIdRef.current = null;
 
+    // The browser fires a synthetic click right after pointerup for both
+    // mouse and touch on disabled-but-now-enabled controls. Suppress it.
+    suppressNextClickRef.current = true;
+
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -271,6 +277,7 @@ export default function MessageInput({
       return;
     }
 
+    const heldMs = Date.now() - holdStartTimeRef.current;
     setIsHolding(false);
     holdStartPosRef.current = null;
     setHoldDeltaY(0);
@@ -279,6 +286,9 @@ export default function MessageInput({
     if (pendingCancelRef.current) {
       pendingCancelRef.current = false;
       setPendingCancel(false);
+      handleCancelRecording();
+    } else if (heldMs < MIN_HOLD_MS) {
+      // Too short — likely an accidental tap/click. Discard silently.
       handleCancelRecording();
     } else {
       handleStopRecording();
@@ -307,7 +317,14 @@ export default function MessageInput({
   };
 
   const handleMicClick = () => {
-    // Desktop click-to-toggle. On touch this is suppressed by preventDefault in pointerdown.
+    // The pointerdown gesture is the primary input. We only fall through to
+    // click for keyboard activation (Enter/Space) — there's no pointerup
+    // before that click, so suppressNextClickRef stays false. For mouse and
+    // touch, suppressNextClickRef was set in pointerup and we ignore here.
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
     if (disabled || !!editingMessage) return;
     if (isVoiceRecordingActive || isLocked) {
       handleStopRecording();
