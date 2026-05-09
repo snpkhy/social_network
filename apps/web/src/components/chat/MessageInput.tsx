@@ -575,11 +575,7 @@ export default function MessageInput({
               onPointerMove={handleMicPointerMove}
               onPointerUp={handleMicPointerUp}
               onPointerCancel={handleMicPointerCancel}
-              onClick={
-                isHolding || isLocked || isVoiceRecordingActive
-                  ? undefined
-                  : handleMicClick
-              }
+              onClick={handleMicClick}
               disabled={
                 (disabled && !isVoiceRecordingActive) ||
                 (isRecordingUiMounted && !isVoiceRecordingActive && !isLocked && !isHolding) ||
