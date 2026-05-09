@@ -1,4 +1,5 @@
 import { initialsFromUsername } from "@/lib/userDisplay";
+import StatusOrb from "@/components/online/StatusOrb";
 
 interface SidebarUserCardProps {
   user?: {
@@ -24,9 +25,7 @@ export default function SidebarUserCard({ user, loading }: SidebarUserCardProps)
             loading ? '…' : initials
           )}
         </div>
-        {user?.online ? (
-          <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white" />
-        ) : null}
+        <StatusOrb online={!!user?.online} size="md" anchored />
       </div>
       <div className="min-w-0">
         <div className="text-gray-900 font-semibold truncate">
