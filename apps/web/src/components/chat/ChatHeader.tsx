@@ -3,6 +3,7 @@
 import { X, Phone, Video, MoreVertical, ArrowLeft } from 'lucide-react';
 import { getAvatarColorClass } from '@/lib/avatarColors';
 import { initialsFromUsername } from '@/lib/userDisplay';
+import { formatLastSeen } from '@/lib/lastSeen';
 import type { ChatMember } from '@/types/chat';
 
 interface ChatHeaderProps {
@@ -23,66 +24,77 @@ export default function ChatHeader({
   const avatarInitials = initialsFromUsername(displayName);
   const colorClass = getAvatarColorClass(displayName);
   const isOnline = otherMember?.user?.online;
+  const lastSeenLabel = !isOnline
+    ? formatLastSeen(otherMember?.user?.lastSeen)
+    : null;
 
   return (
-    <div className="px-5 py-3 border-b border-white/20 flex items-center justify-between backdrop-blur-xl bg-white/20">
-      <div className="flex items-center gap-4 min-w-0 pr-4">
+    <div className="px-3 sm:px-4 py-2 border-b border-white/20 flex items-center justify-between gap-2 backdrop-blur-xl bg-white/20">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <button
           type="button"
           onClick={onClose}
-          className="md:hidden p-2 text-gray-600 hover:text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all shrink-0"
+          className="md:hidden p-1.5 text-gray-600 hover:text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all shrink-0"
+          aria-label="Назад"
         >
           <ArrowLeft size={20} />
         </button>
 
         <div className="relative shrink-0">
-          <div className={`w-10 h-10 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}>
+          <div
+            className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
+          >
             {avatarInitials}
           </div>
-          {isOnline && (
-            <div className="absolute bottom-0 right-0 flex items-center justify-center">
-              <span className="absolute w-3.5 h-3.5 bg-emerald-400 rounded-full animate-ping opacity-75" />
-              <span className="relative w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full" />
-            </div>
-          )}
         </div>
 
-        <div className="min-w-0">
-          <h3 className="font-semibold text-gray-800 truncate">{displayName}</h3>
-          {isOnline && (
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <p className="text-xs text-emerald-600 font-medium truncate">В мережі</p>
-            </div>
-          )}
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold text-gray-800 text-sm truncate leading-tight">
+            {displayName}
+          </h3>
+          {isOnline ? (
+            <p className="text-[11px] text-sky-500 font-medium truncate leading-tight">
+              В мережі
+            </p>
+          ) : lastSeenLabel ? (
+            <p className="text-[11px] text-gray-500 truncate leading-tight">
+              {lastSeenLabel}
+            </p>
+          ) : null}
         </div>
       </div>
 
-      <div className="flex gap-1 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <button
           type="button"
           onClick={onStartAudioCall}
           disabled={callDisabled || !onStartAudioCall}
-          className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Аудіодзвінок"
         >
-          <Phone size={20} />
+          <Phone size={18} />
         </button>
-        <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
-          <Video size={20} />
+        <button
+          type="button"
+          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all"
+          aria-label="Відеодзвінок"
+        >
+          <Video size={18} />
         </button>
-        <button type="button" className="p-2.5 text-violet-500 hover:bg-violet-100/50 rounded-xl transition-all">
-          <MoreVertical size={20} />
+        <button
+          type="button"
+          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all"
+          aria-label="Більше"
+        >
+          <MoreVertical size={18} />
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="p-2.5 text-rose-500 hover:bg-rose-100/50 rounded-xl transition-all ml-2"
+          className="hidden md:inline-flex p-2 text-rose-500 hover:bg-rose-100/50 rounded-lg transition-all ml-1"
+          aria-label="Закрити чат"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
       </div>
     </div>

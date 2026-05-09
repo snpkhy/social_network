@@ -2,6 +2,7 @@
 
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import StatusOrb from "@/components/online/StatusOrb";
 import type { Chat, ChatMember } from "@/types/chat";
 
 interface ChatButtonProps {
@@ -64,12 +65,8 @@ export default function ChatButton({
           >
             {avatarInitials}
           </div>
-          {isOnline && (
-            <div className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center">
-              <span className="absolute w-3.5 h-3.5 bg-emerald-400 rounded-full animate-ping opacity-75" />
-              <span className="relative w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full" />
-            </div>
-          )}
+          <StatusOrb online={!!isOnline} size="sm" anchored />
+
           {unreadCount > 0 && (
             <div className="absolute -top-1 -right-1 w-5 h-5 bg-linear-to-r from-violet-400 to-rose-500 rounded-full flex items-center justify-center border-2 border-white">
               <span className="text-xs text-white font-bold">

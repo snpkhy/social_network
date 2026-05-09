@@ -25,7 +25,10 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
   const audioChunksRef = useRef<Blob[]>([]);
   const startTimeRef = useRef<number>(0);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  
+  // True while getUserMedia is in flight; flipped on cancel so the post-await
+  // setup can bail out instead of starting an orphan MediaRecorder.
+  const cancelDuringStartRef = useRef(false);
+
   // Додаємо ref для збереження resolve-функції промісу зупинки
   const onStopResolverRef = useRef<((blob: Blob | null) => void) | null>(null);
 
@@ -46,8 +49,15 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
   }, []);
 
   const startRecording = useCallback(async () => {
+    cancelDuringStartRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (cancelDuringStartRef.current) {
+        // User released the mic before getUserMedia resolved.
+        cancelDuringStartRef.current = false;
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       let mimeType = "audio/webm;codecs=opus";
       if (typeof MediaRecorder.isTypeSupported === "function") {
         if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
@@ -127,13 +137,16 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
 
   const cancelRecording = useCallback(() => {
     audioChunksRef.current = []; // Clear chunks so blob is not generated/usable
-    
+    // If startRecording is still awaiting getUserMedia, mark cancel so the
+    // continuation discards the stream instead of starting a recorder.
+    cancelDuringStartRef.current = true;
+
     // Якщо хтось чекав на результат у Promise, повертаємо null
     if (onStopResolverRef.current) {
       onStopResolverRef.current(null);
       onStopResolverRef.current = null;
     }
-    
+
     cleanup();
     setAudioBlob(null);
     setDurationMs(0);

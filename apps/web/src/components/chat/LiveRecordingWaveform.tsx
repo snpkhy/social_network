@@ -193,9 +193,9 @@ export default function LiveRecordingWaveform({ stream, onVolumeChange }: LiveRe
   }, [stream, hasAudioContextError, onVolumeChange]);
 
   return (
-    <canvas 
-      ref={canvasRef} 
-      className="block w-full h-[24px] min-w-[100px] opacity-80"
+    <canvas
+      ref={canvasRef}
+      className="block w-full h-[22px] opacity-80"
     />
   );
 }

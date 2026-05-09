@@ -146,7 +146,7 @@ export default function VoiceMessageBubble({
       <div className={`flex ${isSent ? "justify-end" : "justify-start"} w-full`}>
         <div
           onContextMenu={onContextMenu}
-          className={`max-w-[min(84vw,380px)] sm:max-w-sm w-64 md:w-72 px-3 py-2.5 rounded-[22px] shadow-sm flex flex-col gap-1 ${
+          className={`max-w-[min(84vw,360px)] sm:max-w-sm w-56 md:w-64 px-2.5 py-2 rounded-[20px] shadow-sm flex flex-col gap-1 ${
             isSent
               ? "bg-linear-to-r from-violet-400 to-rose-400 text-white rounded-br-md"
               : "bg-white/70 backdrop-blur-xl border border-white/40 text-gray-800 rounded-bl-md shadow-md"
@@ -183,34 +183,34 @@ export default function VoiceMessageBubble({
             </div>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               onClick={togglePlay}
               disabled={isLoading || !!error}
-              className={`flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed ${
+              className={`flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed ${
                 isSent
                   ? "bg-white/20 hover:bg-white/30 text-white"
                   : "bg-violet-100 hover:bg-violet-200 text-violet-600"
               }`}
             >
               {isLoading ? (
-                <Loader2 size={20} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
               ) : isPlaying ? (
-                <Pause size={20} fill="currentColor" />
+                <Pause size={16} fill="currentColor" />
               ) : (
                 <Play
-                  size={20}
+                  size={16}
                   fill="currentColor"
                   className="translate-x-0.5"
                 />
               )}
             </button>
 
-            <div className="flex-1 flex flex-col justify-center">
+            <div className="flex-1 min-w-0 flex flex-col justify-center">
               {/* Custom Waveform Progress */}
               <div
                 ref={progressRef}
-                className={`flex items-end gap-[2px] h-6 w-full py-1 ${isLoading || !!error ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+                className={`flex items-end gap-[2px] h-5 w-full ${isLoading || !!error ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                 onClick={handleSeek}
               >
                 {waveform.map((heightPerc, i) => {
