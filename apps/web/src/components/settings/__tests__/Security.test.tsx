@@ -8,6 +8,9 @@ vi.mock('@/components/settings/componentsForSettings/HeaderForSettings', () => (
 vi.mock('@/components/settings/componentsForSettings/SettingsContentLayout', () => ({
   default: ({ children }: any) => <div data-testid="settings-layout">{children}</div>
 }));
+vi.mock('react-redux', () => ({
+  useDispatch: () => vi.fn(),
+}));
 
 describe('Security Settings Page', () => {
   it('renders the core layout and header successfully', () => {

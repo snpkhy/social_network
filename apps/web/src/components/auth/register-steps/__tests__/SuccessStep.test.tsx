@@ -1,20 +1,16 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SuccessStep from '../SuccessStep';
-import { useRouter } from 'next/navigation';
 
-vi.mock('next/navigation', () => ({
-  useRouter: vi.fn(),
-}));
+const mockAssign = vi.fn();
+Object.defineProperty(window, 'location', {
+  value: { assign: mockAssign, href: '' },
+  writable: true,
+});
 
 describe('Register SuccessStep', () => {
-  const mockPush = vi.fn();
-
   beforeEach(() => {
     vi.clearAllMocks();
-    (useRouter as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      push: mockPush,
-    });
   });
 
   it('renders correctly with default message', () => {
@@ -33,7 +29,7 @@ describe('Register SuccessStep', () => {
   it('navigates to /home when Go to Feed button is clicked', () => {
     render(<SuccessStep />);
     fireEvent.click(screen.getByRole('button', { name: /go to feed/i }));
-    expect(mockPush).toHaveBeenCalledWith('/home');
+    expect(mockAssign).toHaveBeenCalledWith('/home');
   });
 
   it('auto-redirects to /home after 5 seconds', async () => {
@@ -42,7 +38,7 @@ describe('Register SuccessStep', () => {
 
     vi.advanceTimersByTime(5000);
 
-    expect(mockPush).toHaveBeenCalledWith('/home');
+    expect(mockAssign).toHaveBeenCalledWith('/home');
     vi.useRealTimers();
   });
 });

@@ -1,18 +1,36 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
 
-type CreateMessagePayload = {
-  text?: string;
-  mediaUrl?: string;
+type MessageEncryptionPayload = {
   encryptedPayload?: string;
   encryptionIv?: string;
   encryptionVersion?: number;
   keyVersion?: number;
 };
 
+type CreateMessagePayload = MessageEncryptionPayload & {
+  text?: string;
+  mediaUrl?: string;
+  replyToMessageId?: string;
+};
+
+type EditMessagePayload = MessageEncryptionPayload;
+
+type BulkEditMessagePayloadItem = EditMessagePayload & {
+  messageId: string;
+};
+
 @Injectable()
 export class MessagesService {
+  private readonly maxReactionsPerMessagePerUser = 3;
+  private readonly maxBulkMessageMutationSize = 100;
+
   private readonly senderSelect = {
     id: true,
     username: true,
@@ -20,6 +38,43 @@ export class MessagesService {
     online: true,
     lastSeen: true,
   } as const;
+
+  private readonly reactionUserSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  private readonly replyPreviewSelect = {
+    id: true,
+    senderId: true,
+    text: true,
+    voiceUrl: true,
+    createdAt: true,
+    deletedAt: true,
+    sender: {
+      select: this.senderSelect,
+    },
+  } as const;
+
+  private readonly messageInclude = {
+    sender: {
+      select: this.senderSelect,
+    },
+    reactions: {
+      orderBy: { createdAt: 'asc' as const },
+      include: {
+        user: {
+          select: this.reactionUserSelect,
+        },
+      },
+    },
+    replyToMessage: {
+      select: this.replyPreviewSelect,
+    },
+  };
 
   constructor(
     private readonly prisma: PrismaService,
@@ -30,13 +85,12 @@ export class MessagesService {
     await this.chatsService.assertMember(chatId, userId);
 
     return this.prisma.message.findMany({
-      where: { chatId },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        sender: {
-          select: this.senderSelect,
-        },
+      where: {
+        chatId,
+        deletedAt: null,
       },
+      orderBy: { createdAt: 'asc' },
+      include: this.messageInclude,
     });
   }
 
@@ -47,19 +101,439 @@ export class MessagesService {
   ) {
     await this.chatsService.assertMember(chatId, senderId);
 
-    const normalizedEncryptedPayload =
-      payload.encryptedPayload?.trim() || undefined;
-    const normalizedEncryptionIv = payload.encryptionIv?.trim() || undefined;
+    const encryptionPayload = this.normalizeEncryptedPayload(payload);
+    const replyToMessageId = payload.replyToMessageId?.trim() || undefined;
+
+    await this.assertReplyTarget(chatId, replyToMessageId);
+
+    return this.prisma.message.create({
+      data: {
+        chatId,
+        senderId,
+        text: undefined,
+        mediaUrl: undefined,
+        encryptedPayload: encryptionPayload.encryptedPayload,
+        encryptionIv: encryptionPayload.encryptionIv,
+        encryptionVersion: encryptionPayload.encryptionVersion,
+        keyVersion: encryptionPayload.keyVersion,
+        replyToMessageId,
+      },
+      include: this.messageInclude,
+    });
+  }
+
+  async editMessage(
+    messageId: string,
+    userId: string,
+    payload: EditMessagePayload,
+  ) {
+    const message = await this.getOwnedMessage(messageId, userId);
+
+    if (message.deletedAt) {
+      throw new BadRequestException('Deleted messages cannot be edited');
+    }
+
+    const encryptionPayload = this.normalizeEncryptedPayload(payload);
+
+    return this.prisma.message.update({
+      where: { id: messageId },
+      data: {
+        text: undefined,
+        mediaUrl: undefined,
+        encryptedPayload: encryptionPayload.encryptedPayload,
+        encryptionIv: encryptionPayload.encryptionIv,
+        encryptionVersion: encryptionPayload.encryptionVersion,
+        keyVersion: encryptionPayload.keyVersion,
+        editedAt: new Date(),
+      },
+      include: this.messageInclude,
+    });
+  }
+
+  async editMessagesBulk(userId: string, items: BulkEditMessagePayloadItem[]) {
+    if (items.length === 0) {
+      throw new BadRequestException('At least one message is required');
+    }
+
+    if (items.length > this.maxBulkMessageMutationSize) {
+      throw new BadRequestException(
+        `Bulk limit is ${this.maxBulkMessageMutationSize} messages`,
+      );
+    }
+
+    const messageIds = items.map((item) => item.messageId);
+    this.assertNoDuplicateMessageIds(messageIds);
+
+    const messages = await this.prisma.message.findMany({
+      where: {
+        id: {
+          in: messageIds,
+        },
+      },
+      select: {
+        id: true,
+        chatId: true,
+        senderId: true,
+        deletedAt: true,
+      },
+    });
+
+    if (messages.length !== messageIds.length) {
+      throw new NotFoundException('One or more messages were not found');
+    }
+
+    const uniqueChatIds = new Set(messages.map((message) => message.chatId));
+    for (const chatId of uniqueChatIds) {
+      await this.chatsService.assertMember(chatId, userId);
+    }
+
+    for (const message of messages) {
+      if (message.senderId !== userId) {
+        throw new ForbiddenException('Only sender can modify message');
+      }
+
+      if (message.deletedAt) {
+        throw new BadRequestException('Deleted messages cannot be edited');
+      }
+    }
+
+    const normalizedItems = items.map((item) => {
+      const encryptionPayload = this.normalizeEncryptedPayload(item);
+      return {
+        ...item,
+        ...encryptionPayload,
+      };
+    });
+
+    await this.prisma.$transaction(
+      normalizedItems.map((item) =>
+        this.prisma.message.update({
+          where: { id: item.messageId },
+          data: {
+            text: undefined,
+            mediaUrl: undefined,
+            encryptedPayload: item.encryptedPayload,
+            encryptionIv: item.encryptionIv,
+            encryptionVersion: item.encryptionVersion,
+            keyVersion: item.keyVersion,
+            editedAt: new Date(),
+          },
+        }),
+      ),
+    );
+
+    const updatedMessages = await this.prisma.message.findMany({
+      where: {
+        id: {
+          in: messageIds,
+        },
+      },
+      include: this.messageInclude,
+    });
+
+    return messageIds
+      .map((messageId) =>
+        updatedMessages.find((message) => message.id === messageId),
+      )
+      .filter((message): message is NonNullable<typeof message> =>
+        Boolean(message),
+      );
+  }
+
+  async deleteMessage(messageId: string, userId: string) {
+    const message = await this.getOwnedMessage(messageId, userId);
+
+    if (message.deletedAt) {
+      return this.prisma.message.findUnique({
+        where: { id: messageId },
+        include: this.messageInclude,
+      });
+    }
+
+    const deletedAt = new Date();
+
+    const [, updatedMessage] = await this.prisma.$transaction([
+      this.prisma.messageReaction.deleteMany({
+        where: {
+          messageId,
+        },
+      }),
+      this.prisma.message.update({
+        where: { id: messageId },
+        data: {
+          text: null,
+          mediaUrl: null,
+          voiceUrl: null,
+          voiceDurationMs: null,
+          encryptedPayload: null,
+          encryptionIv: null,
+          encryptionVersion: 0,
+          keyVersion: 0,
+          editedAt: null,
+          deletedAt,
+        },
+        include: this.messageInclude,
+      }),
+    ]);
+
+    return updatedMessage;
+  }
+
+  /**
+   * Allows any member of a DIRECT chat to delete any message in that chat
+   * (e.g. deleting the other participant's message).
+   * Only available for DIRECT chats — group chats require ownership.
+   */
+  async deleteMessageForEveryone(messageId: string, userId: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+      select: {
+        id: true,
+        chatId: true,
+        senderId: true,
+        deletedAt: true,
+        chat: {
+          select: { type: true },
+        },
+      },
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    if (message.chat.type !== 'DIRECT') {
+      throw new ForbiddenException(
+        'deleteMessageForEveryone is only available in direct chats',
+      );
+    }
+
+    // Ensure the caller is a member of the chat (assertMember throws if not)
+    await this.chatsService.assertMember(message.chatId, userId);
+
+    if (message.deletedAt) {
+      return this.prisma.message.findUnique({
+        where: { id: messageId },
+        include: this.messageInclude,
+      });
+    }
+
+    const deletedAt = new Date();
+
+    const [, updatedMessage] = await this.prisma.$transaction([
+      this.prisma.messageReaction.deleteMany({ where: { messageId } }),
+      this.prisma.message.update({
+        where: { id: messageId },
+        data: {
+          text: null,
+          mediaUrl: null,
+          voiceUrl: null,
+          voiceDurationMs: null,
+          encryptedPayload: null,
+          encryptionIv: null,
+          encryptionVersion: 0,
+          keyVersion: 0,
+          editedAt: null,
+          deletedAt,
+        },
+        include: this.messageInclude,
+      }),
+    ]);
+
+    return updatedMessage;
+  }
+
+  async deleteMessagesBulk(userId: string, messageIds: string[]) {
+    if (messageIds.length === 0) {
+      throw new BadRequestException('At least one message is required');
+    }
+
+    if (messageIds.length > this.maxBulkMessageMutationSize) {
+      throw new BadRequestException(
+        `Bulk limit is ${this.maxBulkMessageMutationSize} messages`,
+      );
+    }
+
+    this.assertNoDuplicateMessageIds(messageIds);
+
+    const messages = await this.prisma.message.findMany({
+      where: {
+        id: {
+          in: messageIds,
+        },
+      },
+      select: {
+        id: true,
+        chatId: true,
+        senderId: true,
+      },
+    });
+
+    if (messages.length !== messageIds.length) {
+      throw new NotFoundException('One or more messages were not found');
+    }
+
+    for (const message of messages) {
+      if (message.senderId !== userId) {
+        throw new ForbiddenException('Only sender can modify message');
+      }
+    }
+
+    const uniqueChatIds = new Set(messages.map((message) => message.chatId));
+    for (const chatId of uniqueChatIds) {
+      await this.chatsService.assertMember(chatId, userId);
+    }
+
+    const deletedAt = new Date();
+
+    await this.prisma.$transaction([
+      this.prisma.messageReaction.deleteMany({
+        where: {
+          messageId: {
+            in: messageIds,
+          },
+        },
+      }),
+      this.prisma.message.updateMany({
+        where: {
+          id: {
+            in: messageIds,
+          },
+        },
+        data: {
+          text: null,
+          mediaUrl: null,
+          voiceUrl: null,
+          voiceDurationMs: null,
+          encryptedPayload: null,
+          encryptionIv: null,
+          encryptionVersion: 0,
+          keyVersion: 0,
+          editedAt: null,
+          deletedAt,
+        },
+      }),
+    ]);
+
+    const updatedMessages = await this.prisma.message.findMany({
+      where: {
+        id: {
+          in: messageIds,
+        },
+      },
+      include: this.messageInclude,
+    });
+
+    return messageIds
+      .map((messageId) =>
+        updatedMessages.find((message) => message.id === messageId),
+      )
+      .filter((message): message is NonNullable<typeof message> =>
+        Boolean(message),
+      );
+  }
+
+  async toggleReaction(messageId: string, userId: string, emoji?: string) {
+    const normalizedEmoji = (emoji ?? '').trim();
+    if (!normalizedEmoji) {
+      throw new BadRequestException('Emoji is required');
+    }
+
+    if (normalizedEmoji.length > 24) {
+      throw new BadRequestException('Emoji is too long');
+    }
+
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+      select: { id: true, chatId: true, deletedAt: true },
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    await this.chatsService.assertMember(message.chatId, userId);
+
+    if (message.deletedAt) {
+      throw new BadRequestException('Cannot react to deleted message');
+    }
+
+    const existingReaction = await this.prisma.messageReaction.findUnique({
+      where: {
+        messageId_userId_emoji: {
+          messageId,
+          userId,
+          emoji: normalizedEmoji,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (existingReaction) {
+      await this.prisma.messageReaction.delete({
+        where: {
+          messageId_userId_emoji: {
+            messageId,
+            userId,
+            emoji: normalizedEmoji,
+          },
+        },
+      });
+    } else {
+      const currentUserReactionsCount = await this.prisma.messageReaction.count(
+        {
+          where: {
+            messageId,
+            userId,
+          },
+        },
+      );
+
+      if (currentUserReactionsCount >= this.maxReactionsPerMessagePerUser) {
+        throw new BadRequestException(
+          `You can add up to ${this.maxReactionsPerMessagePerUser} reactions per message`,
+        );
+      }
+
+      await this.prisma.messageReaction.create({
+        data: {
+          messageId,
+          userId,
+          emoji: normalizedEmoji,
+        },
+      });
+    }
+
+    const reactions = await this.prisma.messageReaction.findMany({
+      where: { messageId },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        user: {
+          select: this.reactionUserSelect,
+        },
+      },
+    });
+
+    return {
+      chatId: message.chatId,
+      messageId,
+      reactions,
+    };
+  }
+
+  private normalizeEncryptedPayload(payload: MessageEncryptionPayload) {
+    const encryptedPayload = payload.encryptedPayload?.trim() || undefined;
+    const encryptionIv = payload.encryptionIv?.trim() || undefined;
     const encryptionVersion = payload.encryptionVersion ?? 1;
     const keyVersion = payload.keyVersion ?? 0;
 
-    if (!normalizedEncryptedPayload) {
+    if (!encryptedPayload) {
       throw new BadRequestException(
         'Messages must include an end-to-end encrypted payload',
       );
     }
 
-    if (!normalizedEncryptionIv) {
+    if (!encryptionIv) {
       throw new BadRequestException('Encrypted messages must include an IV');
     }
 
@@ -69,22 +543,60 @@ export class MessagesService {
       );
     }
 
-    return this.prisma.message.create({
-      data: {
-        chatId,
-        senderId,
-        text: undefined,
-        mediaUrl: undefined,
-        encryptedPayload: normalizedEncryptedPayload,
-        encryptionIv: normalizedEncryptionIv,
-        encryptionVersion,
-        keyVersion,
-      },
-      include: {
-        sender: {
-          select: this.senderSelect,
-        },
+    return {
+      encryptedPayload,
+      encryptionIv,
+      encryptionVersion,
+      keyVersion,
+    };
+  }
+
+  private async assertReplyTarget(chatId: string, replyToMessageId?: string) {
+    if (!replyToMessageId) {
+      return;
+    }
+
+    const replyTarget = await this.prisma.message.findUnique({
+      where: { id: replyToMessageId },
+      select: { id: true, chatId: true },
+    });
+
+    if (!replyTarget || replyTarget.chatId !== chatId) {
+      throw new BadRequestException(
+        'Reply target message not found in this chat',
+      );
+    }
+  }
+
+  private async getOwnedMessage(messageId: string, userId: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+      select: {
+        id: true,
+        chatId: true,
+        senderId: true,
+        deletedAt: true,
       },
     });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    await this.chatsService.assertMember(message.chatId, userId);
+
+    if (message.senderId !== userId) {
+      throw new ForbiddenException('Only sender can modify message');
+    }
+
+    return message;
+  }
+
+  private assertNoDuplicateMessageIds(messageIds: string[]) {
+    const uniqueIds = new Set(messageIds);
+
+    if (uniqueIds.size !== messageIds.length) {
+      throw new BadRequestException('Duplicate message ids are not allowed');
+    }
   }
 }

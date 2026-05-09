@@ -32,8 +32,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await api.login({ phone: formData.phone, password: formData.password });
-      setStatus({ type: "success", message: "Login successful! Redirecting..." }); 
-      setTimeout(() => { window.location.href = "/home"; }, 500);
+      window.location.assign("/home");
     } catch(error: any) {
       setIsSubmitting(false);
       if (error.response?.status === 429) {

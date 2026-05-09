@@ -1,12 +1,24 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { X } from "lucide-react";
 import ChatHeader from "@/components/chat/ChatHeader";
 import MessageList from "@/components/chat/MessageList";
 import MessageInput from "@/components/chat/MessageInput";
+import SelectionToolbar from "@/components/chat/SelectionToolbar";
 import { useChatMessages } from "@/hooks/useChatMessages";
 import { useCall } from "@/components/call/CallProvider";
-import type { Chat, ChatMember } from "@/types/chat";
+import type { Chat, ChatMember, Message } from "@/types/chat";
+import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
+import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
+import CopyToast from "@/components/modal/CopyToast";
+import {
+  enterSelectMode,
+  toggleSelected,
+  clearSelection,
+} from "@/store/selectionSlice";
+import type { RootState } from "@/store/store";
 
 interface ChatViewProps {
   chat: Chat;
@@ -19,16 +31,57 @@ export default function ChatView({
   currentUserId,
   onClose,
 }: ChatViewProps) {
-  const { messages, loading, sendMessage, sendVoiceMessage, sendError, sending } =
-    useChatMessages(chat, currentUserId);
+  const maxReactionsPerMessage = 3;
+  const dispatch = useDispatch();
+  const isDirectChat = chat.type === "DIRECT";
+
+  const { isSelecting, selectedIds } = useSelector(
+    (state: RootState) => state.selection,
+  );
+
+  const {
+    messages,
+    loading,
+    sendMessage,
+    sendVoiceMessage,
+    toggleReaction,
+    deleteMessage,
+    deleteMessageForEveryone,
+    editMessage,
+    sendError,
+    sending,
+  } = useChatMessages(chat, currentUserId);
+
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  const [showCopyToast, setShowCopyToast] = useState(false);
+  const [roomKey] = useState<CryptoKey | null>(null);
+
+  // Clear selection when chat changes
+  useEffect(() => {
+    dispatch(clearSelection());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditingMessage(null);
+    setReplyTo(null);
+  }, [chat.id, dispatch]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        if (isSelecting) {
+          dispatch(clearSelection());
+        } else if (editingMessage) {
+          setEditingMessage(null);
+        } else if (replyTo) {
+          setReplyTo(null);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
+  }, [onClose, replyTo, editingMessage, isSelecting, dispatch]);
 
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
@@ -52,30 +105,237 @@ export default function ChatView({
     otherMember.userId !== currentUserId &&
     chat.type !== "GROUP";
 
+  const handleReply = useCallback((message: Message) => {
+    setReplyTo(message);
+    setEditingMessage(null);
+  }, []);
+
+  const handleCopy = useCallback(async (message: Message) => {
+    const text = message.text ?? "";
+    if (text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        setShowCopyToast(true);
+      } catch (err) {
+        console.error("Failed to copy text:", err);
+      }
+    }
+  }, []);
+
+  // Stub callbacks for future backend integration
+  const handleTranslate = useCallback(() => {
+    // TODO: integrate with translation API
+  }, []);
+
+  const handlePin = useCallback(() => {
+    // TODO: integrate with pin API
+  }, []);
+
+  const handleForward = useCallback(() => {
+    // TODO: integrate with forward API
+  }, []);
+
+  const handleSelect = useCallback(
+    (message: Message) => {
+      dispatch(enterSelectMode(message.id));
+    },
+    [dispatch],
+  );
+
+  const handleToggleSelect = useCallback(
+    (messageId: string) => {
+      dispatch(toggleSelected(messageId));
+    },
+    [dispatch],
+  );
+
+  const handleCancelSelection = useCallback(() => {
+    dispatch(clearSelection());
+  }, [dispatch]);
+
+  const handleBulkDelete = useCallback(async () => {
+    if (selectedIds.length === 0) return;
+    // Each selected message needs to be deleted; split by ownership
+    const selectedMessages = messages.filter((m) => selectedIds.includes(m.id));
+    await Promise.all(
+      selectedMessages.map((m) => {
+        const isMine = m.senderId === currentUserId;
+        if (isMine) {
+          return deleteMessage(m.id);
+        } else if (isDirectChat) {
+          return deleteMessageForEveryone(m.id);
+        }
+        return Promise.resolve();
+      }),
+    );
+    dispatch(clearSelection());
+  }, [
+    selectedIds,
+    messages,
+    currentUserId,
+    isDirectChat,
+    deleteMessage,
+    deleteMessageForEveryone,
+    dispatch,
+  ]);
+
+  const handleDelete = useCallback(
+    (message: Message) => {
+      void deleteMessage(message.id);
+    },
+    [deleteMessage],
+  );
+
+  const handleDeleteForEveryone = useCallback(
+    (message: Message) => {
+      void deleteMessageForEveryone(message.id);
+    },
+    [deleteMessageForEveryone],
+  );
+
+  /** Inline edit: called when user submits text from MessageInput while editing */
+  const handleEdit = useCallback(
+    (message: Message) => {
+      if (message.deletedAt) return;
+      // Open inline edit mode — MessageInput will call handleSendOrEdit
+      setEditingMessage(message);
+      setReplyTo(null);
+    },
+    [],
+  );
+
+  const handleReaction = useCallback(
+    (emoji: string, message: Message) => {
+      const myReactionCount =
+        message.reactions?.filter(
+          (reaction) => reaction.userId === currentUserId,
+        ).length ?? 0;
+      const alreadyReactedWithEmoji =
+        message.reactions?.some(
+          (reaction) =>
+            reaction.userId === currentUserId && reaction.emoji === emoji,
+        ) ?? false;
+
+      if (!alreadyReactedWithEmoji && myReactionCount >= maxReactionsPerMessage) {
+        return;
+      }
+
+      void toggleReaction(message.id, emoji);
+    },
+    [currentUserId, maxReactionsPerMessage, toggleReaction],
+  );
+
+  const handleReactionByMessageId = useCallback(
+    (messageId: string, emoji: string) => {
+      void toggleReaction(messageId, emoji);
+    },
+    [toggleReaction],
+  );
+
+  const contextMenuActions: ContextMenuActions = {
+    onReply: handleReply,
+    onEdit: handleEdit,
+    onCopy: handleCopy,
+    onTranslate: handleTranslate,
+    onPin: handlePin,
+    onForward: handleForward,
+    onSelect: handleSelect,
+    onDelete: handleDelete,
+    onDeleteForEveryone: handleDeleteForEveryone,
+    onReaction: handleReaction,
+    isDirectChat,
+  };
+
+  /** Called when user presses Enter / Send button in MessageInput */
+  const handleSendOrEdit = useCallback(
+    (text: string) => {
+      if (editingMessage) {
+        void editMessage(editingMessage.id, text);
+        setEditingMessage(null);
+      } else {
+        sendMessage(text, { replyToMessageId: replyTo?.id });
+        setReplyTo(null);
+      }
+    },
+    [editingMessage, editMessage, sendMessage, replyTo],
+  );
+
   return (
-    <div className="flex-1 h-full min-h-0 w-full min-w-0 backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300 [isolation:isolate]">
-      <ChatHeader
-        displayName={displayName}
-        otherMember={otherMember}
-        onClose={onClose}
-        {...(canCall ? { onStartAudioCall: handleStartAudioCall } : {})}
-        callDisabled={callStatus !== "idle"}
+    <>
+      <div className="flex-1 h-full min-h-0 w-full min-w-0 backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 transition-all duration-300 [isolation:isolate]">
+        <ChatHeader
+          displayName={displayName}
+          otherMember={otherMember}
+          onClose={onClose}
+          {...(canCall ? { onStartAudioCall: handleStartAudioCall } : {})}
+          callDisabled={callStatus !== "idle"}
+        />
+
+        <MessageList
+          messages={messages}
+          currentUserId={currentUserId}
+          loading={loading}
+          onToggleReaction={handleReactionByMessageId}
+          isGroup={chat.type === "GROUP"}
+          isSelecting={isSelecting}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelect}
+          roomKey={roomKey}
+        />
+
+        {/* Reply preview bar — hidden during selection or editing */}
+        {replyTo && !isSelecting && !editingMessage && (
+          <div className="px-4 md:px-6 py-2 border-t border-white/20 bg-violet-50/60 backdrop-blur-xl flex items-center gap-3">
+            <div className="w-1 h-8 rounded-full bg-violet-400 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-violet-600 truncate">
+                {replyTo.sender?.username ?? "Повідомлення"}
+              </p>
+              <p className="text-sm text-slate-600 truncate">
+                {replyTo.text ?? (replyTo.voiceUrl ? "🎤 Голосове повідомлення" : "Повідомлення")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReplyTo(null)}
+              className="p-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        {/* Bottom bar: SelectionToolbar in select mode, MessageInput otherwise */}
+        {isSelecting ? (
+          <SelectionToolbar
+            selectedCount={selectedIds.length}
+            onCancel={handleCancelSelection}
+            onDelete={handleBulkDelete}
+          />
+        ) : (
+          <MessageInput
+            onSend={handleSendOrEdit}
+            onSendVoice={sendVoiceMessage}
+            editingMessage={editingMessage}
+            onCancelEdit={() => setEditingMessage(null)}
+            disabled={sending}
+          />
+        )}
+
+        {sendError && (
+          <div className="px-4 md:px-6 pb-4">
+            <p className="text-sm text-rose-600">{sendError}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Rendered outside overflow-hidden so position:fixed works correctly */}
+      <ContextWindowForChats {...contextMenuActions} />
+
+      <CopyToast
+        isVisible={showCopyToast}
+        onClose={() => setShowCopyToast(false)}
       />
-
-      <MessageList
-        messages={messages}
-        currentUserId={currentUserId}
-        loading={loading}
-        isGroup={chat.type === "GROUP"}
-      />
-
-      <MessageInput onSend={sendMessage} onSendVoice={sendVoiceMessage} disabled={sending} />
-
-      {sendError && (
-        <div className="px-4 md:px-6 pb-4">
-          <p className="text-sm text-rose-600">{sendError}</p>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

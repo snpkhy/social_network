@@ -25,6 +25,7 @@ model User {
 
   chatMembers             ChatMember[]
   messages                Message[]
+  messageReactions        MessageReaction[]
   media                   Media[]
   calls                   Call[]
   chatKeyEnvelopes        ChatKeyEnvelope[] @relation("ChatKeyEnvelopeRecipient")
@@ -61,9 +62,10 @@ model ChatMember {
 }
 
 model Message {
-  id       String @id @default(uuid())
-  chatId   String
-  senderId String
+  id               String  @id @default(uuid())
+  chatId           String
+  senderId         String
+  replyToMessageId String?
 
   text              String?
   mediaUrl          String?
@@ -71,18 +73,39 @@ model Message {
   voiceDurationMs   Int?
   encryptedPayload  String?
   encryptionIv      String?
-  encryptionVersion Int     @default(0)
-  keyVersion        Int     @default(0)
+  encryptionVersion Int       @default(0)
+  keyVersion        Int       @default(0)
+  editedAt          DateTime?
+  deletedAt         DateTime?
 
   callId String? @unique
   call   Call?   @relation(fields: [callId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
-  chat   Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  chat           Chat              @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender         User              @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  replyToMessage Message?          @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replies        Message[]         @relation("MessageReplies")
+  reactions      MessageReaction[]
 
   @@index([chatId, createdAt])
+  @@index([replyToMessageId])
+}
+
+model MessageReaction {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId, createdAt])
+  @@index([userId])
 }
 
 model ChatKeyEnvelope {

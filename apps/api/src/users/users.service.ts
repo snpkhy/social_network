@@ -34,10 +34,17 @@ export class UsersService {
     private readonly passwordService: PasswordService,
   ) {}
 
+  private normalizePhone(phone: string): string {
+    const digits = phone.replace(/[^\d]/g, '');
+    return `+${digits}`;
+  }
+
   async create(dto: RegisterDto) {
+    const normalizedPhone = this.normalizePhone(dto.phone);
+
     const existingUser = await this.prisma.user.findFirst({
       where: {
-        OR: [{ phone: dto.phone }, { username: dto.username }],
+        OR: [{ phone: normalizedPhone }, { username: dto.username }],
       },
     });
 
@@ -56,7 +63,7 @@ export class UsersService {
       return await this.prisma.user.create({
         data: {
           username: dto.username,
-          phone: dto.phone,
+          phone: normalizedPhone,
           passwordHash: hash,
         },
         select: {
@@ -81,7 +88,7 @@ export class UsersService {
 
   async findByPhone(phone: string): Promise<User | null> {
     return this.prisma.user.findUnique({
-      where: { phone },
+      where: { phone: this.normalizePhone(phone) },
     });
   }
 

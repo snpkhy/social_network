@@ -1,6 +1,24 @@
+import { COUNTRIES } from '@/lib/phone/countries';
+
 export const validatePhone = (phone: string): boolean => {
-  const regex = /^[\d\s+()-]{10,}$/;
-  return regex.test(phone);
+  const digits = phone.replace(/\D/g, '');
+
+  if (digits.length < 7) return false;
+
+  const sortedCountries = [...COUNTRIES].sort(
+    (a, b) => b.dialCode.length - a.dialCode.length,
+  );
+
+  const withPlus = `+${digits}`;
+
+  for (const country of sortedCountries) {
+    if (withPlus.startsWith(country.dialCode)) {
+      const localPart = digits.slice(country.dialCode.length - 1);
+      return country.phoneLengths.includes(localPart.length);
+    }
+  }
+
+  return digits.length >= 10 && digits.length <= 15;
 };
 
 export const validatePasswordStrength = (password: string) => {

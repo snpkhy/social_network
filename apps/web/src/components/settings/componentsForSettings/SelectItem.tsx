@@ -51,14 +51,14 @@ export default function SelectItem({ label, description, options, defaultValue, 
                 <button
                     type="button"
                     onClick={() => setIsOpen(!isOpen)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 border border-white shadow-sm text-violet-600 font-semibold hover:bg-white transition min-w-[120px] justify-between"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 border border-white shadow-sm text-violet-600 font-semibold hover:bg-white transition min-w-30 justify-between"
                 >
                     {selectedLabel}
                     <ChevronDown size={16} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {isOpen && (
-                    <div className="absolute right-0 top-full mt-2 min-w-[160px] rounded-2xl bg-white/95 backdrop-blur-xl shadow-xl border border-white/50 py-2 z-50">
+                    <div className="absolute right-0 top-full mt-2 min-w-40 rounded-2xl bg-white/95 backdrop-blur-xl shadow-xl border border-white/50 py-2 z-50">
                         {options.map((option) => (
                             <button
                                 key={option.value}

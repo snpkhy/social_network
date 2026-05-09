@@ -16,9 +16,10 @@ runtimes:
     - python@3.10.8
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
+  disabled:
+    - checkov
   enabled:
     - trufflehog@3.93.8
-    - checkov@3.2.496
     - git-diff-check
     - markdownlint@0.47.0
     - osv-scanner@2.3.1

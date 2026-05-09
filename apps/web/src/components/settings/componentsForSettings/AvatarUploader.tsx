@@ -28,10 +28,10 @@ export default function AvatarUploader({
             <img
               src={avatarDisplayUrl}
               alt=""
-              className="w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl object-cover shadow-md border border-white/80"
+              className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl object-cover shadow-md border border-white/80"
             />
           ) : (
-            <div className="w-[4.5rem] h-[4.5rem] sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-linear-to-br from-violet-400 to-rose-400 flex items-center justify-center text-white text-xl sm:text-2xl font-semibold shadow-md">
+            <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-linear-to-br from-violet-400 to-rose-400 flex items-center justify-center text-white text-xl sm:text-2xl font-semibold shadow-md">
               {initials}
             </div>
           )}

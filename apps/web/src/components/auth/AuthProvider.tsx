@@ -6,10 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
 
@@ -33,7 +34,7 @@ type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
   logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -43,25 +44,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
   const socketRef = useSocket();
+  const authCheckIdRef = useRef(0);
 
   const checkAuth = useCallback(async () => {
+    const authCheckId = ++authCheckIdRef.current;
+
     try {
       setLoading(true);
       const userData = await api.getMe();
+      if (authCheckId !== authCheckIdRef.current) {
+        return false;
+      }
       setUser(userData);
       setIsAuthenticated(true);
+      return true;
     } catch {
+      if (authCheckId !== authCheckIdRef.current) {
+        return false;
+      }
       setIsAuthenticated(false);
       setUser(null);
+      return false;
     } finally {
-      setLoading(false);
+      if (authCheckId === authCheckIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    if (pathname.startsWith("/auth")) {
+      // Auth screens are public; skip session probing to avoid expected 401 noise.
+      setLoading(false);
+      setIsAuthenticated(false);
+      setUser(null);
+      return;
+    }
+
     checkAuth();
-  }, [checkAuth]);
+  }, [checkAuth, pathname]);
 
   useEffect(() => {
     const socket = socketRef.current;

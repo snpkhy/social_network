@@ -9,6 +9,7 @@ import {
   MaxFileSizeValidator,
   Body,
   ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VoiceMessagesService } from './voice-messages.service';
@@ -34,6 +35,7 @@ export class VoiceMessagesController {
     @Param('chatId') chatId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body('durationMs', ParseIntPipe) durationMs: number,
+    @Body('tempId') tempId: string,
     @UploadedFile(
       new ParseFilePipe({
         fileIsRequired: true,
@@ -47,7 +49,9 @@ export class VoiceMessagesController {
     @Body('encryptionVersion') encryptionVersionStr?: string,
     @Body('keyVersion') keyVersionStr?: string,
   ) {
-    const encryptionVersion = encryptionVersionStr ? parseInt(encryptionVersionStr, 10) : undefined;
+    const encryptionVersion = encryptionVersionStr
+      ? parseInt(encryptionVersionStr, 10)
+      : undefined;
     const keyVersion = keyVersionStr ? parseInt(keyVersionStr, 10) : undefined;
 
     const message = await this.voiceMessagesService.createVoiceMessage(
@@ -60,9 +64,14 @@ export class VoiceMessagesController {
       keyVersion,
     );
 
-    const memberIds = await this.chatsService.getChatMemberIds(chatId);
-    this.realtimeService.emitNewMessage(chatId, memberIds, message);
+    const messagePayload = {
+      ...message,
+      ...(tempId ? { tempId } : {}),
+    };
 
-    return message;
+    const memberIds = await this.chatsService.getChatMemberIds(chatId);
+    this.realtimeService.emitNewMessage(chatId, memberIds, messagePayload);
+
+    return messagePayload;
   }
 }

@@ -50,7 +50,7 @@ describe('AuthCookieService', () => {
         httpOnly: true,
         secure: true,
         sameSite: 'lax',
-        path: '/auth/refresh',
+        path: '/',
       }),
     );
   });
@@ -69,7 +69,7 @@ describe('AuthCookieService', () => {
     );
     expect(response.clearCookie).toHaveBeenCalledWith(
       'refresh_token',
-      expect.objectContaining({ path: '/auth/refresh' }),
+      expect.objectContaining({ path: '/' }),
     );
   });
 });
