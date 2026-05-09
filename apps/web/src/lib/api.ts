@@ -148,6 +148,52 @@ export const api = {
     return $api.get(`/messages/${chatId}`).then((res) => res.data);
   },
 
+  async toggleMessageReaction(messageId: string, emoji: string) {
+    return $api
+      .post(`/messages/${messageId}/reactions`, { emoji })
+      .then((res) => res.data);
+  },
+
+  async editMessage(
+    messageId: string,
+    data: {
+      encryptedPayload: string;
+      encryptionIv: string;
+      encryptionVersion?: number;
+      keyVersion: number;
+    },
+  ) {
+    return $api.patch(`/messages/${messageId}`, data).then((res) => res.data);
+  },
+
+  async editMessagesBulk(
+    items: Array<{
+      messageId: string;
+      encryptedPayload: string;
+      encryptionIv: string;
+      encryptionVersion?: number;
+      keyVersion: number;
+    }>,
+  ) {
+    return $api.patch("/messages/bulk/edit", { items }).then((res) => res.data);
+  },
+
+  async deleteMessage(messageId: string) {
+    return $api.delete(`/messages/${messageId}`).then((res) => res.data);
+  },
+
+  async deleteMessagesBulk(messageIds: string[]) {
+    return $api
+      .delete("/messages/bulk", { data: { messageIds } })
+      .then((res) => res.data);
+  },
+
+  async deleteMessageForEveryone(messageId: string) {
+    return $api
+      .delete(`/messages/${messageId}/for-everyone`)
+      .then((res) => res.data);
+  },
+
   async searchUser(username: string) {
     return $api
       .get(`/users/search?username=${encodeURIComponent(username)}`)

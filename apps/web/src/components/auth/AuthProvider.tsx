@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -33,7 +34,7 @@ type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
   logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -45,18 +46,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const socketRef = useSocket();
+  const authCheckIdRef = useRef(0);
 
   const checkAuth = useCallback(async () => {
+    const authCheckId = ++authCheckIdRef.current;
+
     try {
       setLoading(true);
       const userData = await api.getMe();
+      if (authCheckId !== authCheckIdRef.current) {
+        return false;
+      }
       setUser(userData);
       setIsAuthenticated(true);
+      return true;
     } catch {
+      if (authCheckId !== authCheckIdRef.current) {
+        return false;
+      }
       setIsAuthenticated(false);
       setUser(null);
+      return false;
     } finally {
-      setLoading(false);
+      if (authCheckId === authCheckIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 

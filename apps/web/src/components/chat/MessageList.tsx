@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useMemo } from 'react';
 import MessageBubble from '@/components/chat/MessageBubble';
 import type { Message } from '@/types/chat';
 
@@ -8,18 +8,32 @@ interface MessageListProps {
   messages: Message[];
   currentUserId: string | undefined;
   loading: boolean;
+  onToggleReaction: (messageId: string, emoji: string) => void;
   isGroup?: boolean;
+  isSelecting?: boolean;
+  selectedIds?: string[];
+  onToggleSelect?: (messageId: string) => void;
+  roomKey?: CryptoKey | null;
 }
 
 export default function MessageList({
   messages,
   currentUserId,
   loading,
+  onToggleReaction,
   isGroup = false,
+  isSelecting = false,
+  selectedIds = [],
+  onToggleSelect,
+  roomKey,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const messageById = useMemo(
+    () => new Map(messages.map((message) => [message.id, message])),
+    [messages],
+  );
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -37,7 +51,7 @@ export default function MessageList({
   }, [messages]);
 
   return (
-    <div ref={containerRef} className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+    <div ref={containerRef} className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col">
       {loading ? (
         <div className="flex items-center justify-center h-full">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-400" />
@@ -47,17 +61,41 @@ export default function MessageList({
           <p className="text-gray-500 text-sm">Немає повідомлень. Напишіть першим!</p>
         </div>
       ) : (
-        messages.map((msg) => (
-          <MessageBubble
-            key={msg.id}
-            message={msg}
-            isSent={msg.senderId === currentUserId}
-            showSender={isGroup}
-          />
-        ))
+        messages.map((msg, index) => {
+          const prevMsg = messages[index - 1];
+          const nextMsg = messages[index + 1];
+
+          const isSameSenderAsPrev = prevMsg && prevMsg.senderId === msg.senderId;
+          const isSameSenderAsNext = nextMsg && nextMsg.senderId === msg.senderId;
+
+          return (
+            <div
+              key={msg.id}
+              className={`${isSameSenderAsPrev ? 'mt-1' : 'mt-4'} ${index === 0 ? 'mt-auto' : ''}`}
+            >
+              <MessageBubble
+                message={msg}
+                replyTarget={
+                  (msg.replyToMessageId
+                    ? messageById.get(msg.replyToMessageId)
+                    : undefined) ?? undefined
+                }
+                isSent={msg.senderId === currentUserId}
+                currentUserId={currentUserId}
+                onToggleReaction={onToggleReaction}
+                showSender={isGroup && !isSameSenderAsPrev}
+                isSelecting={isSelecting}
+                isSelected={selectedIds.includes(msg.id)}
+                onToggleSelect={onToggleSelect}
+                isFirstInGroup={!isSameSenderAsPrev}
+                isLastInGroup={!isSameSenderAsNext}
+                roomKey={roomKey ?? null}
+              />
+            </div>
+          );
+        })
       )}
-      <div ref={messagesEndRef} />
+      <div ref={messagesEndRef} className="h-1" />
     </div>
   );
 }
-

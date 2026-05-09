@@ -27,17 +27,41 @@ export interface Message {
   id: string;
   chatId: string;
   senderId: string;
+  replyToMessageId?: string | null;
   text?: string;
   mediaUrl?: string;
   encryptedPayload?: string | null;
   encryptionIv?: string | null;
   encryptionVersion?: number;
   keyVersion?: number;
+  editedAt?: string | null;
+  deletedAt?: string | null;
   decryptionError?: string | null;
   voiceUrl?: string;
   voiceDurationMs?: number;
+  replyToMessage?: MessageReplyPreview | null;
+  reactions?: MessageReaction[];
   createdAt: string;
   sender?: ChatUser;
+}
+
+export interface MessageReplyPreview {
+  id: string;
+  senderId: string;
+  text?: string | null;
+  voiceUrl?: string | null;
+  createdAt: string;
+  deletedAt?: string | null;
+  sender?: ChatUser;
+}
+
+export interface MessageReaction {
+  id: string;
+  messageId: string;
+  userId: string;
+  emoji: string;
+  createdAt: string;
+  user?: ChatUser;
 }
 
 export interface Chat {

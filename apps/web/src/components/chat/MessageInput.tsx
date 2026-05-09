@@ -1,19 +1,24 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Smile, Paperclip, Send, Mic, Trash2, Play } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Smile, Paperclip, Send, Mic, Trash2, Play, Pencil, X } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import LiveRecordingWaveform from "./LiveRecordingWaveform";
+import type { Message } from "@/types/chat";
 
 interface MessageInputProps {
   onSend: (text: string) => void;
   onSendVoice?: (blob: Blob, durationMs: number) => void;
+  onCancelEdit?: () => void;
+  editingMessage?: Message | null;
   disabled?: boolean;
 }
 
 export default function MessageInput({
   onSend,
   onSendVoice,
+  onCancelEdit,
+  editingMessage = null,
   disabled = false,
 }: MessageInputProps) {
   const [message, setMessage] = useState("");
@@ -21,6 +26,7 @@ export default function MessageInput({
   const [isPausedRecording, setIsPausedRecording] = useState(false);
   const [isRecordingUiMounted, setIsRecordingUiMounted] = useState(false);
   const [isRecordingUiVisible, setIsRecordingUiVisible] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const {
     isRecording,
     durationMs,
@@ -70,6 +76,15 @@ export default function MessageInput({
     hideRecordingUi();
     stopRecording();
   }, [hideRecordingUi, stopRecording]);
+
+  // When editingMessage changes, pre-fill the input
+  useEffect(() => {
+    if (editingMessage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMessage(editingMessage.text ?? "");
+      setTimeout(() => inputRef.current?.focus(), 0);
+    }
+  }, [editingMessage]);
 
   useEffect(() => {
     if (audioBlob && durationMs > 0 && onSendVoice && sentBlobRef.current !== audioBlob) {
@@ -155,6 +170,15 @@ export default function MessageInput({
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleSendText();
+    } else if (e.key === "Escape" && editingMessage) {
+      onCancelEdit?.();
+      setMessage("");
+    }
+  };
+
   const formatDuration = (ms: number) => {
     const totalSeconds = Math.floor(ms / 1000);
     const m = Math.floor(totalSeconds / 60);
@@ -163,7 +187,7 @@ export default function MessageInput({
   };
 
   return (
-    <div className="px-4 md:px-6 py-3 border-t border-white/20 backdrop-blur-xl bg-white/20">
+    <div className="border-t border-white/20 backdrop-blur-xl bg-white/20">
       <style jsx>{`
         @keyframes recording-dot-blink {
           0%,
@@ -177,7 +201,29 @@ export default function MessageInput({
         }
       `}</style>
 
-      <div className="flex items-center gap-2">
+      {/* Edit mode preview bar */}
+      {editingMessage && !isRecordingUiMounted && (
+        <div className="px-4 md:px-6 py-2 flex items-center gap-3 bg-amber-50/70 border-b border-amber-200/40">
+          <Pencil size={15} className="text-amber-500 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-amber-600">Редагування повідомлення</p>
+            <p className="text-xs text-slate-500 truncate">{editingMessage.text}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onCancelEdit?.();
+              setMessage("");
+            }}
+            className="p-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+            aria-label="Скасувати редагування"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      <div className="px-4 md:px-6 py-3 flex items-center gap-2">
         {!isRecordingUiMounted && (
           <button
             type="button"
@@ -226,15 +272,24 @@ export default function MessageInput({
           </div>
         ) : (
           <input
+            ref={inputRef}
             type="text"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSendText()}
+            onKeyDown={handleKeyDown}
             placeholder={
-              disabled ? "Шифрування недоступне..." : "Введіть повідомлення..."
+              disabled
+                ? "Шифрування недоступне..."
+                : editingMessage
+                  ? "Відредагуйте повідомлення..."
+                  : "Введіть повідомлення..."
             }
             disabled={disabled}
-            className="flex-1 min-w-0 py-2.5 px-4 backdrop-blur-xl bg-white/40 border border-white/30 rounded-xl focus:outline-none focus:border-violet-400/50 transition-all text-sm text-gray-800 placeholder-gray-500"
+            className={`flex-1 min-w-0 py-2.5 px-4 backdrop-blur-xl border rounded-xl focus:outline-none transition-all text-sm text-gray-800 placeholder-gray-500 ${
+              editingMessage
+                ? "bg-amber-50/60 border-amber-300/60 focus:border-amber-400/70"
+                : "bg-white/40 border-white/30 focus:border-violet-400/50"
+            }`}
           />
         )}
 
@@ -274,9 +329,13 @@ export default function MessageInput({
             type="button"
             onClick={handleSendText}
             disabled={disabled}
-            className="p-2.5 bg-linear-to-r from-[#8B5CF6] to-[#D946EF] text-white rounded-xl hover:shadow-lg hover:brightness-110 transition-all shadow-md shrink-0 flex items-center justify-center"
+            className={`p-2.5 text-white rounded-xl hover:shadow-lg hover:brightness-110 transition-all shadow-md shrink-0 flex items-center justify-center ${
+              editingMessage
+                ? "bg-amber-400 hover:bg-amber-500"
+                : "bg-linear-to-r from-[#8B5CF6] to-[#D946EF]"
+            }`}
           >
-            <Send size={18} />
+            {editingMessage ? <Pencil size={18} /> : <Send size={18} />}
           </button>
         ) : (
           <button
@@ -289,8 +348,12 @@ export default function MessageInput({
                   ? handleStopRecording
                   : handleStartRecording
             }
-            disabled={(disabled && !isVoiceRecordingActive) || (isRecordingUiMounted && !isVoiceRecordingActive)}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl text-white shadow-md hover:shadow-lg hover:brightness-110 ${
+            disabled={
+              (disabled && !isVoiceRecordingActive) ||
+              (isRecordingUiMounted && !isVoiceRecordingActive) ||
+              !!editingMessage
+            }
+            className={`flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl text-white shadow-md hover:shadow-lg hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
               isRecordingUiMounted
                 ? "bg-linear-to-r from-violet-500 to-fuchsia-500 transition-all duration-480 ease-in"
                 : "bg-linear-to-r from-violet-400 to-indigo-500 transition-all"
@@ -308,3 +371,4 @@ export default function MessageInput({
     </div>
   );
 }
+

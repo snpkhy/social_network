@@ -14,6 +14,26 @@ export class VoiceMessagesService {
     lastSeen: true,
   } as const;
 
+  private readonly reactionUserSelect = {
+    id: true,
+    username: true,
+    avatarUrl: true,
+    online: true,
+    lastSeen: true,
+  } as const;
+
+  private readonly replyPreviewSelect = {
+    id: true,
+    senderId: true,
+    text: true,
+    voiceUrl: true,
+    createdAt: true,
+    deletedAt: true,
+    sender: {
+      select: this.senderSelect,
+    },
+  } as const;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatsService: ChatsService,
@@ -25,6 +45,9 @@ export class VoiceMessagesService {
     senderId: string,
     file: MemoryUploadedFile,
     durationMs: number,
+    encryptionIv?: string,
+    encryptionVersion?: number,
+    keyVersion?: number,
   ) {
     await this.chatsService.assertMember(chatId, senderId);
 
@@ -39,10 +62,24 @@ export class VoiceMessagesService {
         senderId,
         voiceUrl,
         voiceDurationMs: durationMs,
+        encryptionIv,
+        encryptionVersion: encryptionVersion ?? 0,
+        keyVersion: keyVersion ?? 0,
       },
       include: {
         sender: {
           select: this.senderSelect,
+        },
+        reactions: {
+          orderBy: { createdAt: 'asc' as const },
+          include: {
+            user: {
+              select: this.reactionUserSelect,
+            },
+          },
+        },
+        replyToMessage: {
+          select: this.replyPreviewSelect,
         },
       },
     });

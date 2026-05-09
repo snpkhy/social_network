@@ -69,7 +69,9 @@ describe('LoginPage', () => {
       });
     });
 
-    expect(screen.getByRole('button', { name: /signing in/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockAssign).toHaveBeenCalledWith('/home');
+    });
   });
 
   it('displays error from api on login failure', async () => {

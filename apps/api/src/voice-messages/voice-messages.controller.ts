@@ -45,12 +45,23 @@ export class VoiceMessagesController {
       }),
     )
     file: MemoryUploadedFile,
+    @Body('encryptionIv') encryptionIv?: string,
+    @Body('encryptionVersion') encryptionVersionStr?: string,
+    @Body('keyVersion') keyVersionStr?: string,
   ) {
+    const encryptionVersion = encryptionVersionStr
+      ? parseInt(encryptionVersionStr, 10)
+      : undefined;
+    const keyVersion = keyVersionStr ? parseInt(keyVersionStr, 10) : undefined;
+
     const message = await this.voiceMessagesService.createVoiceMessage(
       chatId,
       user.id,
       file,
       durationMs,
+      encryptionIv,
+      encryptionVersion,
+      keyVersion,
     );
 
     const messagePayload = {
