@@ -5,14 +5,7 @@ import { Mic, MicOff, Phone, PhoneOff, Video as VideoIcon, VideoOff, Volume2 } f
 import { useCall } from "@/components/call/CallProvider";
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
-
-function formatDuration(totalSeconds: number) {
-  const m = Math.floor(totalSeconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const s = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
-}
+import { formatDuration } from "@/lib/duration";
 
 export default function VideoCallModal() {
   const {
@@ -27,25 +20,13 @@ export default function VideoCallModal() {
     endCall,
     toggleMute,
     toggleCamera,
+    elapsed,
   } = useCall();
 
-  const [elapsed, setElapsed] = useState(0);
   const [isSpeakerActive, setIsSpeakerActive] = useState(false);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    if (status !== "ongoing") return;
-    const startedAt = Date.now();
-    const id = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-    return () => {
-      window.clearInterval(id);
-      setElapsed(0);
-    };
-  }, [status]);
 
   // Bind local stream
   useEffect(() => {

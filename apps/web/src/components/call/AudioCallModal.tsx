@@ -1,18 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Mic, MicOff, Phone, PhoneOff, Volume2 } from "lucide-react";
 import { useCall } from "@/components/call/CallProvider";
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
-
-function formatDuration(totalSeconds: number) {
-  const m = Math.floor(totalSeconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const s = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
-}
+import { formatDuration } from "@/lib/duration";
 
 export default function AudioCallModal() {
   const {
@@ -23,24 +16,10 @@ export default function AudioCallModal() {
     rejectCall,
     endCall,
     toggleMute,
+    elapsed,
   } = useCall();
 
-  const [elapsed, setElapsed] = useState(0);
   const [isSpeakerActive, setIsSpeakerActive] = useState(false);
-
-  useEffect(() => {
-    if (status !== "ongoing") {
-      return;
-    }
-    const startedAt = Date.now();
-    const id = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-    return () => {
-      window.clearInterval(id);
-      setElapsed(0);
-    };
-  }, [status]);
 
   if (!peer) return null;
 

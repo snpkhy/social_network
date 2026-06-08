@@ -36,6 +36,7 @@ interface CallContextValue {
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   isCameraOff: boolean;
+  elapsed: number;
   startAudioCall: (peer: CallPeer, chatId: string) => void;
   startVideoCall: (peer: CallPeer, chatId: string) => void;
   acceptCall: () => void;
@@ -71,6 +72,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [isCameraOff, setIsCameraOff] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -431,6 +433,20 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => cleanup(), [cleanup]);
 
+  // Call timer interval
+  useEffect(() => {
+    if (status !== "ongoing") return;
+
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => {
+      window.clearInterval(id);
+      setElapsed(0);
+    };
+  }, [status]);
+
   const value = useMemo<CallContextValue>(
     () => ({
       status,
@@ -440,6 +456,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       localStream,
       remoteStream,
       isCameraOff,
+      elapsed,
       startAudioCall,
       startVideoCall,
       acceptCall,
@@ -462,6 +479,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       localStream,
       remoteStream,
       isCameraOff,
+      elapsed,
       toggleCamera,
     ],
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Mic, MicOff, PhoneOff, Maximize2 } from "lucide-react";
 import { useCall } from "@/components/call/CallProvider";
 import BaseCallModal from "@/components/call/BaseCallModal";
@@ -8,30 +8,10 @@ import AudioCallModal from "@/components/call/AudioCallModal";
 import VideoCallModal from "@/components/call/VideoCallModal";
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
-
-function formatDuration(totalSeconds: number) {
-  const m = Math.floor(totalSeconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const s = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
-}
+import { formatDuration } from "@/lib/duration";
 
 function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
-  const { status, peer, isMuted, toggleMute, endCall } = useCall();
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    if (status !== "ongoing") return;
-    const startedAt = Date.now();
-    const id = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-    return () => {
-      window.clearInterval(id);
-      setElapsed(0);
-    };
-  }, [status]);
+  const { status, peer, isMuted, toggleMute, endCall, elapsed } = useCall();
 
   if (!peer) return null;
 
@@ -101,13 +81,6 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
 export default function CallOverlay() {
   const { status, callType, peer, isCameraOff } = useCall();
   const [isMinimized, setIsMinimized] = useState(false);
-
-  // Auto-expand if the call ends or status transitions to idle
-  useEffect(() => {
-    if (status === "idle") {
-      setIsMinimized(false);
-    }
-  }, [status]);
 
   if (status === "idle" || !peer) {
     return null;
