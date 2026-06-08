@@ -11,6 +11,7 @@ interface ChatHeaderProps {
   otherMember: ChatMember | undefined;
   onClose: () => void;
   onStartAudioCall?: () => void;
+  onStartVideoCall?: () => void;
   callDisabled?: boolean;
 }
 
@@ -19,6 +20,7 @@ export default function ChatHeader({
   otherMember,
   onClose,
   onStartAudioCall,
+  onStartVideoCall,
   callDisabled = false,
 }: ChatHeaderProps) {
   const avatarInitials = initialsFromUsername(displayName);
@@ -76,7 +78,9 @@ export default function ChatHeader({
         </button>
         <button
           type="button"
-          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all"
+          onClick={onStartVideoCall}
+          disabled={callDisabled || !onStartVideoCall}
+          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Відеодзвінок"
         >
           <Video size={18} />

@@ -35,7 +35,7 @@ export class CallsGateway implements OnGatewayInit {
 
   @SubscribeMessage('call:request')
   async handleCallRequest(
-    @MessageBody() body: { targetUserId: string; chatId: string; offer?: any },
+    @MessageBody() body: { targetUserId: string; chatId: string; offer?: any; callType?: 'audio' | 'video' },
     @ConnectedSocket() client: SocketWithUser,
   ) {
     try {
@@ -50,8 +50,8 @@ export class CallsGateway implements OnGatewayInit {
         chatId: body.chatId,
         callerId: user.id,
         offer: body.offer,
+        callType: body.callType ?? 'audio',
       });
-
       return { callId: call.id };
     } catch (error) {
       this.logger.error('Failed to initiate call', error instanceof Error ? error.stack : undefined);
