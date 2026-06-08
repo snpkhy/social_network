@@ -14,6 +14,7 @@ interface MessageListProps {
   selectedIds?: string[];
   onToggleSelect?: (messageId: string) => void;
   roomKey?: CryptoKey | null;
+  onImageClick?: (messageId: string) => void;
 }
 
 export default function MessageList({
@@ -26,6 +27,7 @@ export default function MessageList({
   selectedIds = [],
   onToggleSelect,
   roomKey,
+  onImageClick,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const prevLengthRef = useRef(0);
@@ -97,9 +99,9 @@ export default function MessageList({
                 message={msg}
                 replyTarget={
                   (msg.replyToMessageId
-                    ? messageById.get(msg.replyToMessageId)
-                    : undefined) ?? undefined
-                }
+                     ? messageById.get(msg.replyToMessageId)
+                     : undefined) ?? undefined
+                 }
                 isSent={msg.senderId === currentUserId}
                 currentUserId={currentUserId}
                 onToggleReaction={onToggleReaction}
@@ -110,6 +112,7 @@ export default function MessageList({
                 isFirstInGroup={!isSameSenderAsPrev}
                 isLastInGroup={!isSameSenderAsNext}
                 roomKey={roomKey ?? null}
+                onImageClick={onImageClick}
               />
             </div>
           );

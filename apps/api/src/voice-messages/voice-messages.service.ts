@@ -27,6 +27,7 @@ export class VoiceMessagesService {
     senderId: true,
     text: true,
     voiceUrl: true,
+    mediaUrl: true,
     createdAt: true,
     deletedAt: true,
     sender: {

@@ -11,6 +11,7 @@ import { ChatsModule } from './chats/chats.module';
 import { MessagesModule } from './messages/messages.module';
 import { VoiceMessagesModule } from './voice-messages/voice-messages.module';
 import { CallsModule } from './calls/calls.module';
+import { MediaMessagesModule } from './media-messages/media-messages.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { CallsModule } from './calls/calls.module';
     MessagesModule,
     VoiceMessagesModule,
     CallsModule,
+    MediaMessagesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

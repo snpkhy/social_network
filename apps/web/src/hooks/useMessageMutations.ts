@@ -135,6 +135,61 @@ export function useMessageMutations(
     [chat, currentUserId, dispatch, socketRef],
   );
 
+  const sendMediaFile = useCallback(
+    async (
+      file: File,
+      caption?: string,
+      replyToMessageId?: string,
+      onUploadProgress?: (progress: number) => void,
+    ) => {
+      if (!currentUserId || !chat) {
+        return;
+      }
+
+      setSendError(null);
+      setSending(true);
+
+      const tempId = `temp-media-${Date.now()}`;
+      const isImage = file.type.startsWith("image/");
+
+      try {
+        const optimisticMessage: Message = {
+          id: tempId,
+          chatId: chat.id,
+          senderId: currentUserId,
+          mediaUrl: `${URL.createObjectURL(file)}#${file.name}`,
+          // If a caption text is provided, use it.
+          // Otherwise, for non-images fall back to the filename.
+          ...(caption ? { text: caption } : isImage ? {} : { text: file.name }),
+          createdAt: new Date().toISOString(),
+          sender: { id: currentUserId, username: "Ви" },
+          ...(replyToMessageId ? { replyToMessageId } : {}),
+        };
+
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+
+        await api.sendMediaFile(
+          chat.id,
+          file,
+          tempId,
+          caption,
+          replyToMessageId,
+          onUploadProgress,
+        );
+      } catch (error) {
+        console.error("Failed to send media file", error);
+        setSendError(
+          error instanceof Error
+            ? error.message
+            : "Не вдалося відправити файл.",
+        );
+      } finally {
+        setSending(false);
+      }
+    },
+    [chat, currentUserId, dispatch],
+  );
+
   const toggleReaction = useCallback(
     async (messageId: string, emoji: string) => {
       if (!chatId) {
@@ -259,6 +314,7 @@ export function useMessageMutations(
   return {
     sendMessage,
     sendVoiceMessage,
+    sendMediaFile,
     toggleReaction,
     deleteMessage,
     deleteMessageForEveryone,

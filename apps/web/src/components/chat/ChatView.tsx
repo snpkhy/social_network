@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { X } from "lucide-react";
 import ChatHeader from "@/components/chat/ChatHeader";
 import MessageList from "@/components/chat/MessageList";
 import MessageInput from "@/components/chat/MessageInput";
 import SelectionToolbar from "@/components/chat/SelectionToolbar";
+import PhotoViewerModal from "@/components/chat/PhotoViewerModal";
 import { useChatMessages } from "@/hooks/useChatMessages";
 import { useCall } from "@/components/call/CallProvider";
 import type { Chat, ChatMember, Message } from "@/types/chat";
@@ -44,6 +45,7 @@ export default function ChatView({
     loading,
     sendMessage,
     sendVoiceMessage,
+    sendMediaFile,
     toggleReaction,
     deleteMessage,
     deleteMessageForEveryone,
@@ -56,6 +58,27 @@ export default function ChatView({
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [roomKey] = useState<CryptoKey | null>(null);
+  const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
+
+  // Memoize list of all image messages for navigation in the modal viewer
+  const viewerImages = useMemo(() => {
+    return messages
+      .filter((msg) => msg.mediaUrl && !msg.deletedAt && !!msg.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i))
+      .map((msg) => ({
+        messageId: msg.id,
+        url: msg.mediaUrl!,
+        senderName: msg.senderId === currentUserId ? "Ви" : (msg.sender?.username ?? "Користувач"),
+        createdAt: msg.createdAt,
+        caption: msg.text ?? null,
+      }));
+  }, [messages, currentUserId]);
+
+  const handleImageClick = useCallback((messageId: string) => {
+    const index = viewerImages.findIndex((img) => img.messageId === messageId);
+    if (index !== -1) {
+      setActivePhotoIndex(index);
+    }
+  }, [viewerImages]);
 
   // Clear selection when chat changes
   useEffect(() => {
@@ -281,6 +304,7 @@ export default function ChatView({
           selectedIds={selectedIds}
           onToggleSelect={handleToggleSelect}
           roomKey={roomKey}
+          onImageClick={handleImageClick}
         />
 
         {/* Reply preview bar — hidden during selection or editing */}
@@ -292,7 +316,7 @@ export default function ChatView({
                 {replyTo.sender?.username ?? "Повідомлення"}
               </p>
               <p className="text-sm text-slate-600 truncate">
-                {replyTo.text ?? (replyTo.voiceUrl ? "🎤 Голосове повідомлення" : "Повідомлення")}
+                {replyTo.text ?? (replyTo.voiceUrl ? "🎤 Голосове повідомлення" : replyTo.mediaUrl ? "📎 Файл" : "Повідомлення")}
               </p>
             </div>
             <button
@@ -316,6 +340,7 @@ export default function ChatView({
           <MessageInput
             onSend={handleSendOrEdit}
             onSendVoice={sendVoiceMessage}
+            onSendMedia={(file, caption) => sendMediaFile(file, caption, replyTo?.id)}
             editingMessage={editingMessage}
             onCancelEdit={() => setEditingMessage(null)}
             disabled={sending}
@@ -336,6 +361,15 @@ export default function ChatView({
         isVisible={showCopyToast}
         onClose={() => setShowCopyToast(false)}
       />
+
+      {activePhotoIndex !== null && (
+        <PhotoViewerModal
+          images={viewerImages}
+          activeIndex={activePhotoIndex}
+          onClose={() => setActivePhotoIndex(null)}
+          onNavigate={(index) => setActivePhotoIndex(index)}
+        />
+      )}
     </>
   );
 }

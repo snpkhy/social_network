@@ -41,11 +41,19 @@ export default function ChatHeader({
         </button>
 
         <div className="relative shrink-0">
-          <div
-            className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
-          >
-            {avatarInitials}
-          </div>
+          {otherMember?.user?.avatarUrl ? (
+            <img
+              src={otherMember.user.avatarUrl}
+              alt={displayName}
+              className="w-9 h-9 rounded-xl object-cover shadow-lg border border-white/20"
+            />
+          ) : (
+            <div
+              className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
+            >
+              {avatarInitials}
+            </div>
+          )}
         </div>
 
         <div className="min-w-0 flex-1">

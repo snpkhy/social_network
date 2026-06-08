@@ -56,6 +56,7 @@ export class ChatsService {
     senderId: true,
     text: true,
     voiceUrl: true,
+    mediaUrl: true,
     createdAt: true,
     deletedAt: true,
     sender: {
@@ -444,6 +445,7 @@ export class ChatsService {
               senderId: message.replyToMessage.senderId,
               text: message.replyToMessage.text,
               voiceUrl: message.replyToMessage.voiceUrl,
+              mediaUrl: message.replyToMessage.mediaUrl,
               createdAt: message.replyToMessage.createdAt,
               deletedAt: message.replyToMessage.deletedAt,
               sender: message.replyToMessage.sender,

@@ -60,11 +60,19 @@ export default function ChatButton({
     >
       <div className="flex items-center gap-2 md:gap-3 justify-center md:justify-start">
         <div className="relative shrink-0">
-          <div
-            className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}
-          >
-            {avatarInitials}
-          </div>
+          {otherMember?.user?.avatarUrl ? (
+            <img
+              src={otherMember.user.avatarUrl}
+              alt={displayName}
+              className="w-12 h-12 rounded-xl object-cover shadow-lg border border-white/20"
+            />
+          ) : (
+            <div
+              className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}
+            >
+              {avatarInitials}
+            </div>
+          )}
           <StatusOrb online={!!isOnline} size="sm" anchored />
 
           {unreadCount > 0 && (

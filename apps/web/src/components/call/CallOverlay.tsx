@@ -49,11 +49,19 @@ export default function CallOverlay() {
   return (
     <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 backdrop-blur-md">
       <div className="w-[min(90vw,420px)] rounded-3xl bg-white/10 border border-white/20 backdrop-blur-2xl shadow-2xl p-8 flex flex-col items-center text-white">
-        <div
-          className={`w-28 h-28 ${colorClass} rounded-full flex items-center justify-center text-3xl font-semibold shadow-xl`}
-        >
-          {initials}
-        </div>
+        {peer.avatarUrl ? (
+          <img
+            src={peer.avatarUrl}
+            alt={peer.username}
+            className="w-28 h-28 rounded-full object-cover shadow-xl border-2 border-white/20"
+          />
+        ) : (
+          <div
+            className={`w-28 h-28 ${colorClass} rounded-full flex items-center justify-center text-3xl font-semibold shadow-xl`}
+          >
+            {initials}
+          </div>
+        )}
 
         <h2 className="mt-6 text-2xl font-semibold">{peer.username}</h2>
         <p className="mt-2 text-sm text-white/70">{subtitle}</p>

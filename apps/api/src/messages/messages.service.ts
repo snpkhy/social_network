@@ -52,6 +52,7 @@ export class MessagesService {
     senderId: true,
     text: true,
     voiceUrl: true,
+    mediaUrl: true,
     createdAt: true,
     deletedAt: true,
     sender: {

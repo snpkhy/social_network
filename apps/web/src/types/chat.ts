@@ -50,6 +50,7 @@ export interface MessageReplyPreview {
   senderId: string;
   text?: string | null;
   voiceUrl?: string | null;
+  mediaUrl?: string | null;
   createdAt: string;
   deletedAt?: string | null;
   sender?: ChatUser;
