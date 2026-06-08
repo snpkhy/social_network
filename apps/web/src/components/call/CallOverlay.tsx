@@ -24,12 +24,12 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
   else if (status === "ongoing") subtitle = formatDuration(elapsed);
 
   return (
-    <div className="w-full flex items-center justify-between gap-4 text-white">
+    <div className="w-full flex items-center justify-between gap-4 text-purple-950">
       {/* Small Avatar with spinning border */}
       <div className="relative p-[1.5px] rounded-full overflow-hidden shrink-0">
         <div className="absolute inset-0 bg-[conic-gradient(from_0deg,rgba(168,85,247,0.75)_0deg,rgba(236,72,153,0.6)_120deg,rgba(139,92,246,0.65)_240deg,rgba(168,85,247,0.75)_360deg)] animate-spin-conic" />
         <div
-          className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold shadow-inner border border-white/60 ${colorClass}`}
+          className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold shadow-inner border border-purple-950/20 ${colorClass}`}
         >
           {initials}
         </div>
@@ -38,7 +38,7 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
       {/* Info Column */}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate leading-tight">{peer.username}</p>
-        <p className="text-xs text-white/60 font-light truncate">{subtitle}</p>
+        <p className="text-xs text-purple-950/60 font-light truncate">{subtitle}</p>
       </div>
 
       {/* Actions */}
@@ -49,8 +49,8 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
             onClick={toggleMute}
             className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition hover:scale-105 active:scale-95 ${
               isMuted
-                ? "bg-white text-gray-900 border-white"
-                : "bg-white/25 hover:bg-white/35 border-white/40 text-white"
+                ? "bg-purple-950 text-white border-purple-950"
+                : "bg-purple-950/10 hover:bg-purple-950/20 border-purple-950/15 text-purple-950"
             }`}
             aria-label="Мікрофон"
           >
@@ -68,7 +68,7 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
         <button
           type="button"
           onClick={onExpand}
-          className="w-9 h-9 rounded-full bg-white/25 hover:bg-white/35 border border-white/40 text-white hover:scale-105 active:scale-95 transition flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 rounded-full bg-purple-950/10 hover:bg-purple-950/20 border border-purple-950/15 text-purple-950 hover:scale-105 active:scale-95 transition flex items-center justify-center cursor-pointer"
           aria-label="Розгорнути"
         >
           <Maximize2 size={14} />
@@ -86,39 +86,32 @@ export default function CallOverlay() {
     return null;
   }
 
-  // If minimized, display compact layout for both video and audio
+  // Determine modal size class based on minimized or active video/audio states
+  let containerClassName = "";
   if (isMinimized) {
-    return (
-      <BaseCallModal status={status} containerClassName="w-[320px] md:w-[360px] max-w-[95vw] p-4">
-        <MinimizedCallContent onExpand={() => setIsMinimized(false)} />
-      </BaseCallModal>
-    );
-  }
-
-  if (callType === "video") {
+    containerClassName = "w-[320px] md:w-[360px] max-w-[95vw] p-4";
+  } else if (callType === "video") {
     const isCameraOn = status === "ongoing" && !isCameraOff;
-    return (
-      <BaseCallModal
-        status={status}
-        onMinimize={() => setIsMinimized(true)}
-        containerClassName={
-          isCameraOn
-            ? "w-[580px] md:w-[680px] max-w-[95vw]"
-            : "w-[480px] md:w-[580px] max-w-[95vw]"
-        }
-      >
-        <VideoCallModal />
-      </BaseCallModal>
-    );
+    containerClassName = isCameraOn
+      ? "w-[580px] md:w-[680px] max-w-[95vw]"
+      : "w-[480px] md:w-[580px] max-w-[95vw]";
+  } else {
+    containerClassName = "w-[480px] md:w-[580px] max-w-[95vw]";
   }
 
   return (
     <BaseCallModal
       status={status}
-      onMinimize={() => setIsMinimized(true)}
-      containerClassName="w-[480px] md:w-[580px] max-w-[95vw]"
+      onMinimize={isMinimized ? undefined : () => setIsMinimized(true)}
+      containerClassName={containerClassName}
     >
-      <AudioCallModal />
+      {isMinimized ? (
+        <MinimizedCallContent onExpand={() => setIsMinimized(false)} />
+      ) : callType === "video" ? (
+        <VideoCallModal />
+      ) : (
+        <AudioCallModal />
+      )}
     </BaseCallModal>
   );
 }

@@ -3,12 +3,13 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { Minus } from "lucide-react";
 import type { CallStatus } from "./CallProvider";
+import LiquidGlassBackground from "./LiquidGlassBackground";
 
 interface BaseCallModalProps {
   status: CallStatus;
   containerClassName?: string;
   children: ReactNode;
-  onMinimize?: () => void;
+  onMinimize?: (() => void) | undefined;
 }
 
 export default function BaseCallModal({
@@ -227,26 +228,21 @@ export default function BaseCallModal({
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
-        {/* Glow Blob 1 */}
-        <div className="w-[240px] h-[240px] rounded-full bg-radial from-violet-500/25 to-transparent -top-16 -left-16 filter blur-3xl pointer-events-none absolute z-[-1]" />
-        {/* Glow Blob 2 */}
-        <div className="w-[200px] h-[200px] rounded-full bg-radial from-pink-500/20 to-transparent -bottom-12 -right-12 filter blur-3xl pointer-events-none absolute z-[-1]" />
-
         {/* Modal Glass Container */}
         <div
-          className={`relative bg-[#120a21]/85 border border-purple-500/25 backdrop-blur-[40px] backdrop-saturate-[1.8] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.55),0_0_40px_rgba(168,85,247,0.18)] rounded-2xl p-8 flex flex-col items-center text-white overflow-hidden transition-all duration-300 ${
+          className={`relative bg-transparent shadow-[0_25px_60px_-15px_rgba(120,70,160,0.22)] rounded-2xl p-8 flex flex-col items-center text-purple-950 overflow-hidden transition-all duration-300 ${
             containerClassName ?? "w-[450px] md:w-[520px] max-w-[95vw]"
           }`}
         >
-          {/* Shine top-left overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none rounded-2xl" />
+          {/* WebGL Refraction Background */}
+          <LiquidGlassBackground />
           
           {/* Minimize button (Toolbar) */}
           {onMinimize && (
             <button
               type="button"
               onClick={onMinimize}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white/70 hover:text-white transition-all cursor-pointer z-20 hover:scale-105 active:scale-95 flex items-center justify-center"
+              className="absolute top-4 right-4 p-1.5 rounded-lg bg-purple-950/10 hover:bg-purple-950/20 border border-purple-950/15 text-purple-950/70 hover:text-purple-950 transition-all cursor-pointer z-20 hover:scale-105 active:scale-95 flex items-center justify-center"
               aria-label="Згорнути"
             >
               <Minus size={14} />
