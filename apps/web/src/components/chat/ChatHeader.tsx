@@ -44,9 +44,17 @@ export default function ChatHeader({
 
         <div className="relative shrink-0">
           <div
-            className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
+            className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg overflow-hidden`}
           >
-            {avatarInitials}
+            {otherMember?.user?.avatarUrl?.trim() ? (
+              <img
+                src={otherMember.user.avatarUrl.trim()}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              avatarInitials
+            )}
           </div>
         </div>
 

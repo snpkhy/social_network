@@ -29,9 +29,13 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
       <div className="relative p-[1.5px] rounded-full overflow-hidden shrink-0">
         <div className="absolute inset-0 bg-[conic-gradient(from_0deg,rgba(168,85,247,0.75)_0deg,rgba(236,72,153,0.6)_120deg,rgba(139,92,246,0.65)_240deg,rgba(168,85,247,0.75)_360deg)] animate-spin-conic" />
         <div
-          className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold shadow-inner border border-purple-950/20 ${colorClass}`}
+          className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold shadow-inner border border-purple-950/20 overflow-hidden ${colorClass}`}
         >
-          {initials}
+          {peer.avatarUrl?.trim() ? (
+            <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+          ) : (
+            initials
+          )}
         </div>
       </div>
 

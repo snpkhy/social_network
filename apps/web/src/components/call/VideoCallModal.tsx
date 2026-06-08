@@ -77,8 +77,12 @@ export default function VideoCallModal() {
             />
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/50">
-              <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl font-semibold border border-white/20 ${colorClass}`}>
-                {initials}
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl font-semibold border border-white/20 overflow-hidden ${colorClass}`}>
+                {peer.avatarUrl?.trim() ? (
+                  <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  initials
+                )}
               </div>
               <span className="text-xs tracking-wider font-light">Встановлення відеозв'язку...</span>
             </div>
@@ -183,9 +187,13 @@ export default function VideoCallModal() {
         <div className="relative p-[3px] rounded-full overflow-hidden">
           <div className="absolute inset-0 bg-[conic-gradient(from_0deg,rgba(168,85,247,0.75)_0deg,rgba(236,72,153,0.6)_120deg,rgba(139,92,246,0.65)_240deg,rgba(168,85,247,0.75)_360deg)] animate-spin-conic" />
           <div
-            className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center text-3xl font-semibold shadow-inner border-[2px] border-purple-950/30 ${colorClass}`}
+            className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center text-3xl font-semibold shadow-inner border-[2px] border-purple-950/30 overflow-hidden ${colorClass}`}
           >
-            {initials}
+            {peer.avatarUrl?.trim() ? (
+              <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+            ) : (
+              initials
+            )}
           </div>
         </div>
         {/* Online Indicator */}
