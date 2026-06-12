@@ -86,8 +86,8 @@ export default function ChatView({
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
   const displayName = otherMember?.user?.username ?? "Чат";
-
-  const { startAudioCall, status: callStatus } = useCall();
+  const { startAudioCall, startVideoCall, status: callStatus } = useCall();
+  
   const handleStartAudioCall = useCallback(() => {
     if (!otherMember || otherMember.userId === currentUserId) return;
     startAudioCall(
@@ -100,6 +100,17 @@ export default function ChatView({
     );
   }, [chat.id, currentUserId, otherMember, startAudioCall]);
 
+  const handleStartVideoCall = useCallback(() => {
+    if (!otherMember || otherMember.userId === currentUserId) return;
+    startVideoCall(
+      {
+        userId: otherMember.userId,
+        username: otherMember.user?.username ?? "Виклик",
+        avatarUrl: otherMember.user?.avatarUrl ?? null,
+      },
+      chat.id,
+    );
+  }, [chat.id, currentUserId, otherMember, startVideoCall]);
   const canCall =
     !!otherMember &&
     otherMember.userId !== currentUserId &&
@@ -267,7 +278,12 @@ export default function ChatView({
           displayName={displayName}
           otherMember={otherMember}
           onClose={onClose}
-          {...(canCall ? { onStartAudioCall: handleStartAudioCall } : {})}
+          {...(canCall
+            ? {
+                onStartAudioCall: handleStartAudioCall,
+                onStartVideoCall: handleStartVideoCall,
+              }
+            : {})}
           callDisabled={callStatus !== "idle"}
         />
 
