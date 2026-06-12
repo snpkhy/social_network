@@ -1,6 +1,7 @@
 import { useContextMenu } from "react-contexify";
 import type { Message, MessageReplyPreview } from "@/types/chat";
 import VoiceMessageBubble from "./VoiceMessageBubble";
+import VideoMessageBubble from "./VideoMessageBubble";
 import { CONTEXT_MENU_ID } from "@/components/context-window/ContextWindowForChats";
 import { setContextMessage } from "@/components/context-window/contextMenuStore";
 import MessageReactions from "./MessageReactions";
@@ -17,7 +18,6 @@ interface MessageBubbleProps {
   onToggleSelect?: ((messageId: string) => void) | undefined;
   isFirstInGroup?: boolean;
   isLastInGroup?: boolean;
-  roomKey?: CryptoKey | null;
 }
 
 function formatTime(dateStr: string): string {
@@ -30,6 +30,10 @@ function formatTime(dateStr: string): string {
 function getReplyPreviewText(replyTarget?: Message | MessageReplyPreview | null) {
   if (!replyTarget) {
     return "Повідомлення";
+  }
+
+  if (replyTarget.videoUrl) {
+    return "📹 Відеоповідомлення";
   }
 
   if (replyTarget.voiceUrl) {
@@ -55,7 +59,6 @@ export default function MessageBubble({
   onToggleSelect,
   isFirstInGroup = true,
   isLastInGroup = true,
-  roomKey,
 }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
@@ -75,6 +78,32 @@ export default function MessageBubble({
       onToggleSelect?.(message.id);
     }
   };
+
+  if (message.videoUrl) {
+    return (
+      <div
+        className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}
+        onClick={handleClick}
+      >
+        {isSelecting && (
+          <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
+            {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+          </div>
+        )}
+        <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
+          <VideoMessageBubble
+            message={message}
+            replyTarget={replyTarget}
+            isSent={isSent}
+            currentUserId={currentUserId}
+            onToggleReaction={onToggleReaction}
+            showSender={showSender}
+            onContextMenu={handleContextMenu}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (message.voiceUrl) {
     return (
@@ -96,7 +125,6 @@ export default function MessageBubble({
             onToggleReaction={onToggleReaction}
             showSender={showSender}
             onContextMenu={handleContextMenu}
-            roomKey={roomKey ?? null}
           />
         </div>
       </div>

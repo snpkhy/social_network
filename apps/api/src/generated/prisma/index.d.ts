@@ -5324,12 +5324,14 @@ export namespace Prisma {
 
   export type MessageAvgAggregateOutputType = {
     voiceDurationMs: number | null
+    videoDurationMs: number | null
     encryptionVersion: number | null
     keyVersion: number | null
   }
 
   export type MessageSumAggregateOutputType = {
     voiceDurationMs: number | null
+    videoDurationMs: number | null
     encryptionVersion: number | null
     keyVersion: number | null
   }
@@ -5343,6 +5345,8 @@ export namespace Prisma {
     mediaUrl: string | null
     voiceUrl: string | null
     voiceDurationMs: number | null
+    videoUrl: string | null
+    videoDurationMs: number | null
     encryptedPayload: string | null
     encryptionIv: string | null
     encryptionVersion: number | null
@@ -5362,6 +5366,8 @@ export namespace Prisma {
     mediaUrl: string | null
     voiceUrl: string | null
     voiceDurationMs: number | null
+    videoUrl: string | null
+    videoDurationMs: number | null
     encryptedPayload: string | null
     encryptionIv: string | null
     encryptionVersion: number | null
@@ -5381,6 +5387,8 @@ export namespace Prisma {
     mediaUrl: number
     voiceUrl: number
     voiceDurationMs: number
+    videoUrl: number
+    videoDurationMs: number
     encryptedPayload: number
     encryptionIv: number
     encryptionVersion: number
@@ -5395,12 +5403,14 @@ export namespace Prisma {
 
   export type MessageAvgAggregateInputType = {
     voiceDurationMs?: true
+    videoDurationMs?: true
     encryptionVersion?: true
     keyVersion?: true
   }
 
   export type MessageSumAggregateInputType = {
     voiceDurationMs?: true
+    videoDurationMs?: true
     encryptionVersion?: true
     keyVersion?: true
   }
@@ -5414,6 +5424,8 @@ export namespace Prisma {
     mediaUrl?: true
     voiceUrl?: true
     voiceDurationMs?: true
+    videoUrl?: true
+    videoDurationMs?: true
     encryptedPayload?: true
     encryptionIv?: true
     encryptionVersion?: true
@@ -5433,6 +5445,8 @@ export namespace Prisma {
     mediaUrl?: true
     voiceUrl?: true
     voiceDurationMs?: true
+    videoUrl?: true
+    videoDurationMs?: true
     encryptedPayload?: true
     encryptionIv?: true
     encryptionVersion?: true
@@ -5452,6 +5466,8 @@ export namespace Prisma {
     mediaUrl?: true
     voiceUrl?: true
     voiceDurationMs?: true
+    videoUrl?: true
+    videoDurationMs?: true
     encryptedPayload?: true
     encryptionIv?: true
     encryptionVersion?: true
@@ -5558,6 +5574,8 @@ export namespace Prisma {
     mediaUrl: string | null
     voiceUrl: string | null
     voiceDurationMs: number | null
+    videoUrl: string | null
+    videoDurationMs: number | null
     encryptedPayload: string | null
     encryptionIv: string | null
     encryptionVersion: number
@@ -5596,6 +5614,8 @@ export namespace Prisma {
     mediaUrl?: boolean
     voiceUrl?: boolean
     voiceDurationMs?: boolean
+    videoUrl?: boolean
+    videoDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5622,6 +5642,8 @@ export namespace Prisma {
     mediaUrl?: boolean
     voiceUrl?: boolean
     voiceDurationMs?: boolean
+    videoUrl?: boolean
+    videoDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5645,6 +5667,8 @@ export namespace Prisma {
     mediaUrl?: boolean
     voiceUrl?: boolean
     voiceDurationMs?: boolean
+    videoUrl?: boolean
+    videoDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5668,6 +5692,8 @@ export namespace Prisma {
     mediaUrl?: boolean
     voiceUrl?: boolean
     voiceDurationMs?: boolean
+    videoUrl?: boolean
+    videoDurationMs?: boolean
     encryptedPayload?: boolean
     encryptionIv?: boolean
     encryptionVersion?: boolean
@@ -5678,7 +5704,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "senderId" | "replyToMessageId" | "text" | "mediaUrl" | "voiceUrl" | "voiceDurationMs" | "encryptedPayload" | "encryptionIv" | "encryptionVersion" | "keyVersion" | "editedAt" | "deletedAt" | "callId" | "createdAt", ExtArgs["result"]["message"]>
+  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "senderId" | "replyToMessageId" | "text" | "mediaUrl" | "voiceUrl" | "voiceDurationMs" | "videoUrl" | "videoDurationMs" | "encryptedPayload" | "encryptionIv" | "encryptionVersion" | "keyVersion" | "editedAt" | "deletedAt" | "callId" | "createdAt", ExtArgs["result"]["message"]>
   export type MessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     call?: boolean | Message$callArgs<ExtArgs>
     chat?: boolean | ChatDefaultArgs<ExtArgs>
@@ -5720,6 +5746,8 @@ export namespace Prisma {
       mediaUrl: string | null
       voiceUrl: string | null
       voiceDurationMs: number | null
+      videoUrl: string | null
+      videoDurationMs: number | null
       encryptedPayload: string | null
       encryptionIv: string | null
       encryptionVersion: number
@@ -6165,6 +6193,8 @@ export namespace Prisma {
     readonly mediaUrl: FieldRef<"Message", 'String'>
     readonly voiceUrl: FieldRef<"Message", 'String'>
     readonly voiceDurationMs: FieldRef<"Message", 'Int'>
+    readonly videoUrl: FieldRef<"Message", 'String'>
+    readonly videoDurationMs: FieldRef<"Message", 'Int'>
     readonly encryptedPayload: FieldRef<"Message", 'String'>
     readonly encryptionIv: FieldRef<"Message", 'String'>
     readonly encryptionVersion: FieldRef<"Message", 'Int'>
@@ -11169,6 +11199,8 @@ export namespace Prisma {
     mediaUrl: 'mediaUrl',
     voiceUrl: 'voiceUrl',
     voiceDurationMs: 'voiceDurationMs',
+    videoUrl: 'videoUrl',
+    videoDurationMs: 'videoDurationMs',
     encryptedPayload: 'encryptedPayload',
     encryptionIv: 'encryptionIv',
     encryptionVersion: 'encryptionVersion',
@@ -11614,6 +11646,8 @@ export namespace Prisma {
     mediaUrl?: StringNullableFilter<"Message"> | string | null
     voiceUrl?: StringNullableFilter<"Message"> | string | null
     voiceDurationMs?: IntNullableFilter<"Message"> | number | null
+    videoUrl?: StringNullableFilter<"Message"> | string | null
+    videoDurationMs?: IntNullableFilter<"Message"> | number | null
     encryptedPayload?: StringNullableFilter<"Message"> | string | null
     encryptionIv?: StringNullableFilter<"Message"> | string | null
     encryptionVersion?: IntFilter<"Message"> | number
@@ -11639,6 +11673,8 @@ export namespace Prisma {
     mediaUrl?: SortOrderInput | SortOrder
     voiceUrl?: SortOrderInput | SortOrder
     voiceDurationMs?: SortOrderInput | SortOrder
+    videoUrl?: SortOrderInput | SortOrder
+    videoDurationMs?: SortOrderInput | SortOrder
     encryptedPayload?: SortOrderInput | SortOrder
     encryptionIv?: SortOrderInput | SortOrder
     encryptionVersion?: SortOrder
@@ -11668,6 +11704,8 @@ export namespace Prisma {
     mediaUrl?: StringNullableFilter<"Message"> | string | null
     voiceUrl?: StringNullableFilter<"Message"> | string | null
     voiceDurationMs?: IntNullableFilter<"Message"> | number | null
+    videoUrl?: StringNullableFilter<"Message"> | string | null
+    videoDurationMs?: IntNullableFilter<"Message"> | number | null
     encryptedPayload?: StringNullableFilter<"Message"> | string | null
     encryptionIv?: StringNullableFilter<"Message"> | string | null
     encryptionVersion?: IntFilter<"Message"> | number
@@ -11692,6 +11730,8 @@ export namespace Prisma {
     mediaUrl?: SortOrderInput | SortOrder
     voiceUrl?: SortOrderInput | SortOrder
     voiceDurationMs?: SortOrderInput | SortOrder
+    videoUrl?: SortOrderInput | SortOrder
+    videoDurationMs?: SortOrderInput | SortOrder
     encryptedPayload?: SortOrderInput | SortOrder
     encryptionIv?: SortOrderInput | SortOrder
     encryptionVersion?: SortOrder
@@ -11719,6 +11759,8 @@ export namespace Prisma {
     mediaUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
     voiceUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
     voiceDurationMs?: IntNullableWithAggregatesFilter<"Message"> | number | null
+    videoUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    videoDurationMs?: IntNullableWithAggregatesFilter<"Message"> | number | null
     encryptedPayload?: StringNullableWithAggregatesFilter<"Message"> | string | null
     encryptionIv?: StringNullableWithAggregatesFilter<"Message"> | string | null
     encryptionVersion?: IntWithAggregatesFilter<"Message"> | number
@@ -12265,6 +12307,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -12289,6 +12333,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -12307,6 +12353,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -12331,6 +12379,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -12352,6 +12402,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -12368,6 +12420,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -12386,6 +12440,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -13042,6 +13098,8 @@ export namespace Prisma {
     mediaUrl?: SortOrder
     voiceUrl?: SortOrder
     voiceDurationMs?: SortOrder
+    videoUrl?: SortOrder
+    videoDurationMs?: SortOrder
     encryptedPayload?: SortOrder
     encryptionIv?: SortOrder
     encryptionVersion?: SortOrder
@@ -13054,6 +13112,7 @@ export namespace Prisma {
 
   export type MessageAvgOrderByAggregateInput = {
     voiceDurationMs?: SortOrder
+    videoDurationMs?: SortOrder
     encryptionVersion?: SortOrder
     keyVersion?: SortOrder
   }
@@ -13067,6 +13126,8 @@ export namespace Prisma {
     mediaUrl?: SortOrder
     voiceUrl?: SortOrder
     voiceDurationMs?: SortOrder
+    videoUrl?: SortOrder
+    videoDurationMs?: SortOrder
     encryptedPayload?: SortOrder
     encryptionIv?: SortOrder
     encryptionVersion?: SortOrder
@@ -13086,6 +13147,8 @@ export namespace Prisma {
     mediaUrl?: SortOrder
     voiceUrl?: SortOrder
     voiceDurationMs?: SortOrder
+    videoUrl?: SortOrder
+    videoDurationMs?: SortOrder
     encryptedPayload?: SortOrder
     encryptionIv?: SortOrder
     encryptionVersion?: SortOrder
@@ -13098,6 +13161,7 @@ export namespace Prisma {
 
   export type MessageSumOrderByAggregateInput = {
     voiceDurationMs?: SortOrder
+    videoDurationMs?: SortOrder
     encryptionVersion?: SortOrder
     keyVersion?: SortOrder
   }
@@ -14407,6 +14471,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -14429,6 +14495,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -14648,6 +14716,8 @@ export namespace Prisma {
     mediaUrl?: StringNullableFilter<"Message"> | string | null
     voiceUrl?: StringNullableFilter<"Message"> | string | null
     voiceDurationMs?: IntNullableFilter<"Message"> | number | null
+    videoUrl?: StringNullableFilter<"Message"> | string | null
+    videoDurationMs?: IntNullableFilter<"Message"> | number | null
     encryptedPayload?: StringNullableFilter<"Message"> | string | null
     encryptionIv?: StringNullableFilter<"Message"> | string | null
     encryptionVersion?: IntFilter<"Message"> | number
@@ -14818,6 +14888,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -14840,6 +14912,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15253,6 +15327,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15276,6 +15352,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15298,6 +15376,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15320,6 +15400,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15500,6 +15582,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -15523,6 +15607,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -15572,6 +15658,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15595,6 +15683,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -15677,6 +15767,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -15700,6 +15792,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16214,6 +16308,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -16237,6 +16333,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -16356,6 +16454,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16379,6 +16479,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16405,6 +16507,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -16487,6 +16591,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16509,6 +16615,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16529,6 +16637,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16691,6 +16801,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -16748,6 +16860,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16770,6 +16884,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16790,6 +16906,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16870,6 +16988,8 @@ export namespace Prisma {
     mediaUrl?: string | null
     voiceUrl?: string | null
     voiceDurationMs?: number | null
+    videoUrl?: string | null
+    videoDurationMs?: number | null
     encryptedPayload?: string | null
     encryptionIv?: string | null
     encryptionVersion?: number
@@ -16893,6 +17013,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16915,6 +17037,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number
@@ -16935,6 +17059,8 @@ export namespace Prisma {
     mediaUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceUrl?: NullableStringFieldUpdateOperationsInput | string | null
     voiceDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
+    videoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    videoDurationMs?: NullableIntFieldUpdateOperationsInput | number | null
     encryptedPayload?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionIv?: NullableStringFieldUpdateOperationsInput | string | null
     encryptionVersion?: IntFieldUpdateOperationsInput | number

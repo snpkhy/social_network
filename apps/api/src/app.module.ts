@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { ChatsModule } from './chats/chats.module';
 import { MessagesModule } from './messages/messages.module';
 import { VoiceMessagesModule } from './voice-messages/voice-messages.module';
+import { VideoMessagesModule } from './video-messages/video-messages.module';
 import { CallsModule } from './calls/calls.module';
 
 @Module({
@@ -40,6 +41,7 @@ import { CallsModule } from './calls/calls.module';
     ChatsModule,
     MessagesModule,
     VoiceMessagesModule,
+    VideoMessagesModule,
     CallsModule,
   ],
   controllers: [AppController],

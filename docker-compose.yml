@@ -27,7 +27,7 @@ services:
       DATABASE_URL: postgresql://social:social@postgres:5432/social_network?schema=public
       JWT_SECRET: ${JWT_SECRET:-change-me-use-long-random-secret-at-least-32-chars}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-at-least-32-chars}
-      CLIENT_URL: http://localhost:3001
+      CLIENT_URL: http://localhost:3000
       PORT: "8000"
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-AC00000000000000000000000000000000}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-dummy-not-for-production}
@@ -46,9 +46,9 @@ services:
         NEXT_PUBLIC_API_URL: http://localhost:8000
     restart: unless-stopped
     ports:
-      - "3001:3001"
+      - "3000:3000"
     environment:
-      PORT: "3001"
+      PORT: "3000"
       HOSTNAME: "0.0.0.0"
     depends_on:
       - api

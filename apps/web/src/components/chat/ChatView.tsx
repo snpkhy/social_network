@@ -44,6 +44,7 @@ export default function ChatView({
     loading,
     sendMessage,
     sendVoiceMessage,
+    sendVideoMessage,
     toggleReaction,
     deleteMessage,
     deleteMessageForEveryone,
@@ -55,7 +56,6 @@ export default function ChatView({
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
-  const [roomKey] = useState<CryptoKey | null>(null);
 
   // Clear selection when chat changes
   useEffect(() => {
@@ -280,7 +280,6 @@ export default function ChatView({
           isSelecting={isSelecting}
           selectedIds={selectedIds}
           onToggleSelect={handleToggleSelect}
-          roomKey={roomKey}
         />
 
         {/* Reply preview bar — hidden during selection or editing */}
@@ -292,7 +291,7 @@ export default function ChatView({
                 {replyTo.sender?.username ?? "Повідомлення"}
               </p>
               <p className="text-sm text-slate-600 truncate">
-                {replyTo.text ?? (replyTo.voiceUrl ? "🎤 Голосове повідомлення" : "Повідомлення")}
+                {replyTo.text ?? (replyTo.videoUrl ? "📹 Відеоповідомлення" : replyTo.voiceUrl ? "🎤 Голосове повідомлення" : "Повідомлення")}
               </p>
             </div>
             <button
@@ -316,6 +315,7 @@ export default function ChatView({
           <MessageInput
             onSend={handleSendOrEdit}
             onSendVoice={sendVoiceMessage}
+            onSendVideo={sendVideoMessage}
             editingMessage={editingMessage}
             onCancelEdit={() => setEditingMessage(null)}
             disabled={sending}

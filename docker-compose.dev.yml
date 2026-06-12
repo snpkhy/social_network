@@ -1,0 +1,105 @@
+# Dev-стек з hot reload: код монтується з хоста, nest --watch / next dev
+# підхоплюють зміни без перезбірки образів.
+#
+#   docker compose -f docker-compose.dev.yml up
+#
+# Залежності запечені в dev-образ (npm ci) і копіюються в named volumes
+# при першому старті. ВАЖЛИВО: кожен node_modules (кореневий і вкладені
+# у workspace-пакетах) замаскований volume-ом — хостові macOS-бінарники
+# не потрапляють у контейнер, а контейнер не пише в хостові папки.
+#
+# Додав/оновив залежності? Перезбери образ і онови volumes:
+#   docker compose -f docker-compose.dev.yml up --build
+# (npm install на старті доставить різницю у volumes)
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: social
+      POSTGRES_PASSWORD: social
+      POSTGRES_DB: social_network
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U social -d social_network"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    command: >
+      sh -c "npm install
+      && cd apps/api
+      && npx prisma generate
+      && npx prisma migrate deploy
+      && npm run start:dev"
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://social:social@postgres:5432/social_network?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-me-use-long-random-secret-at-least-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-at-least-32-chars}
+      CLIENT_URL: http://localhost:3000
+      PORT: "8000"
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-AC00000000000000000000000000000000}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-dummy-not-for-production}
+      TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-VA00000000000000000000000000000000}
+    volumes:
+      - .:/app
+      - api_root_nm:/app/node_modules
+      - api_web_nm:/app/apps/web/node_modules
+      - api_api_nm:/app/apps/api/node_modules
+      - api_ui_nm:/app/packages/ui/node_modules
+      - api_eslint_nm:/app/packages/eslint-config/node_modules
+      # dist навмисно БЕЗ volume: nest на старті видаляє його (deleteOutDir),
+      # а точку монтування видалити не можна (EBUSY). JS платформонезалежний.
+      - api_uploads:/app/apps/api/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    command: >
+      sh -c "npm install
+      && npm run dev --workspace web"
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      # Полінг — надійний file watching на bind mount у Docker Desktop (macOS)
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - .:/app
+      - web_root_nm:/app/node_modules
+      - web_web_nm:/app/apps/web/node_modules
+      - web_api_nm:/app/apps/api/node_modules
+      - web_ui_nm:/app/packages/ui/node_modules
+      - web_eslint_nm:/app/packages/eslint-config/node_modules
+      - web_next:/app/apps/web/.next
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  api_uploads:
+  api_root_nm:
+  api_web_nm:
+  api_api_nm:
+  api_ui_nm:
+  api_eslint_nm:
+  web_root_nm:
+  web_web_nm:
+  web_api_nm:
+  web_ui_nm:
+  web_eslint_nm:
+  web_next:

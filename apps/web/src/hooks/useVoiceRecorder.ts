@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { encryptAudioMessage } from "../lib/audioCrypto";
 
 export interface VoiceRecorderReturn {
   isRecording: boolean;
@@ -11,8 +10,6 @@ export interface VoiceRecorderReturn {
   cancelRecording: () => void;
   audioBlob: Blob | null;
   stream: MediaStream | null;
-  getEncryptedAudio: (key: CryptoKey, blob?: Blob | null) => Promise<{ formData: FormData; ivHex: string } | null>;
-  stopAndEncrypt: (key: CryptoKey) => Promise<{ formData: FormData; ivHex: string } | null>;
 }
 
 export function useVoiceRecorder(): VoiceRecorderReturn {
@@ -22,6 +19,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
   const [stream, setStream] = useState<MediaStream | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const startTimeRef = useRef<number>(0);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -40,8 +38,9 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
     }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.stream) {
-      mediaRecorderRef.current.stream.getTracks().forEach((track) => track.stop());
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
     mediaRecorderRef.current = null;
     setIsRecording(false);
@@ -74,12 +73,15 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
       const mediaRecorder = new MediaRecorder(stream, { mimeType });
 
       mediaRecorderRef.current = mediaRecorder;
+      streamRef.current = stream;
       setStream(stream);
       audioChunksRef.current = [];
       onStopResolverRef.current = null;
 
+      const actualMimeType = mediaRecorder.mimeType || mimeType;
+
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
+        if (event.data && event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
@@ -87,7 +89,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
       mediaRecorder.onstop = () => {
         let blob: Blob | null = null;
         if (audioChunksRef.current.length > 0) {
-          blob = new Blob(audioChunksRef.current, { type: mimeType });
+          blob = new Blob(audioChunksRef.current, { type: actualMimeType });
           setAudioBlob(blob);
         }
         
@@ -98,7 +100,11 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
         }
       };
 
-      mediaRecorder.start(100); // collect 100ms chunks of data
+      if (actualMimeType.includes("mp4")) {
+        mediaRecorder.start(); // Safari fallback
+      } else {
+        mediaRecorder.start(100); // collect 100ms chunks of data
+      }
       startTimeRef.current = Date.now();
       setIsRecording(true);
       setDurationMs(0);
@@ -129,8 +135,28 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
         return;
       }
       
+      const mimeType = mediaRecorderRef.current.mimeType || "audio/webm";
+
+      // Fallback, якщо onstop не спрацює (Safari edge case)
+      const timeoutId = setTimeout(() => {
+        if (onStopResolverRef.current) {
+          let blob: Blob | null = null;
+          if (audioChunksRef.current.length > 0) {
+            blob = new Blob(audioChunksRef.current, { type: mimeType });
+            setAudioBlob(blob);
+          }
+          onStopResolverRef.current(blob);
+          onStopResolverRef.current = null;
+        }
+      }, 1000);
+
+      const resolveAndClear = (blob: Blob | null) => {
+        clearTimeout(timeoutId);
+        resolve(blob);
+      };
+
       // Зберігаємо resolve, який буде викликаний у `mediaRecorder.onstop`
-      onStopResolverRef.current = resolve;
+      onStopResolverRef.current = resolveAndClear;
       cleanup(); // Цей виклик синхронно зробить mediaRecorder.stop(), що запустить onstop асинхронно
     });
   }, [cleanup]);
@@ -152,21 +178,6 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     setDurationMs(0);
   }, [cleanup]);
 
-  const getEncryptedAudio = useCallback(async (key: CryptoKey, blob?: Blob | null) => {
-    const targetBlob = blob !== undefined ? blob : audioBlob;
-    if (!targetBlob) return null;
-    return await encryptAudioMessage(targetBlob, key);
-  }, [audioBlob]);
-
-  const stopAndEncrypt = useCallback(async (key: CryptoKey) => {
-    // Зупиняємо і чекаємо на створення Blob
-    const blob = await stopRecording();
-    if (!blob) return null;
-    
-    // Одразу шифруємо щойно створений Blob
-    return await getEncryptedAudio(key, blob);
-  }, [stopRecording, getEncryptedAudio]);
-
   return {
     isRecording,
     durationMs,
@@ -175,7 +186,5 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
     cancelRecording,
     audioBlob,
     stream,
-    getEncryptedAudio,
-    stopAndEncrypt,
   };
 }
