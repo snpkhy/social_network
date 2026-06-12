@@ -63,7 +63,7 @@ jobs:
           TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           PORT: 8000
-          CLIENT_URL: http://localhost:3001
+          CLIENT_URL: http://localhost:3000
 
       - name: Run API E2E Tests
         run: npx turbo run test:e2e --filter=api-nest
@@ -75,7 +75,7 @@ jobs:
           TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           PORT: 8000
-          CLIENT_URL: http://localhost:3001
+          CLIENT_URL: http://localhost:3000
 
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
@@ -90,7 +90,7 @@ jobs:
           TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           PORT: 8000
-          CLIENT_URL: http://localhost:3001
+          CLIENT_URL: http://localhost:3000
           NEXT_PUBLIC_API_URL: http://localhost:8000
 
       - name: Start servers and run Playwright E2E Tests
@@ -100,11 +100,11 @@ jobs:
           cd $GITHUB_WORKSPACE
 
           # Стартуємо Web
-          cd apps/web && npx next start -p 3001 &
+          cd apps/web && npx next start -p 3000 &
           cd $GITHUB_WORKSPACE
 
           # Чекаємо поки обидва сервери готові
-          npx wait-on tcp:8000 tcp:3001 --timeout 60000
+          npx wait-on tcp:8000 tcp:3000 --timeout 60000
 
           # Запускаємо тести тим самим шляхом, що й локально
           npm run test:e2e --workspace=web
@@ -117,7 +117,7 @@ jobs:
           TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           PORT: 8000
-          CLIENT_URL: http://localhost:3001
+          CLIENT_URL: http://localhost:3000
           NEXT_PUBLIC_API_URL: http://localhost:8000
 
       - name: Upload Playwright Report

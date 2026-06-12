@@ -190,7 +190,7 @@ export async function decryptMessagePayload(
   }
 }
 
-async function ensureChatKey(
+export async function ensureChatKey(
   chat: Chat,
   currentUserId: string,
 ): Promise<ChatKeyResult> {
@@ -301,7 +301,7 @@ async function createAndSyncChatKey(
   };
 }
 
-async function resolveChatKey(
+export async function resolveChatKey(
   chatOrId: Chat | string,
   keyVersion: number,
   currentUserId: string,

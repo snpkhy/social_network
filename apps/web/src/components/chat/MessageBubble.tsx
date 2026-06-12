@@ -18,7 +18,6 @@ interface MessageBubbleProps {
   onToggleSelect?: ((messageId: string) => void) | undefined;
   isFirstInGroup?: boolean;
   isLastInGroup?: boolean;
-  roomKey?: CryptoKey | null;
 }
 
 function formatTime(dateStr: string): string {
@@ -60,7 +59,6 @@ export default function MessageBubble({
   onToggleSelect,
   isFirstInGroup = true,
   isLastInGroup = true,
-  roomKey,
 }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
@@ -127,7 +125,6 @@ export default function MessageBubble({
             onToggleReaction={onToggleReaction}
             showSender={showSender}
             onContextMenu={handleContextMenu}
-            roomKey={roomKey ?? null}
           />
         </div>
       </div>

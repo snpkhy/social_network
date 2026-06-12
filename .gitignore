@@ -37,6 +37,13 @@ yarn-error.log*
 .DS_Store
 *.pem
 
+# Agent workspaces (local only)
+.claude/
+.agent-context/
+
+# Uploaded media (local storage)
+apps/api/uploads/
+
 # Playwright
 /test-results/
 /playwright-report/

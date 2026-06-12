@@ -12,6 +12,7 @@ export class VideoStorageService {
     ['video/webm;codecs=vp8,opus', '.webm'],
     ['video/webm;codecs=vp9,opus', '.webm'],
     ['video/mp4', '.mp4'],
+    ['video/x-matroska', '.mkv'],
     ['application/octet-stream', '.bin'], // E2EE-encrypted blob
   ]);
 

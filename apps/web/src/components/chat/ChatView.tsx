@@ -56,7 +56,6 @@ export default function ChatView({
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
-  const [roomKey] = useState<CryptoKey | null>(null);
 
   // Clear selection when chat changes
   useEffect(() => {
@@ -281,7 +280,6 @@ export default function ChatView({
           isSelecting={isSelecting}
           selectedIds={selectedIds}
           onToggleSelect={handleToggleSelect}
-          roomKey={roomKey}
         />
 
         {/* Reply preview bar — hidden during selection or editing */}

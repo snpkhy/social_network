@@ -13,6 +13,8 @@ export class VoiceStorageService {
     ['audio/ogg', '.ogg'],
     ['audio/mp4', '.m4a'],
     ['audio/mpeg', '.mp3'],
+    ['audio/x-matroska', '.mkv'],
+    ['application/octet-stream', '.bin'], // E2EE-encrypted blob
   ]);
 
   constructor(private readonly configService: ConfigService) {}

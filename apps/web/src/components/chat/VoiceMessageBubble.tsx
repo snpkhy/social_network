@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Play, Pause, Loader2 } from "lucide-react";
 import type { Message, MessageReplyPreview } from "@/types/chat";
 import MessageReactions from "./MessageReactions";
-import { useDecryptedAudio } from "@/hooks/useDecryptedAudio";
+import { useDecryptedMedia } from "@/hooks/useDecryptedMedia";
 
 interface VoiceMessageBubbleProps {
   message: Message;
@@ -14,7 +14,6 @@ interface VoiceMessageBubbleProps {
   onToggleReaction: (messageId: string, emoji: string) => void;
   showSender?: boolean;
   onContextMenu?: (e: React.MouseEvent) => void;
-  roomKey: CryptoKey | null;
 }
 
 function formatTime(dateStr: string): string {
@@ -55,7 +54,6 @@ export default function VoiceMessageBubble({
   onToggleReaction,
   showSender = false,
   onContextMenu,
-  roomKey,
 }: VoiceMessageBubbleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
@@ -67,10 +65,15 @@ export default function VoiceMessageBubble({
     message.replyToMessageId && replySource && !replySource.deletedAt,
   );
 
-  const { audioUrl, isLoading, error } = useDecryptedAudio(
+  const { mediaUrl: audioUrl, isLoading, error } = useDecryptedMedia(
     message.voiceUrl,
-    roomKey,
-    message.encryptionIv
+    message.encryptionIv,
+    {
+      chatId: message.chatId,
+      keyVersion: message.keyVersion,
+      currentUserId,
+      fallbackMimeType: "audio/webm",
+    },
   );
 
   // Generate a deterministic pseudo-random waveform based on message.id

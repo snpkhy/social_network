@@ -1,16 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Send, RotateCcw, X, Trash2 } from "lucide-react";
-import { useVideoRecorder } from "@/hooks/useVideoRecorder";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Send, RotateCcw, X, Trash2, Play, Lock, ChevronUp } from "lucide-react";
+import { MAX_VIDEO_DURATION_MS } from "@/hooks/useVideoRecorder";
+
+export type VideoOverlayMode = "hold" | "locked" | "preview";
 
 interface VideoRecorderOverlayProps {
-  open: boolean;
-  onClose: () => void;
-  onSend: (blob: Blob, durationMs: number) => void;
+  /**
+   * hold    — користувач тримає кнопку, йде запис (жести керують ззовні)
+   * locked  — запис закріплено свайпом вгору, керування кнопками
+   * preview — запис зупинено, перегляд перед відправкою
+   */
+  mode: VideoOverlayMode;
+  stream: MediaStream | null;
+  videoBlob: Blob | null;
+  durationMs: number;
+  /** hold-режим: палець у зоні скасування */
+  pendingCancel: boolean;
+  onStop: () => void;
+  onSend: () => void;
+  onCancel: () => void;
+  onRetake: () => void;
+  onSwitchCamera: () => void;
 }
-
-const MAX_DURATION_MS = 60_000;
 
 function formatDuration(ms: number) {
   const totalSeconds = Math.floor(ms / 1000);
@@ -20,115 +34,112 @@ function formatDuration(ms: number) {
 }
 
 export default function VideoRecorderOverlay({
-  open,
-  onClose,
+  mode,
+  stream,
+  videoBlob,
+  durationMs,
+  pendingCancel,
+  onStop,
   onSend,
+  onCancel,
+  onRetake,
+  onSwitchCamera,
 }: VideoRecorderOverlayProps) {
-  const {
-    isRecording,
-    durationMs,
-    stream,
-    videoBlob,
-    startRecording,
-    stopRecording,
-    cancelRecording,
-    switchCamera,
-  } = useVideoRecorder();
-
   const previewRef = useRef<HTMLVideoElement | null>(null);
   const playbackRef = useRef<HTMLVideoElement | null>(null);
-  const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
-  const [recordedDuration, setRecordedDuration] = useState(0);
+  const [isPlaybackPlaying, setIsPlaybackPlaying] = useState(false);
 
-  // Auto-start camera when overlay opens.
+  const isRecordingMode = mode === "hold" || mode === "locked";
+
+  // Підключаємо live stream до preview-відео
   useEffect(() => {
-    if (!open) return;
-    void startRecording("user");
+    const video = previewRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    video.play().catch(() => { /* autoplay може бути заблокований — не критично */ });
     return () => {
-      cancelRecording();
+      video.srcObject = null;
     };
-    // We intentionally only run this when `open` flips.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [stream, mode]);
 
-  // Wire stream to live preview.
+  // Object URL для перегляду записаного блоба
+  const playbackUrl = useMemo(
+    () =>
+      mode === "preview" && videoBlob ? URL.createObjectURL(videoBlob) : null,
+    [mode, videoBlob],
+  );
+
   useEffect(() => {
-    if (previewRef.current && stream) {
-      previewRef.current.srcObject = stream;
-      previewRef.current.play().catch(() => {
-        /* user gesture may be required; will resume after first interaction */
-      });
-    }
-  }, [stream]);
+    if (!playbackUrl) return;
+    return () => {
+      URL.revokeObjectURL(playbackUrl);
+    };
+  }, [playbackUrl]);
 
-  // When a blob shows up after stop, build a playback URL.
+  // Автозапуск перегляду, щойно відео готове
   useEffect(() => {
-    if (!videoBlob) {
-      setPlaybackUrl(null);
-      return;
+    const video = playbackRef.current;
+    if (!playbackUrl || !video) return;
+
+    const handleCanPlay = () => {
+      video.play().catch(() => setIsPlaybackPlaying(false));
+    };
+
+    video.addEventListener("canplay", handleCanPlay, { once: true });
+    video.load();
+
+    return () => {
+      video.removeEventListener("canplay", handleCanPlay);
+    };
+  }, [playbackUrl]);
+
+  const togglePlayback = () => {
+    const v = playbackRef.current;
+    if (!v) return;
+    if (v.paused) {
+      v.play().catch(() => setIsPlaybackPlaying(false));
+    } else {
+      v.pause();
     }
-    const url = URL.createObjectURL(videoBlob);
-    setPlaybackUrl(url);
-    setRecordedDuration(durationMs);
-    return () => URL.revokeObjectURL(url);
-    // We capture durationMs at the moment of stop; subsequent renders shouldn't move it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoBlob]);
-
-  // Auto-stop at max duration.
-  useEffect(() => {
-    if (isRecording && durationMs >= MAX_DURATION_MS) {
-      void stopRecording();
-    }
-  }, [durationMs, isRecording, stopRecording]);
-
-  if (!open) return null;
-
-  const showingPreview = !!playbackUrl;
-  const progressPercent = Math.min(100, (durationMs / MAX_DURATION_MS) * 100);
-
-  const handleClose = () => {
-    cancelRecording();
-    setPlaybackUrl(null);
-    onClose();
   };
 
-  const handleStop = async () => {
-    await stopRecording();
-  };
+  if (typeof document === "undefined") return null;
 
-  const handleRetake = () => {
-    setPlaybackUrl(null);
-    void startRecording("user");
-  };
+  const progressPercent = Math.min(100, (durationMs / MAX_VIDEO_DURATION_MS) * 100);
 
-  const handleSend = () => {
-    if (!videoBlob) return;
-    onSend(videoBlob, recordedDuration);
-    setPlaybackUrl(null);
-    onClose();
-  };
-
-  return (
-    <div className="fixed inset-0 z-[1100] flex flex-col items-center justify-between bg-black/85 backdrop-blur-sm py-8 px-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[1100] flex flex-col items-center justify-between bg-white/30 backdrop-blur-xl py-8 px-4 select-none">
+      {/* Top bar */}
       <div className="w-full flex items-center justify-between max-w-md">
-        <button
-          type="button"
-          onClick={handleClose}
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 transition flex items-center justify-center text-white"
-          aria-label="Закрити"
-        >
-          <X size={20} />
-        </button>
-        <span className="text-white text-sm font-medium tabular-nums">
-          {formatDuration(showingPreview ? recordedDuration : durationMs)}
-          <span className="opacity-50"> / 1:00</span>
-        </span>
-        {!showingPreview && isRecording ? (
+        {mode !== "hold" ? (
           <button
             type="button"
-            onClick={() => void switchCamera()}
-            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 transition flex items-center justify-center text-white"
+            onClick={onCancel}
+            className="w-10 h-10 rounded-full bg-white/70 hover:bg-white/90 shadow-sm transition flex items-center justify-center text-slate-600"
+            aria-label="Закрити"
+          >
+            <X size={20} />
+          </button>
+        ) : (
+          <span className="w-10" />
+        )}
+
+        <span className="flex items-center gap-2 rounded-full bg-white/70 px-3.5 py-1.5 shadow-sm text-slate-700 text-sm font-semibold tabular-nums">
+          {isRecordingMode && (
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-60" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
+            </span>
+          )}
+          {formatDuration(durationMs)}
+          <span className="text-slate-400 font-medium">/ 1:00</span>
+        </span>
+
+        {mode === "locked" ? (
+          <button
+            type="button"
+            onClick={onSwitchCamera}
+            className="w-10 h-10 rounded-full bg-white/70 hover:bg-white/90 shadow-sm transition flex items-center justify-center text-slate-600"
             aria-label="Перемкнути камеру"
           >
             <RotateCcw size={18} />
@@ -138,99 +149,168 @@ export default function VideoRecorderOverlay({
         )}
       </div>
 
-      <div className="relative w-[min(82vw,360px)] aspect-square rounded-full overflow-hidden bg-black shadow-2xl ring-4 ring-white/10">
-        {showingPreview && playbackUrl ? (
-          <video
-            ref={playbackRef}
-            src={playbackUrl}
-            playsInline
-            controls
-            autoPlay
-            loop
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <video
-            ref={previewRef}
-            playsInline
-            muted
-            autoPlay
-            className="w-full h-full object-cover scale-x-[-1]"
-          />
-        )}
+      {/* Round video circle */}
+      <div className="relative w-[min(82vw,360px)] aspect-square">
+        <div
+          className={`relative w-full h-full rounded-full overflow-hidden bg-black shadow-2xl transition-shadow duration-200 ${
+            pendingCancel
+              ? "ring-4 ring-rose-500/60"
+              : "ring-4 ring-white/60"
+          }`}
+          onClick={mode === "preview" ? togglePlayback : undefined}
+          style={{ cursor: mode === "preview" ? "pointer" : "default" }}
+        >
+          {mode === "preview" ? (
+            <video
+              key={playbackUrl ?? "playback"}
+              ref={playbackRef}
+              src={playbackUrl ?? undefined}
+              playsInline
+              loop
+              className="w-full h-full object-cover"
+              onPlay={() => setIsPlaybackPlaying(true)}
+              onPause={() => setIsPlaybackPlaying(false)}
+            />
+          ) : (
+            <video
+              ref={previewRef}
+              playsInline
+              muted
+              autoPlay
+              className="w-full h-full object-cover scale-x-[-1]"
+            />
+          )}
 
-        {/* Progress ring while recording */}
-        {!showingPreview && (
+          {/* Play overlay — перегляд на паузі */}
+          {mode === "preview" && !isPlaybackPlaying && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
+              <div className="w-14 h-14 rounded-full bg-white/85 backdrop-blur-sm flex items-center justify-center text-violet-700 shadow-lg">
+                <Play size={22} fill="currentColor" className="translate-x-0.5" />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Progress ring під час запису */}
+        {isRecordingMode && (
           <svg
-            className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
+            className="absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)] -rotate-90 pointer-events-none"
             viewBox="0 0 100 100"
           >
             <circle
-              cx="50"
-              cy="50"
-              r="48"
+              cx="50" cy="50" r="48"
               fill="none"
-              stroke="rgba(255,255,255,0.15)"
+              stroke="rgba(100,116,139,0.25)"
               strokeWidth="2"
             />
             <circle
-              cx="50"
-              cy="50"
-              r="48"
+              cx="50" cy="50" r="48"
               fill="none"
-              stroke="rgb(244,63,94)"
-              strokeWidth="2"
+              stroke={pendingCancel ? "rgb(244,63,94)" : "url(#video-record-ring)"}
+              strokeWidth="2.5"
               strokeLinecap="round"
               pathLength={100}
               strokeDasharray="100"
               strokeDashoffset={100 - progressPercent}
               style={{ transition: "stroke-dashoffset 100ms linear" }}
             />
+            <defs>
+              <linearGradient id="video-record-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#F43F5E" />
+                <stop offset="100%" stopColor="#D946EF" />
+              </linearGradient>
+            </defs>
           </svg>
         )}
       </div>
 
-      <div className="w-full flex items-center justify-center gap-8">
-        {showingPreview ? (
-          <>
-            <button
-              type="button"
-              onClick={handleRetake}
-              className="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 transition flex items-center justify-center text-white"
-              aria-label="Перезаписати"
-            >
-              <Trash2 size={22} />
-            </button>
-            <button
-              type="button"
-              onClick={handleSend}
-              className="w-16 h-16 rounded-full bg-linear-to-br from-violet-500 to-fuchsia-500 hover:brightness-110 transition flex items-center justify-center text-white shadow-xl"
-              aria-label="Надіслати"
-            >
-              <Send size={26} />
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={isRecording ? handleStop : () => void startRecording("user")}
-            className={`w-20 h-20 rounded-full transition flex items-center justify-center shadow-xl ${
-              isRecording
-                ? "bg-rose-500 hover:bg-rose-600"
-                : "bg-white/15 hover:bg-white/25 ring-2 ring-white/40"
+      {/* Bottom controls */}
+      {mode === "hold" ? (
+        <div className="flex flex-col items-center gap-3">
+          <div
+            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium shadow-sm transition-colors ${
+              pendingCancel
+                ? "bg-rose-100/90 text-rose-600"
+                : "bg-white/70 text-slate-600"
             }`}
-            aria-label={isRecording ? "Зупинити" : "Записати"}
           >
-            <span
-              className={`block transition-all ${
-                isRecording
-                  ? "w-7 h-7 rounded-md bg-white"
-                  : "w-14 h-14 rounded-full bg-rose-500"
-              }`}
-            />
-          </button>
-        )}
-      </div>
-    </div>
+            {pendingCancel ? (
+              <>
+                <Trash2 size={15} />
+                Відпустіть, щоб скасувати
+              </>
+            ) : (
+              <>
+                <span className="text-base leading-none">‹</span>
+                Свайп вліво — скасувати
+              </>
+            )}
+          </div>
+          {!pendingCancel && (
+            <div className="flex flex-col items-center gap-0.5 text-slate-500 text-xs">
+              <span className="flex items-center gap-1.5">
+                <Lock size={13} />
+                Вгору — закріпити запис
+              </span>
+              <ChevronUp size={14} className="animate-bounce" />
+              <span className="mt-1 text-slate-400">
+                Відпустіть, щоб надіслати
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="w-full flex items-center justify-center gap-8">
+          {mode === "preview" ? (
+            <>
+              <button
+                type="button"
+                onClick={onRetake}
+                className="w-14 h-14 rounded-full bg-white/70 hover:bg-white/90 shadow-md transition flex items-center justify-center text-slate-600"
+                aria-label="Перезаписати"
+              >
+                <RotateCcw size={22} />
+              </button>
+              <button
+                type="button"
+                onClick={onSend}
+                className="w-16 h-16 rounded-full bg-linear-to-br from-violet-500 to-fuchsia-500 hover:brightness-110 transition flex items-center justify-center text-white shadow-xl"
+                aria-label="Надіслати"
+              >
+                <Send size={26} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="w-14 h-14 rounded-full bg-white/70 hover:bg-rose-100 hover:text-rose-600 shadow-md transition flex items-center justify-center text-slate-600"
+                aria-label="Скасувати"
+              >
+                <Trash2 size={22} />
+              </button>
+              <button
+                type="button"
+                onClick={onStop}
+                className="w-20 h-20 rounded-full bg-rose-500 hover:bg-rose-600 transition flex items-center justify-center shadow-xl"
+                aria-label="Зупинити запис"
+              >
+                <span className="block w-7 h-7 rounded-md bg-white" />
+              </button>
+              <button
+                type="button"
+                onClick={onSend}
+                className="w-14 h-14 rounded-full bg-linear-to-br from-violet-500 to-fuchsia-500 hover:brightness-110 transition flex items-center justify-center text-white shadow-xl"
+                aria-label="Надіслати зараз"
+              >
+                <Send size={22} />
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>,
+    document.body,
   );
 }

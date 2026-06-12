@@ -1,9 +1,14 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-const MAX_DURATION_MS = 60_000; // Telegram-style 60s cap
-const FRAME_SIZE = 480; // recorded frame side, scaled down by canvas
+export const MAX_VIDEO_DURATION_MS = 60_000;
+const FRAME_SIZE = 480;
+
+export interface UseVideoRecorderOptions {
+  /** Викликається, коли запис зупинився сам, досягнувши ліміту тривалості. */
+  onMaxDurationReached?: (blob: Blob | null) => void;
+}
 
 export interface UseVideoRecorderReturn {
   isRecording: boolean;
@@ -16,47 +21,57 @@ export interface UseVideoRecorderReturn {
   switchCamera: () => Promise<void>;
 }
 
-export function useVideoRecorder(): UseVideoRecorderReturn {
+export function useVideoRecorder(
+  options?: UseVideoRecorderOptions,
+): UseVideoRecorderReturn {
   const [isRecording, setIsRecording] = useState(false);
   const [durationMs, setDurationMs] = useState(0);
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
   const tickRef = useRef<NodeJS.Timeout | null>(null);
-  const stopResolverRef = useRef<((blob: Blob | null) => void) | null>(null);
   const cancelDuringStartRef = useRef(false);
   const facingModeRef = useRef<"user" | "environment">("user");
+  // Спільний проміс зупинки: повторний stop повертає той самий результат
+  const stopPromiseRef = useRef<Promise<Blob | null> | null>(null);
+  const onMaxDurationRef = useRef(options?.onMaxDurationReached);
 
-  const cleanup = useCallback(() => {
+  useEffect(() => {
+    onMaxDurationRef.current = options?.onMaxDurationReached;
+  });
+
+  // Зупиняє тільки таймер і стан — треки НЕ чіпає
+  const stopTimer = useCallback(() => {
     if (tickRef.current) {
       clearInterval(tickRef.current);
       tickRef.current = null;
     }
+    setIsRecording(false);
+  }, []);
+
+  // Повний cleanup — тільки для cancel/unmount
+  const teardown = useCallback(() => {
+    stopTimer();
     if (
       mediaRecorderRef.current &&
       mediaRecorderRef.current.state !== "inactive"
     ) {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {
-        /* noop */
-      }
+      try { mediaRecorderRef.current.stop(); } catch { /* noop */ }
     }
-    if (mediaRecorderRef.current?.stream) {
-      mediaRecorderRef.current.stream.getTracks().forEach((t) => t.stop());
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     }
     mediaRecorderRef.current = null;
-    setIsRecording(false);
     setStream(null);
-  }, []);
+  }, [stopTimer]);
 
   const pickMimeType = (): string => {
-    if (typeof MediaRecorder.isTypeSupported !== "function") {
-      return "video/webm";
-    }
+    if (typeof MediaRecorder.isTypeSupported !== "function") return "video/webm";
     const candidates = [
       "video/webm;codecs=vp9,opus",
       "video/webm;codecs=vp8,opus",
@@ -84,40 +99,41 @@ export function useVideoRecorder(): UseVideoRecorderReturn {
         });
 
         if (cancelDuringStartRef.current) {
+          // User released the button before getUserMedia resolved.
           cancelDuringStartRef.current = false;
           mediaStream.getTracks().forEach((t) => t.stop());
           return;
         }
 
         const mimeType = pickMimeType();
-        const recorder = new MediaRecorder(mediaStream, {
-          mimeType,
-          videoBitsPerSecond: 800_000,
-          audioBitsPerSecond: 64_000,
-        });
+        let recorder: MediaRecorder;
+        try {
+          recorder = new MediaRecorder(mediaStream, {
+            mimeType,
+            videoBitsPerSecond: 800_000,
+            audioBitsPerSecond: 64_000,
+          });
+        } catch {
+          recorder = new MediaRecorder(mediaStream);
+        }
 
         mediaRecorderRef.current = recorder;
+        streamRef.current = mediaStream;
         setStream(mediaStream);
         chunksRef.current = [];
-        stopResolverRef.current = null;
 
         recorder.ondataavailable = (e) => {
-          if (e.data.size > 0) chunksRef.current.push(e.data);
+          if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
         };
 
-        recorder.onstop = () => {
-          let blob: Blob | null = null;
-          if (chunksRef.current.length > 0) {
-            blob = new Blob(chunksRef.current, { type: mimeType });
-            setVideoBlob(blob);
-          }
-          if (stopResolverRef.current) {
-            stopResolverRef.current(blob);
-            stopResolverRef.current = null;
-          }
-        };
+        // Safari (mp4) не любить timeslice — пише одним шматком на stop()
+        const isMp4 = (recorder.mimeType || mimeType).includes("mp4");
+        if (isMp4) {
+          recorder.start();
+        } else {
+          recorder.start(250);
+        }
 
-        recorder.start(250);
         startedAtRef.current = Date.now();
         setIsRecording(true);
         setDurationMs(0);
@@ -126,43 +142,96 @@ export function useVideoRecorder(): UseVideoRecorderReturn {
         tickRef.current = setInterval(() => {
           const elapsed = Date.now() - startedAtRef.current;
           setDurationMs(elapsed);
-          if (elapsed >= MAX_DURATION_MS) {
-            cleanup();
+          if (elapsed >= MAX_VIDEO_DURATION_MS) {
+            // auto-stop через stopRecording, щоб дані зберіглись
+            void stopRecordingInternal().then((blob) => {
+              onMaxDurationRef.current?.(blob);
+            });
           }
         }, 100);
       } catch (err) {
         console.error("Failed to start video recorder:", err);
       }
     },
-    [cleanup],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
 
-  const stopRecording = useCallback((): Promise<Blob | null> => {
-    return new Promise((resolve) => {
-      if (
-        !mediaRecorderRef.current ||
-        mediaRecorderRef.current.state === "inactive"
-      ) {
-        cleanup();
+  // Внутрішній stop — зупиняє треки тільки після того, як onstop зібрав дані
+  const stopRecordingInternal = useCallback((): Promise<Blob | null> => {
+    // Зупинка вже триває (напр. реліз кнопки одночасно з 60s-лімітом) —
+    // повертаємо той самий проміс, щоб обидва виклики отримали блоб.
+    if (stopPromiseRef.current) {
+      return stopPromiseRef.current;
+    }
+
+    const promise = new Promise<Blob | null>((resolve) => {
+      const recorder = mediaRecorderRef.current;
+
+      if (!recorder || recorder.state === "inactive") {
+        teardown();
         resolve(null);
         return;
       }
-      stopResolverRef.current = resolve;
-      cleanup();
+
+      stopTimer();
+
+      const mimeType = recorder.mimeType || "video/webm";
+
+      let finalized = false;
+
+      const finalize = () => {
+        if (finalized) return;
+        finalized = true;
+        clearTimeout(timeoutId);
+        // Зупиняємо треки тут — після того, як всі chunks зібрані
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => t.stop());
+          streamRef.current = null;
+        }
+        mediaRecorderRef.current = null;
+        setStream(null);
+
+        const blob =
+          chunksRef.current.length > 0
+            ? new Blob(chunksRef.current, { type: mimeType })
+            : null;
+
+        if (blob) setVideoBlob(blob);
+        resolve(blob);
+      };
+
+      recorder.onstop = finalize;
+
+      // Fallback, якщо onstop не спрацює (Safari edge case)
+      const timeoutId = setTimeout(finalize, 2000);
+
+      try {
+        recorder.stop(); // тригерить фінальний ondataavailable → onstop
+      } catch {
+        finalize();
+      }
     });
-  }, [cleanup]);
+
+    stopPromiseRef.current = promise;
+    void promise.finally(() => {
+      stopPromiseRef.current = null;
+    });
+    return promise;
+  }, [stopTimer, teardown]);
+
+  const stopRecording = useCallback(
+    () => stopRecordingInternal(),
+    [stopRecordingInternal],
+  );
 
   const cancelRecording = useCallback(() => {
     chunksRef.current = [];
     cancelDuringStartRef.current = true;
-    if (stopResolverRef.current) {
-      stopResolverRef.current(null);
-      stopResolverRef.current = null;
-    }
-    cleanup();
+    teardown();
     setVideoBlob(null);
     setDurationMs(0);
-  }, [cleanup]);
+  }, [teardown]);
 
   const switchCamera = useCallback(async () => {
     const next: "user" | "environment" =
