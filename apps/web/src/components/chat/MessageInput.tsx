@@ -12,19 +12,32 @@ import {
   X,
   Lock,
   ChevronUp,
+  Video,
   FileText,
 } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
+import { useVideoRecorder } from "@/hooks/useVideoRecorder";
 import LiveRecordingWaveform from "./LiveRecordingWaveform";
+import VideoRecorderOverlay from "./VideoRecorderOverlay";
+import type { VideoOverlayMode } from "./VideoRecorderOverlay";
 import type { Message } from "@/types/chat";
 
 const LOCK_THRESHOLD_PX = 56;
 const CANCEL_THRESHOLD_PX = 80;
 const MIN_HOLD_MS = 400;
+// Невелика затримка перед стартом камери: короткий тап (= перемикання режиму)
+// не повинен блимати оверлеєм.
+const VIDEO_HOLD_START_DELAY_MS = 180;
+// Мінімальна тривалість відео, яку є сенс надсилати.
+const MIN_VIDEO_DURATION_MS = 300;
+const RECORD_MODE_STORAGE_KEY = "chat:record-mode";
+
+type RecordMode = "audio" | "video";
 
 interface MessageInputProps {
   onSend: (text: string) => void;
   onSendVoice?: (blob: Blob, durationMs: number) => void;
+  onSendVideo?: (blob: Blob, durationMs: number) => void;
   onSendMedia?: (file: File, caption?: string) => void;
   onCancelEdit?: () => void;
   editingMessage?: Message | null;
@@ -34,12 +47,14 @@ interface MessageInputProps {
 export default function MessageInput({
   onSend,
   onSendVoice,
+  onSendVideo,
   onSendMedia,
   onCancelEdit,
   editingMessage = null,
   disabled = false,
 }: MessageInputProps) {
   const [message, setMessage] = useState("");
+  const [recordMode, setRecordMode] = useState<RecordMode>("audio");
   const [isStartingRecording, setIsStartingRecording] = useState(false);
   const [isPausedRecording, setIsPausedRecording] = useState(false);
   const [isRecordingUiMounted, setIsRecordingUiMounted] = useState(false);
@@ -49,6 +64,7 @@ export default function MessageInput({
   const [pendingCancel, setPendingCancel] = useState(false);
   const [holdDeltaY, setHoldDeltaY] = useState(0);
   const [holdDeltaX, setHoldDeltaX] = useState(0);
+  const [videoPhase, setVideoPhase] = useState<VideoOverlayMode | "idle">("idle");
   // Media file state
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(null);
@@ -61,6 +77,12 @@ export default function MessageInput({
   const pendingCancelRef = useRef(false);
   const isLockedRef = useRef(false);
   const suppressNextClickRef = useRef(false);
+  const recordModeRef = useRef<RecordMode>("audio");
+  const videoStartTimerRef = useRef<number | null>(null);
+  const videoStartedRef = useRef(false);
+  const videoDurationRef = useRef(0);
+  const videoPhaseRef = useRef<VideoOverlayMode | "idle">("idle");
+
   const {
     isRecording,
     durationMs,
@@ -71,10 +93,63 @@ export default function MessageInput({
     stream,
   } = useVoiceRecorder();
 
+  const {
+    durationMs: videoDurationMs,
+    stream: videoStream,
+    videoBlob,
+    startRecording: startVideoRecording,
+    stopRecording: stopVideoRecording,
+    cancelRecording: cancelVideoRecording,
+    switchCamera: switchVideoCamera,
+  } = useVideoRecorder({
+    // 60s ліміт: рекордер зупинився сам, поки користувач тримав/закріпив —
+    // показуємо прев'ю, щоб можна було переглянути і надіслати.
+    onMaxDurationReached: (blob) => handleVideoMaxDuration(blob),
+  });
+
   const sentBlobRef = useRef<Blob | null>(null);
   const voiceSendBtnRef = useRef<HTMLButtonElement>(null);
   const recordingUiTimeoutRef = useRef<number | null>(null);
   const isVoiceRecordingActive = isStartingRecording || isRecording;
+  const videoModeAvailable = Boolean(onSendVideo);
+  const effectiveRecordMode: RecordMode = videoModeAvailable ? recordMode : "audio";
+
+  useEffect(() => {
+    recordModeRef.current = effectiveRecordMode;
+  }, [effectiveRecordMode]);
+
+  useEffect(() => {
+    videoDurationRef.current = videoDurationMs;
+  }, [videoDurationMs]);
+
+  useEffect(() => {
+    videoPhaseRef.current = videoPhase;
+  }, [videoPhase]);
+
+  // Відновлюємо останній обраний режим (мікрофон/камера)
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(RECORD_MODE_STORAGE_KEY) === "video") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setRecordMode("video");
+      }
+    } catch {
+      /* приватний режим — ігноруємо */
+    }
+  }, []);
+
+  const toggleRecordMode = useCallback(() => {
+    if (!videoModeAvailable) return;
+    setRecordMode((prev) => {
+      const next: RecordMode = prev === "audio" ? "video" : "audio";
+      try {
+        window.localStorage.setItem(RECORD_MODE_STORAGE_KEY, next);
+      } catch {
+        /* noop */
+      }
+      return next;
+    });
+  }, [videoModeAvailable]);
 
   const showRecordingUi = useCallback(() => {
     if (recordingUiTimeoutRef.current) {
@@ -102,6 +177,15 @@ export default function MessageInput({
       setIsRecordingUiMounted(false);
       recordingUiTimeoutRef.current = null;
     }, 220);
+  }, []);
+
+  const resetHoldGesture = useCallback(() => {
+    setIsHolding(false);
+    holdStartPosRef.current = null;
+    setHoldDeltaY(0);
+    setHoldDeltaX(0);
+    pendingCancelRef.current = false;
+    setPendingCancel(false);
   }, []);
 
   const finishRecording = useCallback(() => {
@@ -134,6 +218,9 @@ export default function MessageInput({
     return () => {
       if (recordingUiTimeoutRef.current) {
         window.clearTimeout(recordingUiTimeoutRef.current);
+      }
+      if (videoStartTimerRef.current) {
+        window.clearTimeout(videoStartTimerRef.current);
       }
       if (pendingPreviewUrl) {
         URL.revokeObjectURL(pendingPreviewUrl);
@@ -248,11 +335,104 @@ export default function MessageInput({
     setHoldDeltaX(0);
   };
 
+  // ---------- Відеоповідомлення ----------
+
+  const clearVideoStartTimer = useCallback(() => {
+    if (videoStartTimerRef.current) {
+      window.clearTimeout(videoStartTimerRef.current);
+      videoStartTimerRef.current = null;
+    }
+  }, []);
+
+  const beginVideoHold = () => {
+    videoStartedRef.current = true;
+    setVideoPhase("hold");
+    void startVideoRecording("user");
+  };
+
+  const handleVideoCancel = useCallback(() => {
+    clearVideoStartTimer();
+    cancelVideoRecording();
+    setVideoPhase("idle");
+    setIsLocked(false);
+    isLockedRef.current = false;
+    resetHoldGesture();
+  }, [cancelVideoRecording, clearVideoStartTimer, resetHoldGesture]);
+
+  const sendVideoBlob = useCallback(
+    (blob: Blob | null) => {
+      const duration = videoDurationRef.current;
+      if (blob && duration >= MIN_VIDEO_DURATION_MS) {
+        onSendVideo?.(blob, Math.round(duration));
+      }
+      cancelVideoRecording();
+      setVideoPhase("idle");
+      setIsLocked(false);
+      isLockedRef.current = false;
+    },
+    [cancelVideoRecording, onSendVideo],
+  );
+
+  // Відпустили кнопку у hold-режимі → зупиняємо і одразу надсилаємо
+  const finishVideoHold = useCallback(async () => {
+    const blob = await stopVideoRecording();
+    sendVideoBlob(blob);
+  }, [sendVideoBlob, stopVideoRecording]);
+
+  // Кнопка «стоп» у закріпленому режимі → перегляд перед відправкою
+  const handleVideoStop = useCallback(async () => {
+    const blob = await stopVideoRecording();
+    if (blob) {
+      setVideoPhase("preview");
+    } else {
+      handleVideoCancel();
+    }
+  }, [handleVideoCancel, stopVideoRecording]);
+
+  // «Надіслати» з оверлею: у locked — зупинити і надіслати, у preview — надіслати блоб
+  const handleVideoSend = useCallback(async () => {
+    if (videoPhase === "locked") {
+      const blob = await stopVideoRecording();
+      sendVideoBlob(blob);
+      return;
+    }
+    sendVideoBlob(videoBlob);
+  }, [sendVideoBlob, stopVideoRecording, videoBlob, videoPhase]);
+
+  const handleVideoRetake = useCallback(() => {
+    cancelVideoRecording();
+    videoStartedRef.current = true;
+    setVideoPhase("locked");
+    setIsLocked(true);
+    isLockedRef.current = true;
+    void startVideoRecording("user");
+  }, [cancelVideoRecording, startVideoRecording]);
+
+  // 60s ліміт досягнуто, поки користувач тримав або закріпив запис
+  function handleVideoMaxDuration(blob: Blob | null) {
+    const phase = videoPhaseRef.current;
+    if (phase !== "hold" && phase !== "locked") return;
+
+    holdActivePointerIdRef.current = null;
+    setIsLocked(false);
+    isLockedRef.current = false;
+    resetHoldGesture();
+
+    if (blob) {
+      setVideoPhase("preview");
+    } else {
+      cancelVideoRecording();
+      setVideoPhase("idle");
+    }
+  }
+
+  // ---------- Жести кнопки запису ----------
+
   const handleMicPointerDown = async (
     e: React.PointerEvent<HTMLButtonElement>,
   ) => {
     if (disabled || !!editingMessage) return;
-    if (isVoiceRecordingActive || isLocked) return;
+    if (isVoiceRecordingActive || isLocked || videoPhase !== "idle") return;
     // Only react to the primary mouse button.
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
@@ -274,6 +454,17 @@ export default function MessageInput({
     isLockedRef.current = false;
     setIsHolding(true);
 
+    if (recordModeRef.current === "video") {
+      // Камера стартує з невеликою затримкою: короткий тап = перемикання режиму
+      videoStartedRef.current = false;
+      clearVideoStartTimer();
+      videoStartTimerRef.current = window.setTimeout(() => {
+        videoStartTimerRef.current = null;
+        beginVideoHold();
+      }, VIDEO_HOLD_START_DELAY_MS);
+      return;
+    }
+
     await handleStartRecording();
   };
 
@@ -291,7 +482,17 @@ export default function MessageInput({
     setHoldDeltaX(dx);
 
     if (dy <= -LOCK_THRESHOLD_PX) {
-      handleLockRecording();
+      if (recordModeRef.current === "video") {
+        // Якщо камера ще не стартувала (тільки-но натиснули) — стартуємо одразу
+        if (!videoStartedRef.current) {
+          clearVideoStartTimer();
+          beginVideoHold();
+        }
+        handleLockRecording();
+        setVideoPhase("locked");
+      } else {
+        handleLockRecording();
+      }
       return;
     }
 
@@ -318,26 +519,41 @@ export default function MessageInput({
 
     if (isLockedRef.current) {
       // Locked: leave recording running; user will press stop/cancel explicitly.
-      setIsHolding(false);
-      holdStartPosRef.current = null;
-      setHoldDeltaY(0);
-      setHoldDeltaX(0);
+      resetHoldGesture();
       return;
     }
 
     const heldMs = Date.now() - holdStartTimeRef.current;
-    setIsHolding(false);
-    holdStartPosRef.current = null;
-    setHoldDeltaY(0);
-    setHoldDeltaX(0);
+    const wasPendingCancel = pendingCancelRef.current;
+    resetHoldGesture();
 
-    if (pendingCancelRef.current) {
-      pendingCancelRef.current = false;
-      setPendingCancel(false);
+    if (recordModeRef.current === "video") {
+      clearVideoStartTimer();
+
+      if (wasPendingCancel) {
+        handleVideoCancel();
+        return;
+      }
+
+      if (!videoStartedRef.current || heldMs < MIN_HOLD_MS) {
+        // Короткий тап — перемикаємо мікрофон ↔ камера
+        if (videoStartedRef.current) {
+          handleVideoCancel();
+        }
+        toggleRecordMode();
+        return;
+      }
+
+      void finishVideoHold();
+      return;
+    }
+
+    if (wasPendingCancel) {
       handleCancelRecording();
     } else if (heldMs < MIN_HOLD_MS) {
-      // Too short — likely an accidental tap/click. Discard silently.
+      // Короткий тап — перемикаємо мікрофон ↔ камера
       handleCancelRecording();
+      toggleRecordMode();
     } else {
       handleStopRecording();
     }
@@ -349,18 +565,14 @@ export default function MessageInput({
     if (holdActivePointerIdRef.current !== e.pointerId) return;
     holdActivePointerIdRef.current = null;
     if (isLockedRef.current) {
-      setIsHolding(false);
-      holdStartPosRef.current = null;
-      setHoldDeltaY(0);
-      setHoldDeltaX(0);
+      resetHoldGesture();
       return;
     }
-    setIsHolding(false);
-    holdStartPosRef.current = null;
-    setHoldDeltaY(0);
-    setHoldDeltaX(0);
-    pendingCancelRef.current = false;
-    setPendingCancel(false);
+    resetHoldGesture();
+    if (recordModeRef.current === "video") {
+      handleVideoCancel();
+      return;
+    }
     handleCancelRecording();
   };
 
@@ -376,9 +588,10 @@ export default function MessageInput({
     if (disabled || !!editingMessage) return;
     if (isVoiceRecordingActive || isLocked) {
       handleStopRecording();
-    } else {
-      void handleStartRecording();
+      return;
     }
+    // Клавіатурна активація: перемикає режим запису, як і короткий тап.
+    toggleRecordMode();
   };
 
   const handlePauseToggle = () => {
@@ -411,6 +624,18 @@ export default function MessageInput({
     const s = Math.floor(totalSeconds % 60);
     return `${m}:${s.toString().padStart(2, "0")}`;
   };
+
+  const recordButtonTitle = pendingCancel
+    ? "Відпустіть, щоб скасувати"
+    : isHolding
+      ? "Відпустіть, щоб надіслати"
+      : isVoiceRecordingActive
+        ? "Зупинити запис"
+        : effectiveRecordMode === "video"
+          ? "Утримуйте — записати відео · Клік — мікрофон"
+          : videoModeAvailable
+            ? "Утримуйте — записати голосове · Клік — камера"
+            : "Утримуйте, щоб записати голосове";
 
   return (
     <div className="border-t border-white/20 backdrop-blur-xl bg-white/20">
@@ -486,6 +711,18 @@ export default function MessageInput({
 
           50% {
             opacity: 0;
+          }
+        }
+
+        @keyframes record-mode-pop {
+          0% {
+            transform: scale(0.4) rotate(-90deg);
+            opacity: 0;
+          }
+
+          100% {
+            transform: scale(1) rotate(0deg);
+            opacity: 1;
           }
         }
       `}</style>
@@ -687,8 +924,8 @@ export default function MessageInput({
           </button>
         ) : (
           <div className="relative shrink-0">
-            {/* Lock hint floating above mic during hold */}
-            {isHolding && !isLocked && (
+            {/* Lock hint floating above mic during hold (voice only — video має власний оверлей) */}
+            {isHolding && !isLocked && effectiveRecordMode === "audio" && (
               <div
                 className={`pointer-events-none absolute left-1/2 -translate-x-1/2 -top-16 flex flex-col items-center gap-1 rounded-2xl border border-violet-200/60 bg-white/85 px-2.5 py-2 shadow-lg backdrop-blur-md transition-all ${
                   holdDeltaY <= -LOCK_THRESHOLD_PX / 2 ? "scale-110" : "scale-100"
@@ -717,7 +954,7 @@ export default function MessageInput({
                 !!editingMessage
               }
               style={
-                isHolding && !isLocked
+                isHolding && !isLocked && effectiveRecordMode === "audio"
                   ? {
                       transform: `translate(${Math.max(holdDeltaX, -CANCEL_THRESHOLD_PX)}px, ${Math.max(holdDeltaY, -LOCK_THRESHOLD_PX)}px) scale(1.15)`,
                     }
@@ -734,28 +971,44 @@ export default function MessageInput({
                   ? "translate-y-1 scale-[0.96] opacity-0"
                   : "translate-y-0 scale-100 opacity-100"
               }`}
-              title={
-                pendingCancel
-                  ? "Відпустіть, щоб скасувати"
-                  : isHolding
-                    ? "Відпустіть, щоб надіслати"
-                    : isVoiceRecordingActive
-                      ? "Зупинити запис"
-                      : "Почати запис"
-              }
+              title={recordButtonTitle}
             >
               {pendingCancel ? (
                 <Trash2 size={16} />
               ) : isVoiceRecordingActive || isRecordingUiMounted ? (
                 <span className="block h-3.5 w-3.5 rounded-[4px] bg-current shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
               ) : (
-                <Mic size={16} />
+                <span
+                  key={effectiveRecordMode}
+                  className="flex items-center justify-center"
+                  style={{ animation: "record-mode-pop 220ms ease-out" }}
+                >
+                  {effectiveRecordMode === "video" ? (
+                    <Video size={16} />
+                  ) : (
+                    <Mic size={16} />
+                  )}
+                </span>
               )}
             </button>
           </div>
         )}
       </div>
+
+      {onSendVideo && videoPhase !== "idle" && (
+        <VideoRecorderOverlay
+          mode={videoPhase}
+          stream={videoStream}
+          videoBlob={videoBlob}
+          durationMs={videoDurationMs}
+          pendingCancel={pendingCancel && videoPhase === "hold"}
+          onStop={() => void handleVideoStop()}
+          onSend={() => void handleVideoSend()}
+          onCancel={handleVideoCancel}
+          onRetake={handleVideoRetake}
+          onSwitchCamera={() => void switchVideoCamera()}
+        />
+      )}
     </div>
   );
 }
-

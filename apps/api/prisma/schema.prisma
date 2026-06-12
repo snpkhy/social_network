@@ -71,6 +71,8 @@ model Message {
   mediaUrl          String?
   voiceUrl          String?
   voiceDurationMs   Int?
+  videoUrl          String?
+  videoDurationMs   Int?
   encryptedPayload  String?
   encryptionIv      String?
   encryptionVersion Int      @default(0)

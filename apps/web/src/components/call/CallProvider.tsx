@@ -32,11 +32,18 @@ interface CallContextValue {
   status: CallStatus;
   peer: CallPeer | null;
   isMuted: boolean;
+  callType: "audio" | "video";
+  localStream: MediaStream | null;
+  remoteStream: MediaStream | null;
+  isCameraOff: boolean;
+  elapsed: number;
   startAudioCall: (peer: CallPeer, chatId: string) => void;
+  startVideoCall: (peer: CallPeer, chatId: string) => void;
   acceptCall: () => void;
   rejectCall: () => void;
   endCall: () => void;
   toggleMute: () => void;
+  toggleCamera: () => void;
 }
 
 const CallContext = createContext<CallContextValue | null>(null);
@@ -51,6 +58,7 @@ interface IncomingPayload {
   chatId: string;
   callerId: string;
   offer?: RTCSessionDescriptionInit;
+  callType?: "audio" | "video";
 }
 
 export function CallProvider({ children }: { children: ReactNode }) {
@@ -60,6 +68,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<CallStatus>("idle");
   const [peer, setPeer] = useState<CallPeer | null>(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [callType, setCallType] = useState<"audio" | "video">("audio");
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [isCameraOff, setIsCameraOff] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -97,6 +110,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     pendingOfferRef.current = null;
     pendingCandidatesRef.current = [];
     setIsMuted(false);
+    setLocalStream(null);
+    setRemoteStream(null);
+    setIsCameraOff(false);
+    setCallType("audio");
   }, []);
 
   const finishCall = useCallback(() => {
@@ -122,6 +139,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         const [stream] = event.streams;
         if (stream) {
           remoteStreamRef.current = stream;
+          setRemoteStream(stream);
           if (remoteAudioRef.current) {
             remoteAudioRef.current.srcObject = stream;
             void remoteAudioRef.current.play().catch(() => {
@@ -158,22 +176,24 @@ export function CallProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const startAudioCall = useCallback(
-    async (target: CallPeer, chatId: string) => {
+  const initiateCall = useCallback(
+    async (target: CallPeer, chatId: string, type: "audio" | "video") => {
       if (status !== "idle") return;
       const socket = socketRef.current;
       if (!socket) return;
 
       setPeer(target);
       setStatus("dialing");
+      setCallType(type);
       peerIdRef.current = target.userId;
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: true,
-          video: false,
+          video: type === "video",
         });
         localStreamRef.current = stream;
+        setLocalStream(stream);
 
         const pc = createPeerConnection(target.userId);
         pcRef.current = pc;
@@ -190,6 +210,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
             targetUserId: target.userId,
             chatId,
             offer,
+            callType: type,
           },
           (ack: { callId?: string; error?: string }) => {
             if (ack?.callId) {
@@ -208,6 +229,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
     [createPeerConnection, finishCall, socketRef, status],
   );
 
+  const startAudioCall = useCallback(
+    (target: CallPeer, chatId: string) => initiateCall(target, chatId, "audio"),
+    [initiateCall],
+  );
+
+  const startVideoCall = useCallback(
+    (target: CallPeer, chatId: string) => initiateCall(target, chatId, "video"),
+    [initiateCall],
+  );
+
   const acceptCall = useCallback(async () => {
     const socket = socketRef.current;
     const callerId = peerIdRef.current;
@@ -218,9 +249,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
-        video: false,
+        video: callType === "video",
       });
       localStreamRef.current = stream;
+      setLocalStream(stream);
 
       const pc = createPeerConnection(callerId);
       pcRef.current = pc;
@@ -248,7 +280,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       }
       finishCall();
     }
-  }, [createPeerConnection, drainPendingCandidates, finishCall, socketRef]);
+  }, [createPeerConnection, drainPendingCandidates, finishCall, socketRef, callType]);
 
   const rejectCall = useCallback(() => {
     const socket = socketRef.current;
@@ -280,6 +312,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
     setIsMuted(next);
   }, [isMuted]);
 
+  const toggleCamera = useCallback(() => {
+    const stream = localStreamRef.current;
+    if (!stream) return;
+    const next = !isCameraOff;
+    for (const track of stream.getVideoTracks()) {
+      track.enabled = !next;
+    }
+    setIsCameraOff(next);
+  }, [isCameraOff]);
+
   // Socket listeners
   useEffect(() => {
     if (!user) return;
@@ -299,6 +341,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       callIdRef.current = payload.callId;
       peerIdRef.current = payload.callerId;
       pendingOfferRef.current = payload.offer ?? null;
+      setCallType(payload.callType ?? "audio");
 
       // Resolve caller display info via the chat
       let resolved: CallPeer = {
@@ -390,16 +433,37 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => cleanup(), [cleanup]);
 
+  // Call timer interval
+  useEffect(() => {
+    if (status !== "ongoing") return;
+
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => {
+      window.clearInterval(id);
+      setElapsed(0);
+    };
+  }, [status]);
+
   const value = useMemo<CallContextValue>(
     () => ({
       status,
       peer,
       isMuted,
+      callType,
+      localStream,
+      remoteStream,
+      isCameraOff,
+      elapsed,
       startAudioCall,
+      startVideoCall,
       acceptCall,
       rejectCall,
       endCall,
       toggleMute,
+      toggleCamera,
     }),
     [
       acceptCall,
@@ -408,8 +472,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
       peer,
       rejectCall,
       startAudioCall,
+      startVideoCall,
       status,
       toggleMute,
+      callType,
+      localStream,
+      remoteStream,
+      isCameraOff,
+      elapsed,
+      toggleCamera,
     ],
   );
 

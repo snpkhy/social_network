@@ -13,7 +13,6 @@ interface MessageListProps {
   isSelecting?: boolean;
   selectedIds?: string[];
   onToggleSelect?: (messageId: string) => void;
-  roomKey?: CryptoKey | null;
   onImageClick?: (messageId: string) => void;
 }
 
@@ -26,7 +25,6 @@ export default function MessageList({
   isSelecting = false,
   selectedIds = [],
   onToggleSelect,
-  roomKey,
   onImageClick,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
@@ -111,7 +109,6 @@ export default function MessageList({
                 onToggleSelect={onToggleSelect}
                 isFirstInGroup={!isSameSenderAsPrev}
                 isLastInGroup={!isSameSenderAsNext}
-                roomKey={roomKey ?? null}
                 onImageClick={onImageClick}
               />
             </div>

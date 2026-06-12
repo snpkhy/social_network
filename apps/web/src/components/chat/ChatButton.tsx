@@ -27,7 +27,8 @@ export default function ChatButton({
   const lastMessage = chat.messages?.[0];
   let lastMessageText = "Немає повідомлень";
   if (lastMessage) {
-    if (lastMessage.voiceUrl) lastMessageText = "🎤 Голосове повідомлення";
+    if (lastMessage.videoUrl) lastMessageText = "📹 Відеоповідомлення";
+    else if (lastMessage.voiceUrl) lastMessageText = "🎤 Голосове повідомлення";
     else if (lastMessage.text) lastMessageText = lastMessage.text;
     else if (lastMessage.encryptedPayload) lastMessageText = "Зашифроване повідомлення";
   }
@@ -60,19 +61,19 @@ export default function ChatButton({
     >
       <div className="flex items-center gap-2 md:gap-3 justify-center md:justify-start">
         <div className="relative shrink-0">
-          {otherMember?.user?.avatarUrl ? (
-            <img
-              src={otherMember.user.avatarUrl}
-              alt={displayName}
-              className="w-12 h-12 rounded-xl object-cover shadow-lg border border-white/20"
-            />
-          ) : (
-            <div
-              className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg`}
-            >
-              {avatarInitials}
-            </div>
-          )}
+          <div
+            className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg overflow-hidden`}
+          >
+            {otherMember?.user?.avatarUrl?.trim() ? (
+              <img
+                src={otherMember.user.avatarUrl.trim()}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              avatarInitials
+            )}
+          </div>
           <StatusOrb online={!!isOnline} size="sm" anchored />
 
           {unreadCount > 0 && (

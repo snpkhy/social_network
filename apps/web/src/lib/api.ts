@@ -217,13 +217,56 @@ export const api = {
       .then((res) => res.data);
   },
 
-  async sendVoiceMessage(chatId: string, audioBlob: Blob, durationMs: number, tempId: string) {
+  async sendVoiceMessage(
+    chatId: string,
+    audioBlob: Blob,
+    durationMs: number,
+    tempId: string,
+    encryptionIv?: string,
+    encryptionVersion?: number,
+    keyVersion?: number,
+  ) {
     const form = new FormData();
     form.append("file", audioBlob, "voice.webm");
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
+    if (encryptionIv) form.append("encryptionIv", encryptionIv);
+    if (encryptionVersion !== undefined) form.append("encryptionVersion", String(encryptionVersion));
+    if (keyVersion !== undefined) form.append("keyVersion", String(keyVersion));
+
     return $api
       .post(`/voice-messages/${chatId}`, form, {
+        transformRequest: [
+          (data, headers) => {
+            if (data instanceof FormData) {
+              delete (headers as Record<string, string>)["Content-Type"];
+            }
+            return data;
+          },
+        ],
+      })
+      .then((res) => res.data);
+  },
+
+  async sendVideoMessage(
+    chatId: string,
+    videoBlob: Blob,
+    durationMs: number,
+    tempId: string,
+    encryptionIv?: string,
+    encryptionVersion?: number,
+    keyVersion?: number,
+  ) {
+    const form = new FormData();
+    form.append("file", videoBlob, "video.webm");
+    form.append("durationMs", String(durationMs));
+    form.append("tempId", tempId);
+    if (encryptionIv) form.append("encryptionIv", encryptionIv);
+    if (encryptionVersion !== undefined) form.append("encryptionVersion", String(encryptionVersion));
+    if (keyVersion !== undefined) form.append("keyVersion", String(keyVersion));
+
+    return $api
+      .post(`/video-messages/${chatId}`, form, {
         transformRequest: [
           (data, headers) => {
             if (data instanceof FormData) {

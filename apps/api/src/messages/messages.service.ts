@@ -53,6 +53,7 @@ export class MessagesService {
     text: true,
     voiceUrl: true,
     mediaUrl: true,
+    videoUrl: true,
     createdAt: true,
     deletedAt: true,
     sender: {

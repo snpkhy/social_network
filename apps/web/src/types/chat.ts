@@ -39,6 +39,8 @@ export interface Message {
   decryptionError?: string | null;
   voiceUrl?: string;
   voiceDurationMs?: number;
+  videoUrl?: string;
+  videoDurationMs?: number;
   replyToMessage?: MessageReplyPreview | null;
   reactions?: MessageReaction[];
   createdAt: string;
@@ -51,6 +53,7 @@ export interface MessageReplyPreview {
   text?: string | null;
   voiceUrl?: string | null;
   mediaUrl?: string | null;
+  videoUrl?: string | null;
   createdAt: string;
   deletedAt?: string | null;
   sender?: ChatUser;

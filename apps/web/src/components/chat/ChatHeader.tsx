@@ -11,6 +11,7 @@ interface ChatHeaderProps {
   otherMember: ChatMember | undefined;
   onClose: () => void;
   onStartAudioCall?: () => void;
+  onStartVideoCall?: () => void;
   callDisabled?: boolean;
 }
 
@@ -19,6 +20,7 @@ export default function ChatHeader({
   otherMember,
   onClose,
   onStartAudioCall,
+  onStartVideoCall,
   callDisabled = false,
 }: ChatHeaderProps) {
   const avatarInitials = initialsFromUsername(displayName);
@@ -41,19 +43,19 @@ export default function ChatHeader({
         </button>
 
         <div className="relative shrink-0">
-          {otherMember?.user?.avatarUrl ? (
-            <img
-              src={otherMember.user.avatarUrl}
-              alt={displayName}
-              className="w-9 h-9 rounded-xl object-cover shadow-lg border border-white/20"
-            />
-          ) : (
-            <div
-              className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg`}
-            >
-              {avatarInitials}
-            </div>
-          )}
+          <div
+            className={`w-9 h-9 ${colorClass} rounded-xl flex items-center justify-center text-white text-sm font-semibold shadow-lg overflow-hidden`}
+          >
+            {otherMember?.user?.avatarUrl?.trim() ? (
+              <img
+                src={otherMember.user.avatarUrl.trim()}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              avatarInitials
+            )}
+          </div>
         </div>
 
         <div className="min-w-0 flex-1">
@@ -84,7 +86,9 @@ export default function ChatHeader({
         </button>
         <button
           type="button"
-          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all"
+          onClick={onStartVideoCall}
+          disabled={callDisabled || !onStartVideoCall}
+          className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Відеодзвінок"
         >
           <Video size={18} />

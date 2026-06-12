@@ -5,12 +5,29 @@ import { useDispatch } from "react-redux";
 import { addMessage, updateMessageReactions, upsertMessage, removeMessage } from "@/store/chatsSlice";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
-import { decryptMessagePayload, encryptMessagePayload } from "@/lib/e2ee";
+import { decryptMessagePayload, encryptMessagePayload, ensureChatKey } from "@/lib/e2ee";
+import { encryptMediaMessage } from "@/lib/audioCrypto";
 import type { Chat, Message } from "@/types/chat";
 
 type SendMessageOptions = {
   replyToMessageId?: string | undefined;
 };
+
+/**
+ * Encrypts a recorded media blob (voice/video) with the chat's active key.
+ * Media is always E2E-encrypted, same as text messages — ensureChatKey
+ * creates and syncs a key when the chat doesn't have one yet.
+ */
+async function encryptMediaForChat(chat: Chat, currentUserId: string, blob: Blob) {
+  const { key, keyVersion } = await ensureChatKey(chat, currentUserId);
+  const { encryptedBlob, ivHex } = await encryptMediaMessage(blob, key);
+  return {
+    encryptedBlob,
+    encryptionIv: ivHex,
+    encryptionVersion: 1,
+    keyVersion,
+  };
+}
 
 export function useMessageMutations(
   chat: Chat | undefined,
@@ -108,11 +125,14 @@ export function useMessageMutations(
 
       const tempId = `temp-voice-${Date.now()}`;
       try {
+        const { encryptedBlob, encryptionIv, encryptionVersion, keyVersion } =
+          await encryptMediaForChat(chat, currentUserId, blob);
+
         const optimisticMessage: Message = {
           id: tempId,
           chatId: chat.id,
           senderId: currentUserId,
-          voiceUrl: URL.createObjectURL(blob),
+          voiceUrl: URL.createObjectURL(blob), // local unencrypted URL for optimistic rendering
           voiceDurationMs: durationMs,
           createdAt: new Date().toISOString(),
           sender: { id: currentUserId, username: "Ви" },
@@ -120,13 +140,70 @@ export function useMessageMutations(
 
         dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
 
-        await api.sendVoiceMessage(chat.id, blob, durationMs, tempId);
+        await api.sendVoiceMessage(
+          chat.id,
+          encryptedBlob,
+          durationMs,
+          tempId,
+          encryptionIv,
+          encryptionVersion,
+          keyVersion,
+        );
       } catch (error) {
         console.error("Failed to send voice message", error);
         setSendError(
           error instanceof Error
             ? error.message
             : "Не вдалося відправити голосове повідомлення.",
+        );
+      } finally {
+        setSending(false);
+      }
+    },
+    [chat, currentUserId, dispatch, socketRef],
+  );
+
+  const sendVideoMessage = useCallback(
+    async (blob: Blob, durationMs: number) => {
+      if (!socketRef.current || !currentUserId || !chat) {
+        return;
+      }
+
+      setSendError(null);
+      setSending(true);
+
+      const tempId = `temp-video-${Date.now()}`;
+      try {
+        const { encryptedBlob, encryptionIv, encryptionVersion, keyVersion } =
+          await encryptMediaForChat(chat, currentUserId, blob);
+
+        const optimisticMessage: Message = {
+          id: tempId,
+          chatId: chat.id,
+          senderId: currentUserId,
+          videoUrl: URL.createObjectURL(blob), // local unencrypted URL for optimistic rendering
+          videoDurationMs: durationMs,
+          createdAt: new Date().toISOString(),
+          sender: { id: currentUserId, username: "Ви" },
+        };
+
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+
+        await api.sendVideoMessage(
+          chat.id,
+          encryptedBlob,
+          durationMs,
+          tempId,
+          encryptionIv,
+          encryptionVersion,
+          keyVersion,
+        );
+      } catch (error) {
+        console.error("Failed to send video message", error);
+        setSendError(
+          error instanceof Error
+            ? error.message
+            : "Не вдалося відправити відеоповідомлення.",
         );
       } finally {
         setSending(false);
@@ -314,6 +391,7 @@ export function useMessageMutations(
   return {
     sendMessage,
     sendVoiceMessage,
+    sendVideoMessage,
     sendMediaFile,
     toggleReaction,
     deleteMessage,
