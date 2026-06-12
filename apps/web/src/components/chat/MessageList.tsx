@@ -13,6 +13,7 @@ interface MessageListProps {
   isSelecting?: boolean;
   selectedIds?: string[];
   onToggleSelect?: (messageId: string) => void;
+  onImageClick?: (messageId: string) => void;
 }
 
 export default function MessageList({
@@ -24,6 +25,7 @@ export default function MessageList({
   isSelecting = false,
   selectedIds = [],
   onToggleSelect,
+  onImageClick,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const prevLengthRef = useRef(0);
@@ -95,9 +97,9 @@ export default function MessageList({
                 message={msg}
                 replyTarget={
                   (msg.replyToMessageId
-                    ? messageById.get(msg.replyToMessageId)
-                    : undefined) ?? undefined
-                }
+                     ? messageById.get(msg.replyToMessageId)
+                     : undefined) ?? undefined
+                 }
                 isSent={msg.senderId === currentUserId}
                 currentUserId={currentUserId}
                 onToggleReaction={onToggleReaction}
@@ -107,6 +109,7 @@ export default function MessageList({
                 onToggleSelect={onToggleSelect}
                 isFirstInGroup={!isSameSenderAsPrev}
                 isLastInGroup={!isSameSenderAsNext}
+                onImageClick={onImageClick}
               />
             </div>
           );

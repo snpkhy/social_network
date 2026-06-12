@@ -13,6 +13,7 @@ import {
   Lock,
   ChevronUp,
   Video,
+  FileText,
 } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { useVideoRecorder } from "@/hooks/useVideoRecorder";
@@ -37,6 +38,7 @@ interface MessageInputProps {
   onSend: (text: string) => void;
   onSendVoice?: (blob: Blob, durationMs: number) => void;
   onSendVideo?: (blob: Blob, durationMs: number) => void;
+  onSendMedia?: (file: File, caption?: string) => void;
   onCancelEdit?: () => void;
   editingMessage?: Message | null;
   disabled?: boolean;
@@ -46,6 +48,7 @@ export default function MessageInput({
   onSend,
   onSendVoice,
   onSendVideo,
+  onSendMedia,
   onCancelEdit,
   editingMessage = null,
   disabled = false,
@@ -62,6 +65,11 @@ export default function MessageInput({
   const [holdDeltaY, setHoldDeltaY] = useState(0);
   const [holdDeltaX, setHoldDeltaX] = useState(0);
   const [videoPhase, setVideoPhase] = useState<VideoOverlayMode | "idle">("idle");
+  // Media file state
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const holdStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const holdStartTimeRef = useRef<number>(0);
@@ -214,7 +222,11 @@ export default function MessageInput({
       if (videoStartTimerRef.current) {
         window.clearTimeout(videoStartTimerRef.current);
       }
+      if (pendingPreviewUrl) {
+        URL.revokeObjectURL(pendingPreviewUrl);
+      }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -248,6 +260,42 @@ export default function MessageInput({
     if (!text) return;
     onSend(text);
     setMessage("");
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Reset input so same file can be re-selected
+    e.target.value = "";
+    if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+    const isImage = file.type.startsWith("image/");
+    setPendingFile(file);
+    setPendingPreviewUrl(isImage ? URL.createObjectURL(file) : null);
+  };
+
+  const handleSendFile = () => {
+    if (!pendingFile || !onSendMedia) return;
+    setUploadProgress(0);
+    onSendMedia(pendingFile, message.trim());
+    setMessage("");
+    setPendingFile(null);
+    if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+    setPendingPreviewUrl(null);
+    // Simulate progress completion
+    setTimeout(() => setUploadProgress(null), 1500);
+  };
+
+  const handleCancelFile = () => {
+    setPendingFile(null);
+    if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+    setPendingPreviewUrl(null);
+    setUploadProgress(null);
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
   const handleStartRecording = async () => {
@@ -559,7 +607,11 @@ export default function MessageInput({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      handleSendText();
+      if (pendingFile) {
+        handleSendFile();
+      } else {
+        handleSendText();
+      }
     } else if (e.key === "Escape" && editingMessage) {
       onCancelEdit?.();
       setMessage("");
@@ -587,6 +639,69 @@ export default function MessageInput({
 
   return (
     <div className="border-t border-white/20 backdrop-blur-xl bg-white/20">
+      {/* Hidden file input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      {/* File/Image preview panel */}
+      {pendingFile && (
+        <div className="px-4 py-3 border-t border-white/20 bg-white/30 backdrop-blur-xl">
+          <div className="flex items-start gap-3">
+            {pendingPreviewUrl ? (
+              // Image preview
+              <div className="relative shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={pendingPreviewUrl}
+                  alt="preview"
+                  className="max-h-40 max-w-[200px] rounded-xl object-cover shadow-md border border-white/30"
+                />
+                <button
+                  type="button"
+                  onClick={handleCancelFile}
+                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-700/80 text-white flex items-center justify-center hover:bg-slate-900 transition-all"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ) : (
+              // File preview
+              <div className="flex items-center gap-3 flex-1 min-w-0 bg-white/50 rounded-xl px-3 py-2.5 border border-white/30 shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-violet-100 flex items-center justify-center shrink-0">
+                  <FileText size={20} className="text-violet-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-800 truncate">{pendingFile.name}</p>
+                  <p className="text-xs text-gray-500">{formatFileSize(pendingFile.size)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCancelFile}
+                  className="p-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Upload progress bar */}
+          {uploadProgress !== null && (
+            <div className="mt-2 h-1.5 bg-white/30 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-linear-to-r from-violet-500 to-fuchsia-500 transition-all duration-300"
+                style={{ width: `${uploadProgress}%` }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       <style jsx>{`
         @keyframes recording-dot-blink {
           0%,
@@ -638,6 +753,7 @@ export default function MessageInput({
         {!isRecordingUiMounted && (
           <button
             type="button"
+            onClick={() => fileInputRef.current?.click()}
             className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all shrink-0"
             aria-label="Додати файл"
           >
@@ -793,10 +909,10 @@ export default function MessageInput({
           </button>
         )}
 
-        {message.trim() && !isVoiceRecordingActive && !isRecordingUiMounted ? (
+        {(message.trim() || pendingFile) && !isVoiceRecordingActive && !isRecordingUiMounted ? (
           <button
             type="button"
-            onClick={handleSendText}
+            onClick={pendingFile ? handleSendFile : handleSendText}
             disabled={disabled}
             className={`flex h-9 w-9 items-center justify-center text-white rounded-lg hover:shadow-lg hover:brightness-110 transition-all shadow-md shrink-0 ${
               editingMessage

@@ -12,6 +12,7 @@ import { MessagesModule } from './messages/messages.module';
 import { VoiceMessagesModule } from './voice-messages/voice-messages.module';
 import { VideoMessagesModule } from './video-messages/video-messages.module';
 import { CallsModule } from './calls/calls.module';
+import { MediaMessagesModule } from './media-messages/media-messages.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { CallsModule } from './calls/calls.module';
     VoiceMessagesModule,
     VideoMessagesModule,
     CallsModule,
+    MediaMessagesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

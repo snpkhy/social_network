@@ -278,4 +278,43 @@ export const api = {
       })
       .then((res) => res.data);
   },
+
+  async sendMediaFile(
+    chatId: string,
+    file: File,
+    tempId: string,
+    caption?: string,
+    replyToMessageId?: string,
+    onUploadProgress?: (progress: number) => void,
+  ) {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    form.append("tempId", tempId);
+    if (caption) {
+      form.append("text", caption);
+    }
+    if (replyToMessageId) {
+      form.append("replyToMessageId", replyToMessageId);
+    }
+    const config = {
+      transformRequest: [
+        (data: unknown, headers: Record<string, string>) => {
+          if (data instanceof FormData) {
+            delete headers["Content-Type"];
+          }
+          return data;
+        },
+      ],
+      ...(onUploadProgress
+        ? {
+            onUploadProgress: (progressEvent: { loaded: number; total?: number }) => {
+              const total = progressEvent.total ?? 1;
+              const pct = Math.round((progressEvent.loaded / total) * 100);
+              onUploadProgress(pct);
+            },
+          }
+        : {}),
+    };
+    return $api.post(`/media-messages/${chatId}`, form, config).then((res) => res.data);
+  },
 };

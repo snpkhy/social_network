@@ -2,6 +2,7 @@ import { useContextMenu } from "react-contexify";
 import type { Message, MessageReplyPreview } from "@/types/chat";
 import VoiceMessageBubble from "./VoiceMessageBubble";
 import VideoMessageBubble from "./VideoMessageBubble";
+import MediaImageBubble, { MediaFileBubble } from "./MediaBubble";
 import { CONTEXT_MENU_ID } from "@/components/context-window/ContextWindowForChats";
 import { setContextMessage } from "@/components/context-window/contextMenuStore";
 import MessageReactions from "./MessageReactions";
@@ -18,6 +19,7 @@ interface MessageBubbleProps {
   onToggleSelect?: ((messageId: string) => void) | undefined;
   isFirstInGroup?: boolean;
   isLastInGroup?: boolean;
+  onImageClick?: ((messageId: string) => void) | undefined;
 }
 
 function formatTime(dateStr: string): string {
@@ -40,6 +42,11 @@ function getReplyPreviewText(replyTarget?: Message | MessageReplyPreview | null)
     return "🎤 Голосове повідомлення";
   }
 
+  if (replyTarget.mediaUrl) {
+    const isImage = replyTarget.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
+    return isImage ? "🖼️ Зображення" : "📎 Файл";
+  }
+
   if (replyTarget.text?.trim()) {
     return replyTarget.text;
   }
@@ -59,6 +66,7 @@ export default function MessageBubble({
   onToggleSelect,
   isFirstInGroup = true,
   isLastInGroup = true,
+  onImageClick,
 }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
@@ -126,6 +134,54 @@ export default function MessageBubble({
             showSender={showSender}
             onContextMenu={handleContextMenu}
           />
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Media (image or file) bubble ----
+  if (message.mediaUrl) {
+    const isImage = !!message.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
+    const fileName = message.text || message.mediaUrl.split("/").pop() || "Файл";
+
+    return (
+      <div
+        className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
+        onClick={handleClick}
+      >
+        <div className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}>
+          {isSelecting && (
+            <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
+              {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+            </div>
+          )}
+
+          <div
+            onContextMenu={handleContextMenu}
+            className={`max-w-[min(82vw,320px)] rounded-[20px] overflow-hidden shadow-sm cursor-pointer transition-all ${
+              isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
+            } ${
+              isSent
+                ? "bg-linear-to-tr from-violet-500 to-rose-400"
+                : "bg-white/80 backdrop-blur-xl border border-white/40"
+            }`}
+          >
+            {isImage ? (
+              <MediaImageBubble
+                mediaUrl={message.mediaUrl}
+                isSent={isSent}
+                createdAt={message.createdAt}
+                caption={message.text}
+                onClick={onImageClick ? () => onImageClick(message.id) : undefined}
+              />
+            ) : (
+              <MediaFileBubble
+                mediaUrl={message.mediaUrl}
+                fileName={fileName}
+                isSent={isSent}
+              />
+            )}
+          </div>
         </div>
       </div>
     );
