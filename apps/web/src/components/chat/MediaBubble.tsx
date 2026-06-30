@@ -3,28 +3,20 @@ import { FileText, Download } from "lucide-react";
 interface MediaImageBubbleProps {
   mediaUrl: string;
   isSent: boolean;
-  createdAt: string;
   caption?: string | null | undefined;
   onClick?: (() => void) | undefined;
 }
 
 /**
- * Renders a clickable image thumbnail with a timestamp overlay and optional caption.
- * Responsible only for image media — separating this from file-card
- * rendering gives each component a single reason to change (SRP).
+ * Renders a clickable image thumbnail with an optional caption.
+ * Timestamp and reactions are rendered by the parent MessageBubble (SRP).
  */
 export default function MediaImageBubble({
   mediaUrl,
   isSent,
-  createdAt,
   caption,
   onClick,
 }: MediaImageBubbleProps) {
-  const time = new Date(createdAt).toLocaleTimeString("uk-UA", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
   const handleClick = (e: React.MouseEvent) => {
     if (onClick) {
       e.preventDefault();
@@ -40,26 +32,11 @@ export default function MediaImageBubble({
         alt="media"
         className="block max-w-full max-h-72 w-full object-cover select-none"
       />
-      {caption ? (
-        <div className={`px-3.5 py-2 flex flex-col relative ${isSent ? "text-white" : "text-gray-800"}`}>
-          <span className="text-[14px] leading-snug break-words whitespace-pre-wrap [overflow-wrap:anywhere] pb-3.5">
+      {caption && (
+        <div className={`px-3.5 pt-2 pb-1 flex flex-col ${isSent ? "text-white" : "text-gray-800"}`}>
+          <span className="text-[14px] leading-snug break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
             {caption}
           </span>
-          <div
-            className={`absolute bottom-1 right-2.5 text-[10px] font-medium ${
-              isSent ? "text-white/70" : "text-gray-500/80"
-            }`}
-          >
-            {time}
-          </div>
-        </div>
-      ) : (
-        <div
-          className={`flex justify-end px-2.5 pb-1.5 pt-1 ${
-            isSent ? "text-white/70" : "text-gray-500/80"
-          }`}
-        >
-          <span className="text-[10px] font-medium">{time}</span>
         </div>
       )}
     </div>
