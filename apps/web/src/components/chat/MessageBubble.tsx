@@ -170,7 +170,6 @@ export default function MessageBubble({
               <MediaImageBubble
                 mediaUrl={message.mediaUrl}
                 isSent={isSent}
-                createdAt={message.createdAt}
                 caption={message.text}
                 onClick={onImageClick ? () => onImageClick(message.id) : undefined}
               />
@@ -180,6 +179,28 @@ export default function MessageBubble({
                 fileName={fileName}
                 isSent={isSent}
               />
+            )}
+
+            {/* Reactions + timestamp row */}
+            {message.reactions && message.reactions.length > 0 ? (
+              <div className={`flex items-end justify-between gap-3 px-2.5 pb-2 pt-1 ${isSent ? "text-white/80" : "text-gray-500/80"}`}>
+                <div>
+                  <MessageReactions
+                    reactions={message.reactions}
+                    currentUserId={currentUserId}
+                    isSent={isSent}
+                    onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
+                  />
+                </div>
+                <span className="text-[10px] font-medium leading-none whitespace-nowrap mb-0.5">
+                  {formatTime(message.createdAt)}
+                  {message.editedAt && !message.deletedAt ? " · ред." : ""}
+                </span>
+              </div>
+            ) : (
+              <div className={`flex justify-end px-2.5 pb-1.5 pt-0 ${isSent ? "text-white/70" : "text-gray-500/80"}`}>
+                <span className="text-[10px] font-medium">{formatTime(message.createdAt)}</span>
+              </div>
             )}
           </div>
         </div>
