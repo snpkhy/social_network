@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { useVideoRecorder } from "@/hooks/useVideoRecorder";
+import { useEmojiPicker } from "@/hooks/useEmojiPicker";
 import LiveRecordingWaveform from "./LiveRecordingWaveform";
+import EmojiPickerPanel from "./EmojiPickerPanel";
 import VideoRecorderOverlay from "./VideoRecorderOverlay";
 import type { VideoOverlayMode } from "./VideoRecorderOverlay";
 import type { Message } from "@/types/chat";
@@ -71,6 +73,14 @@ export default function MessageInput({
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const emojiButtonRef = useRef<HTMLButtonElement>(null);
+
+  const {
+    isOpen: isEmojiPickerOpen,
+    toggle: toggleEmojiPicker,
+    close: closeEmojiPicker,
+    insertEmoji,
+  } = useEmojiPicker(inputRef, setMessage);
   const holdStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const holdStartTimeRef = useRef<number>(0);
   const holdActivePointerIdRef = useRef<number | null>(null);
@@ -260,6 +270,7 @@ export default function MessageInput({
     if (!text) return;
     onSend(text);
     setMessage("");
+    closeEmojiPicker();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -301,6 +312,7 @@ export default function MessageInput({
   const handleStartRecording = async () => {
     if (disabled || isVoiceRecordingActive) return;
 
+    closeEmojiPicker();
     showRecordingUi();
     setIsStartingRecording(true);
     setIsPausedRecording(false);
@@ -749,7 +761,14 @@ export default function MessageInput({
         </div>
       )}
 
-      <div className="px-3 sm:px-4 py-2 flex items-center gap-1.5">
+      <div className="relative px-3 sm:px-4 py-2 flex items-center gap-1.5">
+        {/* Emoji picker panel — floating above the input bar */}
+        <EmojiPickerPanel
+          isOpen={isEmojiPickerOpen}
+          onClose={closeEmojiPicker}
+          onEmojiSelect={insertEmoji}
+          toggleButtonRef={emojiButtonRef}
+        />
         {!isRecordingUiMounted && (
           <button
             type="button"
@@ -879,8 +898,14 @@ export default function MessageInput({
 
         {!isRecordingUiMounted && (
           <button
+            ref={emojiButtonRef}
             type="button"
-            className="p-2 text-violet-500 hover:bg-violet-100/50 rounded-lg transition-all shrink-0"
+            onClick={toggleEmojiPicker}
+            className={`p-2 rounded-lg transition-all shrink-0 ${
+              isEmojiPickerOpen
+                ? "text-violet-600 bg-violet-100/70"
+                : "text-violet-500 hover:bg-violet-100/50"
+            }`}
             aria-label="Емоджі"
           >
             <Smile size={18} />

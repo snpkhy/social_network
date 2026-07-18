@@ -6,6 +6,7 @@ import MediaImageBubble, { MediaFileBubble } from "./MediaBubble";
 import { CONTEXT_MENU_ID } from "@/components/context-window/ContextWindowForChats";
 import { setContextMessage } from "@/components/context-window/contextMenuStore";
 import MessageReactions from "./MessageReactions";
+import { isEmojiOnlyMessage, countEmojis, emojiSizeClass } from "@/lib/emoji";
 
 interface MessageBubbleProps {
   message: Message;
@@ -216,10 +217,83 @@ export default function MessageBubble({
     message.replyToMessageId && replySource && !replySource.deletedAt,
   );
 
+  // Emoji-only detection (Telegram-style rendering)
+  const emojiOnly = !canShowReplyPreview && isEmojiOnlyMessage(text);
+  const emojiCount = emojiOnly ? countEmojis(text) : 0;
+
   const radiusClasses = isSent
     ? `rounded-[20px] ${!isFirstInGroup ? "rounded-tr-[4px]" : ""} ${!isLastInGroup ? "rounded-br-[4px]" : "rounded-br-[4px]"}`
     : `rounded-[20px] ${!isFirstInGroup ? "rounded-tl-[4px]" : ""} ${!isLastInGroup ? "rounded-bl-[4px]" : "rounded-bl-[4px]"}`;
 
+  // ── Emoji-only message: no bubble, large emoji ──
+  if (emojiOnly) {
+    const hasReactions = message.reactions && message.reactions.length > 0;
+    const timestampEl = (
+      <span className="text-[10px] font-medium leading-none whitespace-nowrap text-gray-400/90">
+        {formatTime(message.createdAt)}
+        {message.editedAt && !message.deletedAt ? " · ред." : ""}
+      </span>
+    );
+
+    return (
+      <div
+        className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
+        onClick={handleClick}
+      >
+        <div className={`flex items-center gap-2 w-full ${isSent ? "flex-row-reverse" : "flex-row"}`}>
+          {isSelecting && (
+            <div
+              className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"
+                }`}
+            >
+              {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+            </div>
+          )}
+
+          <div className={`flex ${isSent ? "justify-end" : "justify-start"} flex-1`}>
+            <div
+              onContextMenu={handleContextMenu}
+              className={`max-w-[min(82vw,420px)] sm:max-w-md flex flex-col cursor-pointer transition-all ${
+                isSelected ? "opacity-80" : ""
+              }`}
+            >
+              {!isSent && showSender && (
+                <p className="text-[11px] font-semibold text-violet-600 mb-0.5">
+                  {message.sender?.username}
+                </p>
+              )}
+
+              <div className="flex flex-col">
+                <span className={`break-words whitespace-pre-wrap [overflow-wrap:anywhere] ${emojiSizeClass(emojiCount)}`}>
+                  {text}
+                </span>
+
+                {hasReactions ? (
+                  <div className="flex items-end justify-between gap-3 mt-1">
+                    <div>
+                      <MessageReactions
+                        reactions={message.reactions!}
+                        currentUserId={currentUserId}
+                        isSent={isSent}
+                        onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
+                      />
+                    </div>
+                    {timestampEl}
+                  </div>
+                ) : (
+                  <div className={`flex mt-0.5 ${isSent ? "justify-end" : "justify-start"}`}>
+                    {timestampEl}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Regular text message: standard bubble ──
   return (
     <div
       className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
