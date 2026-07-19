@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/store/store";
 import {
@@ -23,9 +23,24 @@ export interface UseSidebarCollapseReturn {
 
 export function useSidebarCollapse(): UseSidebarCollapseReturn {
   const dispatch = useDispatch();
-  const { isCollapsed, isInstant } = useSelector(
+  const { isCollapsed: reduxIsCollapsed, isInstant } = useSelector(
     (state: RootState) => state.sidebar,
   );
+
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+
+  // Monitor screen width for mobile responsiveness (< 768px)
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  // Force expanded state on mobile screens
+  const isCollapsed = isMobile ? false : reduxIsCollapsed;
 
   const sidebarRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef<number | null>(null);
@@ -51,13 +66,14 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
   // Persist to localStorage whenever isCollapsed changes
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, String(isCollapsed));
+      localStorage.setItem(STORAGE_KEY, String(reduxIsCollapsed));
     } catch {
       // Ignore storage errors
     }
-  }, [isCollapsed]);
+  }, [reduxIsCollapsed]);
 
   const doCollapse = useCallback(() => {
+    if (window.innerWidth < 768) return; // Disable collapse on mobile
     dispatch(collapseAction());
   }, [dispatch]);
 
@@ -66,6 +82,7 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
   }, [dispatch]);
 
   const doToggle = useCallback(() => {
+    if (window.innerWidth < 768) return; // Disable toggle on mobile
     if (isCollapsedRef.current) {
       doExpand();
     } else {
@@ -79,11 +96,13 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
     if (!sidebarEl) return;
 
     const handleDragStart = (clientX: number, clientY: number) => {
+      if (window.innerWidth < 768) return; // Disable swipe gestures on mobile
       startXRef.current = clientX;
       startYRef.current = clientY;
     };
 
     const handleDragMove = (clientX: number, clientY: number) => {
+      if (window.innerWidth < 768) return; // Disable swipe gestures on mobile
       if (startXRef.current === null || startYRef.current === null) return;
       const deltaX = clientX - startXRef.current;
       const deltaY = clientY - startYRef.current;

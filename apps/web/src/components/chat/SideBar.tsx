@@ -66,14 +66,14 @@ export default function Sidebar({
         isInstant
           ? 'transition-none'
           : 'transition-[width,min-width] duration-400 cubic-bezier(0.22,1,0.36,1)'
-      } ${isCollapsed ? 'w-20 min-w-[5rem]' : 'w-full md:w-80 lg:w-96'}`}
+      } w-full ${isCollapsed ? 'md:w-20 md:min-w-[5rem]' : 'md:w-80 lg:w-96'}`}
     >
-      {/* Interactive Purple Handle Pill (Sits neatly inside the right edge) */}
+      {/* Interactive Purple Handle Pill — Desktop Only (hidden on mobile) */}
       <div
         tabIndex={0}
         role="button"
         aria-label={isCollapsed ? 'Розгорнути панель' : 'Згорнути панель'}
-        className="absolute right-1 top-1/2 -translate-y-1/2 z-30 p-1 cursor-ew-resize focus:outline-none group"
+        className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 z-30 p-1 cursor-ew-resize focus:outline-none group"
         onClick={(e) => {
           e.stopPropagation();
           toggle();
