@@ -192,22 +192,36 @@ export class MessagesController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     const forEveryone = body.forEveryone ?? true;
-    const pinnedMessages = await this.pinnedMessagesService.pinMessage(
+    const callerPinnedMessages = await this.pinnedMessagesService.pinMessage(
       chatId,
       body.messageId,
       user.id,
       body.keepPrevious ?? false,
       forEveryone,
     );
-    const memberIds = await this.chatsService.getChatMemberIds(chatId);
-    const targetMemberIds = forEveryone ? memberIds : [user.id];
 
-    this.realtimeService.emitPinnedMessagesUpdated(
-      chatId,
-      targetMemberIds,
-      pinnedMessages,
-    );
-    return pinnedMessages;
+    const memberIds = await this.chatsService.getChatMemberIds(chatId);
+    for (const memberId of memberIds) {
+      if (memberId === user.id) {
+        this.realtimeService.emitPinnedMessagesUpdatedForUser(
+          user.id,
+          chatId,
+          callerPinnedMessages,
+        );
+      } else if (forEveryone) {
+        const memberPinned = await this.pinnedMessagesService.getPinnedMessages(
+          chatId,
+          memberId,
+        );
+        this.realtimeService.emitPinnedMessagesUpdatedForUser(
+          memberId,
+          chatId,
+          memberPinned,
+        );
+      }
+    }
+
+    return callerPinnedMessages;
   }
 
   @Delete(':chatId/pin/:messageId')
@@ -216,17 +230,33 @@ export class MessagesController {
     @Param('messageId') messageId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const pinnedMessages = await this.pinnedMessagesService.unpinMessage(
+    const callerPinnedMessages = await this.pinnedMessagesService.unpinMessage(
       chatId,
       messageId,
       user.id,
     );
+
     const memberIds = await this.chatsService.getChatMemberIds(chatId);
-    this.realtimeService.emitPinnedMessagesUpdated(
-      chatId,
-      memberIds,
-      pinnedMessages,
-    );
-    return pinnedMessages;
+    for (const memberId of memberIds) {
+      if (memberId === user.id) {
+        this.realtimeService.emitPinnedMessagesUpdatedForUser(
+          user.id,
+          chatId,
+          callerPinnedMessages,
+        );
+      } else {
+        const memberPinned = await this.pinnedMessagesService.getPinnedMessages(
+          chatId,
+          memberId,
+        );
+        this.realtimeService.emitPinnedMessagesUpdatedForUser(
+          memberId,
+          chatId,
+          memberPinned,
+        );
+      }
+    }
+
+    return callerPinnedMessages;
   }
 }

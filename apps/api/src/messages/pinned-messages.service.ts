@@ -59,7 +59,7 @@ export class PinnedMessagesService {
 
     const targetForUserId = forEveryone ? null : userId;
 
-    // If not keeping previous pins, remove previous pins for this scope (everyone or for user)
+    // If not keeping previous pins, remove previous pins for this scope
     if (!keepPrevious) {
       await this.prisma.pinnedMessage.deleteMany({
         where: {
@@ -122,9 +122,18 @@ export class PinnedMessagesService {
   }
 
   async getPinnedMessages(chatId: string, userId: string) {
+    // Verify membership
+    const membership = await this.prisma.chatMember.findUnique({
+      where: { chatId_userId: { chatId, userId } },
+    });
+    if (!membership) {
+      throw new ForbiddenException('Not a member of this chat');
+    }
+
     const pinned = await this.prisma.pinnedMessage.findMany({
       where: {
         chatId,
+        message: { deletedAt: null },
         OR: [{ forUserId: null }, { forUserId: userId }],
       },
       orderBy: { pinnedAt: 'desc' },
