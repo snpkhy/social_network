@@ -73,6 +73,26 @@ export class RealtimeService {
     }
   }
 
+  emitPinnedMessagesUpdated(
+    chatId: string,
+    userIds: string[],
+    pinnedMessages: unknown,
+  ): void {
+    const uniqueUserIds = new Set(userIds);
+
+    for (const server of this.servers) {
+      server
+        .to(chatId)
+        .emit('pinnedMessagesUpdated', { chatId, pinnedMessages });
+
+      for (const userId of uniqueUserIds) {
+        server
+          .to(userId)
+          .emit('pinnedMessagesUpdated', { chatId, pinnedMessages });
+      }
+    }
+  }
+
   emitChatKeyUpdated(
     updates: Array<{
       userId: string;

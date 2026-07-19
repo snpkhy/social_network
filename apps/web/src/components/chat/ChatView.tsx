@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { X } from "lucide-react";
 import ChatHeader from "@/components/chat/ChatHeader";
@@ -8,9 +8,12 @@ import MessageList from "@/components/chat/MessageList";
 import MessageInput from "@/components/chat/MessageInput";
 import SelectionToolbar from "@/components/chat/SelectionToolbar";
 import PhotoViewerModal from "@/components/chat/PhotoViewerModal";
+import PinnedMessageBar from "@/components/chat/PinnedMessageBar";
+import PinConfirmModal from "@/components/chat/PinConfirmModal";
 import { useChatMessages } from "@/hooks/useChatMessages";
+import { usePinnedMessages } from "@/hooks/usePinnedMessages";
 import { useCall } from "@/components/call/CallProvider";
-import type { Chat, ChatMember, Message } from "@/types/chat";
+import type { Chat, ChatMember, Message, PinnedMessage } from "@/types/chat";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
 import CopyToast from "@/components/modal/CopyToast";
@@ -55,10 +58,23 @@ export default function ChatView({
     sending,
   } = useChatMessages(chat, currentUserId);
 
+  const {
+    pinnedMessages,
+    activeIndex,
+    pinMessage,
+    unpinMessage,
+    cycleNext,
+  } = usePinnedMessages(chat.id);
+
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
+
+  // Pinning modal state & scroll highlight state
+  const [pinModalMessage, setPinModalMessage] = useState<Message | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Memoize list of all image messages for navigation in the modal viewer
   const viewerImages = useMemo(() => {
@@ -80,18 +96,22 @@ export default function ChatView({
     }
   }, [viewerImages]);
 
-  // Clear selection when chat changes
+  // Clear selection & reset state when chat changes
   useEffect(() => {
     dispatch(clearSelection());
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditingMessage(null);
     setReplyTo(null);
+    setPinModalMessage(null);
+    setHighlightedMessageId(null);
   }, [chat.id, dispatch]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (isSelecting) {
+        if (pinModalMessage) {
+          setPinModalMessage(null);
+        } else if (isSelecting) {
           dispatch(clearSelection());
         } else if (editingMessage) {
           setEditingMessage(null);
@@ -104,13 +124,13 @@ export default function ChatView({
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose, replyTo, editingMessage, isSelecting, dispatch]);
+  }, [onClose, replyTo, editingMessage, isSelecting, pinModalMessage, dispatch]);
 
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
   const displayName = otherMember?.user?.username ?? "Чат";
   const { startAudioCall, startVideoCall, status: callStatus } = useCall();
-  
+
   const handleStartAudioCall = useCallback(() => {
     if (!otherMember || otherMember.userId === currentUserId) return;
     startAudioCall(
@@ -156,14 +176,49 @@ export default function ChatView({
     }
   }, []);
 
-  // Stub callbacks for future backend integration
   const handleTranslate = useCallback(() => {
     // TODO: integrate with translation API
   }, []);
 
-  const handlePin = useCallback(() => {
-    // TODO: integrate with pin API
+  // Open confirmation modal when "Pin" is clicked
+  const handlePin = useCallback((message: Message) => {
+    setPinModalMessage(message);
   }, []);
+
+  const handleUnpinFromMenu = useCallback((message: Message) => {
+    void unpinMessage(message.id);
+  }, [unpinMessage]);
+
+  const handleConfirmPin = useCallback(
+    (keepPrevious: boolean) => {
+      if (!pinModalMessage) return;
+      void pinMessage(pinModalMessage.id, keepPrevious);
+      setPinModalMessage(null);
+    },
+    [pinModalMessage, pinMessage],
+  );
+
+  const isPinnedMessage = useCallback(
+    (messageId: string) => {
+      return pinnedMessages.some((p) => p.messageId === messageId);
+    },
+    [pinnedMessages],
+  );
+
+  const handleSelectPinned = useCallback(
+    (pinned: PinnedMessage) => {
+      setHighlightedMessageId(pinned.messageId);
+      cycleNext();
+
+      if (highlightTimeoutRef.current) {
+        clearTimeout(highlightTimeoutRef.current);
+      }
+      highlightTimeoutRef.current = setTimeout(() => {
+        setHighlightedMessageId(null);
+      }, 2000);
+    },
+    [cycleNext],
+  );
 
   const handleForward = useCallback(() => {
     // TODO: integrate with forward API
@@ -189,7 +244,6 @@ export default function ChatView({
 
   const handleBulkDelete = useCallback(async () => {
     if (selectedIds.length === 0) return;
-    // Each selected message needs to be deleted; split by ownership
     const selectedMessages = messages.filter((m) => selectedIds.includes(m.id));
     await Promise.all(
       selectedMessages.map((m) => {
@@ -227,11 +281,9 @@ export default function ChatView({
     [deleteMessageForEveryone],
   );
 
-  /** Inline edit: called when user submits text from MessageInput while editing */
   const handleEdit = useCallback(
     (message: Message) => {
       if (message.deletedAt) return;
-      // Open inline edit mode — MessageInput will call handleSendOrEdit
       setEditingMessage(message);
       setReplyTo(null);
     },
@@ -272,6 +324,8 @@ export default function ChatView({
     onCopy: handleCopy,
     onTranslate: handleTranslate,
     onPin: handlePin,
+    onUnpin: handleUnpinFromMenu,
+    isPinnedMessage,
     onForward: handleForward,
     onSelect: handleSelect,
     onDelete: handleDelete,
@@ -280,7 +334,6 @@ export default function ChatView({
     isDirectChat,
   };
 
-  /** Called when user presses Enter / Send button in MessageInput */
   const handleSendOrEdit = useCallback(
     (text: string) => {
       if (editingMessage) {
@@ -310,6 +363,14 @@ export default function ChatView({
           callDisabled={callStatus !== "idle"}
         />
 
+        {/* Pinned Message Bar below Header */}
+        <PinnedMessageBar
+          pinnedMessages={pinnedMessages}
+          activeIndex={activeIndex}
+          onSelectPinned={handleSelectPinned}
+          onUnpin={unpinMessage}
+        />
+
         <MessageList
           messages={messages}
           currentUserId={currentUserId}
@@ -320,9 +381,10 @@ export default function ChatView({
           selectedIds={selectedIds}
           onToggleSelect={handleToggleSelect}
           onImageClick={handleImageClick}
+          highlightedMessageId={highlightedMessageId}
         />
 
-        {/* Reply preview bar — hidden during selection or editing */}
+        {/* Reply preview bar */}
         {replyTo && !isSelecting && !editingMessage && (
           <div className="px-4 md:px-6 py-2 border-t border-white/20 bg-violet-50/60 backdrop-blur-xl flex items-center gap-3">
             <div className="w-1 h-8 rounded-full bg-violet-400 shrink-0" />
@@ -344,7 +406,7 @@ export default function ChatView({
           </div>
         )}
 
-        {/* Bottom bar: SelectionToolbar in select mode, MessageInput otherwise */}
+        {/* Bottom bar */}
         {isSelecting ? (
           <SelectionToolbar
             selectedCount={selectedIds.length}
@@ -370,7 +432,6 @@ export default function ChatView({
         )}
       </div>
 
-      {/* Rendered outside overflow-hidden so position:fixed works correctly */}
       <ContextWindowForChats {...contextMenuActions} />
 
       <CopyToast
@@ -386,6 +447,15 @@ export default function ChatView({
           onNavigate={(index) => setActivePhotoIndex(index)}
         />
       )}
+
+      {/* Pin Confirmation Modal */}
+      <PinConfirmModal
+        isOpen={Boolean(pinModalMessage)}
+        message={pinModalMessage}
+        hasExistingPins={pinnedMessages.length > 0}
+        onConfirm={handleConfirmPin}
+        onClose={() => setPinModalMessage(null)}
+      />
     </>
   );
 }

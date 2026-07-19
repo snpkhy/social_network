@@ -78,3 +78,13 @@ export interface Chat {
   activeKeyVersion?: number;
   myChatKey?: ChatKeyEnvelope | null;
 }
+
+export interface PinnedMessage {
+  id: string;
+  chatId: string;
+  messageId: string;
+  pinnedBy: string;
+  pinnedAt: string;
+  message: Message;
+}
+

@@ -7,6 +7,7 @@ import {
   Languages,
   Copy,
   Pin,
+  PinOff,
   Send,
   CheckCircle,
   Trash2,
@@ -29,6 +30,8 @@ export interface ContextMenuActions {
   onTranslate?: (message: Message) => void;
   onCopy?: (message: Message) => void;
   onPin?: (message: Message) => void;
+  onUnpin?: (message: Message) => void;
+  isPinnedMessage?: (messageId: string) => boolean;
   onForward?: (message: Message) => void;
   onSelect?: (message: Message) => void;
   onDelete?: (message: Message) => void;
@@ -83,6 +86,8 @@ export default function ContextWindowForChats({
   onTranslate,
   onCopy,
   onPin,
+  onUnpin,
+  isPinnedMessage,
   onForward,
   onSelect,
   onDelete,
@@ -110,9 +115,7 @@ export default function ContextWindowForChats({
         }}
       >
         {/* Quick Reactions */}
-        <Item
-          closeOnClick={false}
-        >
+        <Item closeOnClick={false}>
           <QuickReactions
             onReaction={(emoji) => {
               const msg = getContextMessage();
@@ -169,13 +172,29 @@ export default function ContextWindowForChats({
             <ContextMenuItemRow icon={Copy} label="Копіювати текст" />
           </Item>
 
+          {/* Pin / Unpin option */}
           <Item
             onClick={() => {
               const msg = getContextMessage();
-              if (msg && onPin) onPin(msg);
+              if (!msg) return;
+              const pinned = isPinnedMessage?.(msg.id) ?? false;
+              if (pinned && onUnpin) {
+                onUnpin(msg);
+              } else if (!pinned && onPin) {
+                onPin(msg);
+              }
             }}
           >
-            <ContextMenuItemRow icon={Pin} label="Прикріпити" />
+            {(() => {
+              const msg = getContextMessage();
+              const pinned = msg ? (isPinnedMessage?.(msg.id) ?? false) : false;
+              return (
+                <ContextMenuItemRow
+                  icon={pinned ? PinOff : Pin}
+                  label={pinned ? "Відкріпити" : "Прикріпити"}
+                />
+              );
+            })()}
           </Item>
 
           <Item

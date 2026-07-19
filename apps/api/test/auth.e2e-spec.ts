@@ -91,8 +91,10 @@ describe('AuthController (e2e)', () => {
         expect.stringContaining('refresh_token=refresh-token'),
       ]),
     );
+    const cookies =
+      (response.headers['set-cookie'] as unknown as string[]) || [];
     expect(
-      response.headers['set-cookie'].find((cookie: string) =>
+      cookies.find((cookie: string) =>
         cookie.includes('refresh_token=refresh-token'),
       ),
     ).toContain('Path=/');
@@ -110,10 +112,10 @@ describe('AuthController (e2e)', () => {
         expect.stringContaining('refresh_token='),
       ]),
     );
+    const logoutCookies =
+      (response.headers['set-cookie'] as unknown as string[]) || [];
     expect(
-      response.headers['set-cookie'].find((cookie: string) =>
-        cookie.includes('refresh_token='),
-      ),
+      logoutCookies.find((cookie: string) => cookie.includes('refresh_token=')),
     ).toContain('Path=/');
   });
 });

@@ -26,6 +26,7 @@ model User {
   chatMembers                 ChatMember[]
   messages                    Message[]
   messageReactions            MessageReaction[]
+  pinnedMessages              PinnedMessage[]
   media                       Media[]
   calls                       Call[]
   chatKeyEnvelopes            ChatKeyEnvelope[] @relation("ChatKeyEnvelopeRecipient")
@@ -41,10 +42,11 @@ model Chat {
   activeKeyVersion Int               @default(0)
   createdAt        DateTime          @default(now())
 
-  members      ChatMember[]
-  messages     Message[]
-  keyEnvelopes ChatKeyEnvelope[]
-  calls        Call[]
+  members        ChatMember[]
+  messages       Message[]
+  pinnedMessages PinnedMessage[]
+  keyEnvelopes   ChatKeyEnvelope[]
+  calls          Call[]
 }
 
 model ChatMember {
@@ -90,6 +92,7 @@ model Message {
   replyToMessage Message? @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
   replies Message[] @relation("MessageReplies")
   reactions MessageReaction[]
+  pinnedMessages PinnedMessage[]
 
   @@index([chatId, createdAt])
   @@index([replyToMessageId])
@@ -175,4 +178,19 @@ enum CallStatus {
   MISSED
   REJECTED
   COMPLETED
+}
+
+model PinnedMessage {
+  id        String   @id @default(uuid())
+  chatId    String
+  messageId String
+  pinnedBy  String
+  pinnedAt  DateTime @default(now())
+
+  chat    Chat    @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  pinner  User    @relation(fields: [pinnedBy], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, messageId])
+  @@index([chatId, pinnedAt])
 }

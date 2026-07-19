@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { MessagesService } from './messages.service';
+import { PinnedMessagesService } from './pinned-messages.service';
 import { JwtAuthGuard } from 'src/auth/auth.guard';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import type { AuthenticatedUser } from 'src/auth/auth.types';
@@ -20,6 +21,7 @@ import { ChatsService } from 'src/chats/chats.service';
 export class MessagesController {
   constructor(
     private readonly messagesService: MessagesService,
+    private readonly pinnedMessagesService: PinnedMessagesService,
     private readonly realtimeService: RealtimeService,
     private readonly chatsService: ChatsService,
   ) {}
@@ -170,5 +172,53 @@ export class MessagesController {
         message,
       );
     }
+  }
+
+  // ── Pinned messages ──────────────────────────────────────────────────────
+
+  @Get(':chatId/pinned')
+  async getPinnedMessages(@Param('chatId') chatId: string) {
+    return this.pinnedMessagesService.getPinnedMessages(chatId);
+  }
+
+  @Post(':chatId/pin')
+  async pinMessage(
+    @Param('chatId') chatId: string,
+    @Body() body: { messageId: string; keepPrevious?: boolean },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const pinnedMessages = await this.pinnedMessagesService.pinMessage(
+      chatId,
+      body.messageId,
+      user.id,
+      body.keepPrevious ?? false,
+    );
+    const memberIds = await this.chatsService.getChatMemberIds(chatId);
+    this.realtimeService.emitPinnedMessagesUpdated(
+      chatId,
+      memberIds,
+      pinnedMessages,
+    );
+    return pinnedMessages;
+  }
+
+  @Delete(':chatId/pin/:messageId')
+  async unpinMessage(
+    @Param('chatId') chatId: string,
+    @Param('messageId') messageId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const pinnedMessages = await this.pinnedMessagesService.unpinMessage(
+      chatId,
+      messageId,
+      user.id,
+    );
+    const memberIds = await this.chatsService.getChatMemberIds(chatId);
+    this.realtimeService.emitPinnedMessagesUpdated(
+      chatId,
+      memberIds,
+      pinnedMessages,
+    );
+    return pinnedMessages;
   }
 }

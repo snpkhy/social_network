@@ -17,9 +17,16 @@ export class CallsService {
     });
   }
 
-  async updateCallStatus(callId: string, status: 'ONGOING' | 'MISSED' | 'REJECTED' | 'COMPLETED') {
+  async updateCallStatus(
+    callId: string,
+    status: 'ONGOING' | 'MISSED' | 'REJECTED' | 'COMPLETED',
+  ) {
     const data: any = { status };
-    if (status === 'COMPLETED' || status === 'MISSED' || status === 'REJECTED') {
+    if (
+      status === 'COMPLETED' ||
+      status === 'MISSED' ||
+      status === 'REJECTED'
+    ) {
       data.endedAt = new Date();
     }
 
@@ -33,8 +40,10 @@ export class CallsService {
     const call = await this.prisma.call.findUnique({ where: { id: callId } });
     if (!call || call.status === 'COMPLETED') return call;
 
-    const duration = Math.floor((new Date().getTime() - call.startedAt.getTime()) / 1000);
-    
+    const duration = Math.floor(
+      (new Date().getTime() - call.startedAt.getTime()) / 1000,
+    );
+
     // Create a message to represent the call history
     const message = await this.prisma.message.create({
       data: {
@@ -46,7 +55,7 @@ export class CallsService {
       },
       include: {
         sender: true,
-      }
+      },
     });
 
     return this.prisma.call.update({
