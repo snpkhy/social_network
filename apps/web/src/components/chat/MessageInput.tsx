@@ -140,7 +140,6 @@ export default function MessageInput({
   useEffect(() => {
     try {
       if (window.localStorage.getItem(RECORD_MODE_STORAGE_KEY) === "video") {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setRecordMode("video");
       }
     } catch {
@@ -210,7 +209,6 @@ export default function MessageInput({
   // When editingMessage changes, pre-fill the input
   useEffect(() => {
     if (editingMessage) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMessage(editingMessage.text ?? "");
       setTimeout(() => inputRef.current?.focus(), 0);
     }

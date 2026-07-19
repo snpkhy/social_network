@@ -31,7 +31,10 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
   const isCollapsedRef = useRef(isCollapsed);
-  isCollapsedRef.current = isCollapsed;
+
+  useEffect(() => {
+    isCollapsedRef.current = isCollapsed;
+  }, [isCollapsed]);
 
   // Hydrate from localStorage on mount
   useEffect(() => {
