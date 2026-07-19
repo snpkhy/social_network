@@ -77,6 +77,21 @@ export default function ChatView({
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
   const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Merge decrypted message content from messages array into pinnedMessages
+  const resolvedPinnedMessages = useMemo(() => {
+    const messageById = new Map(messages.map((m) => [m.id, m]));
+    return pinnedMessages.map((pin) => {
+      const decrypted = messageById.get(pin.messageId);
+      if (decrypted) {
+        return {
+          ...pin,
+          message: decrypted,
+        };
+      }
+      return pin;
+    });
+  }, [pinnedMessages, messages]);
+
   // Memoize list of all image messages for navigation in the modal viewer
   const viewerImages = useMemo(() => {
     return messages
@@ -370,7 +385,7 @@ export default function ChatView({
 
         {/* Pinned Message Bar below Header */}
         <PinnedMessageBar
-          pinnedMessages={pinnedMessages}
+          pinnedMessages={resolvedPinnedMessages}
           activeIndex={activeIndex}
           onSelectPinned={handleSelectPinned}
           onUnpin={unpinMessage}

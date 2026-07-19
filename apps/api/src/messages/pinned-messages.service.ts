@@ -17,6 +17,10 @@ export class PinnedMessagesService {
     voiceDurationMs: true,
     videoUrl: true,
     videoDurationMs: true,
+    encryptedPayload: true,
+    encryptionIv: true,
+    encryptionVersion: true,
+    keyVersion: true,
     createdAt: true,
     deletedAt: true,
     sender: {

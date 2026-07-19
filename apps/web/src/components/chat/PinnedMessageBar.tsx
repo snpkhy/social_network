@@ -10,16 +10,32 @@ interface PinnedMessageBarProps {
   onUnpin?: (messageId: string) => void;
 }
 
-function getMessagePreviewText(message: Message | undefined): string {
+export function getMessagePreviewText(message: Message | undefined): string {
   if (!message) return "";
-  if (message.text?.trim()) return message.text;
-  if (message.videoUrl) return "📹 Відеоповідомлення";
-  if (message.voiceUrl) return "🎤 Голосове повідомлення";
+
+  const text = message.text?.trim() || "";
+
+  if (message.videoUrl) {
+    return text ? `📹 ${text}` : "📹 Відеоповідомлення";
+  }
+
+  if (message.voiceUrl) {
+    return text ? `🎤 ${text}` : "🎤 Голосове повідомлення";
+  }
+
   if (message.mediaUrl) {
     const isImage = message.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
-    return isImage ? "🖼️ Зображення" : "📎 Файл";
+    if (isImage) {
+      return text ? `🖼️ ${text}` : "🖼️ Зображення";
+    }
+    return text ? `📎 ${text}` : "📎 Файл";
   }
-  return "[Повідомлення]";
+
+  if (text) {
+    return text;
+  }
+
+  return message.encryptedPayload ? "[Зашифроване повідомлення]" : "Повідомлення";
 }
 
 export default function PinnedMessageBar({

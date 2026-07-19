@@ -12,17 +12,7 @@ interface PinConfirmModalProps {
   onClose: () => void;
 }
 
-function getMessagePreviewText(message: Message | null): string {
-  if (!message) return "";
-  if (message.text?.trim()) return message.text;
-  if (message.videoUrl) return "📹 Відеоповідомлення";
-  if (message.voiceUrl) return "🎤 Голосове повідомлення";
-  if (message.mediaUrl) {
-    const isImage = message.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
-    return isImage ? "🖼️ Зображення" : "📎 Файл";
-  }
-  return "[Повідомлення]";
-}
+import { getMessagePreviewText } from "./PinnedMessageBar";
 
 export default function PinConfirmModal({
   isOpen,
