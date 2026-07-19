@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type { Message } from "@/types/chat";
 
-/**
- * Simple reactive store to hold the currently right-clicked message.
- * Supports subscriptions so components (like ContextWindowForChats) re-render
- * immediately when a message is right-clicked.
- */
-let currentMessage: Message | null = null;
-let currentIsSent = false;
+export interface ContextMenuState {
+  message: Message | null;
+  isSent: boolean;
+}
+
+const SERVER_SNAPSHOT: ContextMenuState = { message: null, isSent: false };
+let snapshot: ContextMenuState = SERVER_SNAPSHOT;
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -15,23 +15,25 @@ function notify() {
 }
 
 export function setContextMessage(message: Message, isSent: boolean) {
-  currentMessage = message;
-  currentIsSent = isSent;
+  snapshot = { message, isSent };
   notify();
 }
 
 export function getContextMessage(): Message | null {
-  return currentMessage;
+  return snapshot.message;
 }
 
 export function getContextIsSent(): boolean {
-  return currentIsSent;
+  return snapshot.isSent;
 }
 
 export function clearContextMessage() {
-  currentMessage = null;
-  currentIsSent = false;
+  snapshot = SERVER_SNAPSHOT;
   notify();
+}
+
+export function getContextSnapshot(): ContextMenuState {
+  return snapshot;
 }
 
 export function subscribeContextStore(listener: () => void) {
@@ -41,10 +43,10 @@ export function subscribeContextStore(listener: () => void) {
   };
 }
 
-export function useContextStore() {
+export function useContextStore(): ContextMenuState {
   return useSyncExternalStore(
     subscribeContextStore,
-    () => ({ message: currentMessage, isSent: currentIsSent }),
-    () => ({ message: null, isSent: false }),
+    getContextSnapshot,
+    () => SERVER_SNAPSHOT,
   );
 }
