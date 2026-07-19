@@ -322,8 +322,15 @@ export const api = {
     return $api.get(`/messages/${chatId}/pinned`).then((res) => res.data);
   },
 
-  async pinMessage(chatId: string, messageId: string, keepPrevious: boolean = false) {
-    return $api.post(`/messages/${chatId}/pin`, { messageId, keepPrevious }).then((res) => res.data);
+  async pinMessage(
+    chatId: string,
+    messageId: string,
+    keepPrevious: boolean = false,
+    forEveryone: boolean = true,
+  ) {
+    return $api
+      .post(`/messages/${chatId}/pin`, { messageId, keepPrevious, forEveryone })
+      .then((res) => res.data);
   },
 
   async unpinMessage(chatId: string, messageId: string) {

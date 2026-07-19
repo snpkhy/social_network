@@ -177,26 +177,34 @@ export class MessagesController {
   // ── Pinned messages ──────────────────────────────────────────────────────
 
   @Get(':chatId/pinned')
-  async getPinnedMessages(@Param('chatId') chatId: string) {
-    return this.pinnedMessagesService.getPinnedMessages(chatId);
+  async getPinnedMessages(
+    @Param('chatId') chatId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.pinnedMessagesService.getPinnedMessages(chatId, user.id);
   }
 
   @Post(':chatId/pin')
   async pinMessage(
     @Param('chatId') chatId: string,
-    @Body() body: { messageId: string; keepPrevious?: boolean },
+    @Body()
+    body: { messageId: string; keepPrevious?: boolean; forEveryone?: boolean },
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    const forEveryone = body.forEveryone ?? true;
     const pinnedMessages = await this.pinnedMessagesService.pinMessage(
       chatId,
       body.messageId,
       user.id,
       body.keepPrevious ?? false,
+      forEveryone,
     );
     const memberIds = await this.chatsService.getChatMemberIds(chatId);
+    const targetMemberIds = forEveryone ? memberIds : [user.id];
+
     this.realtimeService.emitPinnedMessagesUpdated(
       chatId,
-      memberIds,
+      targetMemberIds,
       pinnedMessages,
     );
     return pinnedMessages;

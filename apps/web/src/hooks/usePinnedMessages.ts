@@ -58,10 +58,10 @@ export function usePinnedMessages(chatId: string | undefined) {
   }, [chatId, socketRef, dispatch]);
 
   const pinMessage = useCallback(
-    async (messageId: string, keepPrevious: boolean) => {
+    async (messageId: string, keepPrevious: boolean, forEveryone: boolean = true) => {
       if (!chatId) return;
       try {
-        const updated = await api.pinMessage(chatId, messageId, keepPrevious);
+        const updated = await api.pinMessage(chatId, messageId, keepPrevious, forEveryone);
         dispatch(setPinnedMessages({ chatId, pinnedMessages: updated }));
       } catch (err) {
         console.error("Failed to pin message:", err);

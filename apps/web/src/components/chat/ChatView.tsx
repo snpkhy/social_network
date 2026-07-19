@@ -206,9 +206,9 @@ export default function ChatView({
   }, [unpinMessage]);
 
   const handleConfirmPin = useCallback(
-    (keepPrevious: boolean) => {
+    (keepPrevious: boolean, forEveryone: boolean) => {
       if (!pinModalMessage) return;
-      void pinMessage(pinModalMessage.id, keepPrevious);
+      void pinMessage(pinModalMessage.id, keepPrevious, forEveryone);
       setPinModalMessage(null);
     },
     [pinModalMessage, pinMessage],
@@ -473,6 +473,8 @@ export default function ChatView({
         isOpen={Boolean(pinModalMessage)}
         message={pinModalMessage}
         hasExistingPins={pinnedMessages.length > 0}
+        otherMemberName={otherMember?.user?.username}
+        isGroup={chat.type === "GROUP"}
         onConfirm={handleConfirmPin}
         onClose={() => setPinModalMessage(null)}
       />

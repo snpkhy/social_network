@@ -39,6 +39,7 @@ export class PinnedMessagesService {
     messageId: string,
     userId: string,
     keepPrevious: boolean,
+    forEveryone: boolean = true,
   ) {
     // Verify user is a member of the chat
     const membership = await this.prisma.chatMember.findUnique({
@@ -56,28 +57,47 @@ export class PinnedMessagesService {
       throw new NotFoundException('Message not found in this chat');
     }
 
-    // If not keeping previous pins, remove them all
+    const targetForUserId = forEveryone ? null : userId;
+
+    // If not keeping previous pins, remove previous pins for this scope (everyone or for user)
     if (!keepPrevious) {
       await this.prisma.pinnedMessage.deleteMany({
-        where: { chatId },
+        where: {
+          chatId,
+          forUserId: targetForUserId,
+        },
       });
     }
 
-    // Upsert to handle idempotent pin
-    await this.prisma.pinnedMessage.upsert({
-      where: { chatId_messageId: { chatId, messageId } },
-      create: {
+    // Find existing pin if any
+    const existing = await this.prisma.pinnedMessage.findFirst({
+      where: {
         chatId,
         messageId,
-        pinnedBy: userId,
-      },
-      update: {
-        pinnedBy: userId,
-        pinnedAt: new Date(),
+        forUserId: targetForUserId,
       },
     });
 
-    return this.getPinnedMessages(chatId);
+    if (existing) {
+      await this.prisma.pinnedMessage.update({
+        where: { id: existing.id },
+        data: {
+          pinnedBy: userId,
+          pinnedAt: new Date(),
+        },
+      });
+    } else {
+      await this.prisma.pinnedMessage.create({
+        data: {
+          chatId,
+          messageId,
+          pinnedBy: userId,
+          forUserId: targetForUserId,
+        },
+      });
+    }
+
+    return this.getPinnedMessages(chatId, userId);
   }
 
   async unpinMessage(chatId: string, messageId: string, userId: string) {
@@ -89,23 +109,24 @@ export class PinnedMessagesService {
       throw new ForbiddenException('Not a member of this chat');
     }
 
-    const pin = await this.prisma.pinnedMessage.findUnique({
-      where: { chatId_messageId: { chatId, messageId } },
-    });
-    if (!pin) {
-      throw new NotFoundException('Message is not pinned');
-    }
-
-    await this.prisma.pinnedMessage.delete({
-      where: { id: pin.id },
+    // Delete pin if pinned for everyone OR pinned for this user
+    await this.prisma.pinnedMessage.deleteMany({
+      where: {
+        chatId,
+        messageId,
+        OR: [{ forUserId: null }, { forUserId: userId }],
+      },
     });
 
-    return this.getPinnedMessages(chatId);
+    return this.getPinnedMessages(chatId, userId);
   }
 
-  async getPinnedMessages(chatId: string) {
+  async getPinnedMessages(chatId: string, userId: string) {
     const pinned = await this.prisma.pinnedMessage.findMany({
-      where: { chatId },
+      where: {
+        chatId,
+        OR: [{ forUserId: null }, { forUserId: userId }],
+      },
       orderBy: { pinnedAt: 'desc' },
       include: {
         message: {
@@ -119,6 +140,7 @@ export class PinnedMessagesService {
       chatId: pin.chatId,
       messageId: pin.messageId,
       pinnedBy: pin.pinnedBy,
+      forUserId: pin.forUserId,
       pinnedAt: pin.pinnedAt,
       message: pin.message,
     }));

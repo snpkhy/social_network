@@ -1640,6 +1640,7 @@ export namespace Prisma {
     messages: number
     messageReactions: number
     pinnedMessages: number
+    pinnedForMe: number
     media: number
     calls: number
     chatKeyEnvelopes: number
@@ -1651,6 +1652,7 @@ export namespace Prisma {
     messages?: boolean | UserCountOutputTypeCountMessagesArgs
     messageReactions?: boolean | UserCountOutputTypeCountMessageReactionsArgs
     pinnedMessages?: boolean | UserCountOutputTypeCountPinnedMessagesArgs
+    pinnedForMe?: boolean | UserCountOutputTypeCountPinnedForMeArgs
     media?: boolean | UserCountOutputTypeCountMediaArgs
     calls?: boolean | UserCountOutputTypeCountCallsArgs
     chatKeyEnvelopes?: boolean | UserCountOutputTypeCountChatKeyEnvelopesArgs
@@ -1693,6 +1695,13 @@ export namespace Prisma {
    * UserCountOutputType without action
    */
   export type UserCountOutputTypeCountPinnedMessagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PinnedMessageWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountPinnedForMeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PinnedMessageWhereInput
   }
 
@@ -2077,6 +2086,7 @@ export namespace Prisma {
     messages?: boolean | User$messagesArgs<ExtArgs>
     messageReactions?: boolean | User$messageReactionsArgs<ExtArgs>
     pinnedMessages?: boolean | User$pinnedMessagesArgs<ExtArgs>
+    pinnedForMe?: boolean | User$pinnedForMeArgs<ExtArgs>
     media?: boolean | User$mediaArgs<ExtArgs>
     calls?: boolean | User$callsArgs<ExtArgs>
     chatKeyEnvelopes?: boolean | User$chatKeyEnvelopesArgs<ExtArgs>
@@ -2138,6 +2148,7 @@ export namespace Prisma {
     messages?: boolean | User$messagesArgs<ExtArgs>
     messageReactions?: boolean | User$messageReactionsArgs<ExtArgs>
     pinnedMessages?: boolean | User$pinnedMessagesArgs<ExtArgs>
+    pinnedForMe?: boolean | User$pinnedForMeArgs<ExtArgs>
     media?: boolean | User$mediaArgs<ExtArgs>
     calls?: boolean | User$callsArgs<ExtArgs>
     chatKeyEnvelopes?: boolean | User$chatKeyEnvelopesArgs<ExtArgs>
@@ -2154,6 +2165,7 @@ export namespace Prisma {
       messages: Prisma.$MessagePayload<ExtArgs>[]
       messageReactions: Prisma.$MessageReactionPayload<ExtArgs>[]
       pinnedMessages: Prisma.$PinnedMessagePayload<ExtArgs>[]
+      pinnedForMe: Prisma.$PinnedMessagePayload<ExtArgs>[]
       media: Prisma.$MediaPayload<ExtArgs>[]
       calls: Prisma.$CallPayload<ExtArgs>[]
       chatKeyEnvelopes: Prisma.$ChatKeyEnvelopePayload<ExtArgs>[]
@@ -2571,6 +2583,7 @@ export namespace Prisma {
     messages<T extends User$messagesArgs<ExtArgs> = {}>(args?: Subset<T, User$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     messageReactions<T extends User$messageReactionsArgs<ExtArgs> = {}>(args?: Subset<T, User$messageReactionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MessageReactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     pinnedMessages<T extends User$pinnedMessagesArgs<ExtArgs> = {}>(args?: Subset<T, User$pinnedMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PinnedMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    pinnedForMe<T extends User$pinnedForMeArgs<ExtArgs> = {}>(args?: Subset<T, User$pinnedForMeArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PinnedMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     media<T extends User$mediaArgs<ExtArgs> = {}>(args?: Subset<T, User$mediaArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     calls<T extends User$callsArgs<ExtArgs> = {}>(args?: Subset<T, User$callsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CallPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     chatKeyEnvelopes<T extends User$chatKeyEnvelopesArgs<ExtArgs> = {}>(args?: Subset<T, User$chatKeyEnvelopesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChatKeyEnvelopePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3080,6 +3093,30 @@ export namespace Prisma {
    * User.pinnedMessages
    */
   export type User$pinnedMessagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PinnedMessage
+     */
+    select?: PinnedMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PinnedMessage
+     */
+    omit?: PinnedMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PinnedMessageInclude<ExtArgs> | null
+    where?: PinnedMessageWhereInput
+    orderBy?: PinnedMessageOrderByWithRelationInput | PinnedMessageOrderByWithRelationInput[]
+    cursor?: PinnedMessageWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PinnedMessageScalarFieldEnum | PinnedMessageScalarFieldEnum[]
+  }
+
+  /**
+   * User.pinnedForMe
+   */
+  export type User$pinnedForMeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     /**
      * Select specific fields to fetch from the PinnedMessage
      */
@@ -11353,6 +11390,7 @@ export namespace Prisma {
     chatId: string | null
     messageId: string | null
     pinnedBy: string | null
+    forUserId: string | null
     pinnedAt: Date | null
   }
 
@@ -11361,6 +11399,7 @@ export namespace Prisma {
     chatId: string | null
     messageId: string | null
     pinnedBy: string | null
+    forUserId: string | null
     pinnedAt: Date | null
   }
 
@@ -11369,6 +11408,7 @@ export namespace Prisma {
     chatId: number
     messageId: number
     pinnedBy: number
+    forUserId: number
     pinnedAt: number
     _all: number
   }
@@ -11379,6 +11419,7 @@ export namespace Prisma {
     chatId?: true
     messageId?: true
     pinnedBy?: true
+    forUserId?: true
     pinnedAt?: true
   }
 
@@ -11387,6 +11428,7 @@ export namespace Prisma {
     chatId?: true
     messageId?: true
     pinnedBy?: true
+    forUserId?: true
     pinnedAt?: true
   }
 
@@ -11395,6 +11437,7 @@ export namespace Prisma {
     chatId?: true
     messageId?: true
     pinnedBy?: true
+    forUserId?: true
     pinnedAt?: true
     _all?: true
   }
@@ -11476,6 +11519,7 @@ export namespace Prisma {
     chatId: string
     messageId: string
     pinnedBy: string
+    forUserId: string | null
     pinnedAt: Date
     _count: PinnedMessageCountAggregateOutputType | null
     _min: PinnedMessageMinAggregateOutputType | null
@@ -11501,10 +11545,12 @@ export namespace Prisma {
     chatId?: boolean
     messageId?: boolean
     pinnedBy?: boolean
+    forUserId?: boolean
     pinnedAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     message?: boolean | MessageDefaultArgs<ExtArgs>
     pinner?: boolean | UserDefaultArgs<ExtArgs>
+    forUser?: boolean | PinnedMessage$forUserArgs<ExtArgs>
   }, ExtArgs["result"]["pinnedMessage"]>
 
   export type PinnedMessageSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -11512,10 +11558,12 @@ export namespace Prisma {
     chatId?: boolean
     messageId?: boolean
     pinnedBy?: boolean
+    forUserId?: boolean
     pinnedAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     message?: boolean | MessageDefaultArgs<ExtArgs>
     pinner?: boolean | UserDefaultArgs<ExtArgs>
+    forUser?: boolean | PinnedMessage$forUserArgs<ExtArgs>
   }, ExtArgs["result"]["pinnedMessage"]>
 
   export type PinnedMessageSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -11523,10 +11571,12 @@ export namespace Prisma {
     chatId?: boolean
     messageId?: boolean
     pinnedBy?: boolean
+    forUserId?: boolean
     pinnedAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     message?: boolean | MessageDefaultArgs<ExtArgs>
     pinner?: boolean | UserDefaultArgs<ExtArgs>
+    forUser?: boolean | PinnedMessage$forUserArgs<ExtArgs>
   }, ExtArgs["result"]["pinnedMessage"]>
 
   export type PinnedMessageSelectScalar = {
@@ -11534,24 +11584,28 @@ export namespace Prisma {
     chatId?: boolean
     messageId?: boolean
     pinnedBy?: boolean
+    forUserId?: boolean
     pinnedAt?: boolean
   }
 
-  export type PinnedMessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "messageId" | "pinnedBy" | "pinnedAt", ExtArgs["result"]["pinnedMessage"]>
+  export type PinnedMessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "messageId" | "pinnedBy" | "forUserId" | "pinnedAt", ExtArgs["result"]["pinnedMessage"]>
   export type PinnedMessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     message?: boolean | MessageDefaultArgs<ExtArgs>
     pinner?: boolean | UserDefaultArgs<ExtArgs>
+    forUser?: boolean | PinnedMessage$forUserArgs<ExtArgs>
   }
   export type PinnedMessageIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     message?: boolean | MessageDefaultArgs<ExtArgs>
     pinner?: boolean | UserDefaultArgs<ExtArgs>
+    forUser?: boolean | PinnedMessage$forUserArgs<ExtArgs>
   }
   export type PinnedMessageIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     message?: boolean | MessageDefaultArgs<ExtArgs>
     pinner?: boolean | UserDefaultArgs<ExtArgs>
+    forUser?: boolean | PinnedMessage$forUserArgs<ExtArgs>
   }
 
   export type $PinnedMessagePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -11560,12 +11614,14 @@ export namespace Prisma {
       chat: Prisma.$ChatPayload<ExtArgs>
       message: Prisma.$MessagePayload<ExtArgs>
       pinner: Prisma.$UserPayload<ExtArgs>
+      forUser: Prisma.$UserPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       chatId: string
       messageId: string
       pinnedBy: string
+      forUserId: string | null
       pinnedAt: Date
     }, ExtArgs["result"]["pinnedMessage"]>
     composites: {}
@@ -11964,6 +12020,7 @@ export namespace Prisma {
     chat<T extends ChatDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ChatDefaultArgs<ExtArgs>>): Prisma__ChatClient<$Result.GetResult<Prisma.$ChatPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     message<T extends MessageDefaultArgs<ExtArgs> = {}>(args?: Subset<T, MessageDefaultArgs<ExtArgs>>): Prisma__MessageClient<$Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     pinner<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    forUser<T extends PinnedMessage$forUserArgs<ExtArgs> = {}>(args?: Subset<T, PinnedMessage$forUserArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -11997,6 +12054,7 @@ export namespace Prisma {
     readonly chatId: FieldRef<"PinnedMessage", 'String'>
     readonly messageId: FieldRef<"PinnedMessage", 'String'>
     readonly pinnedBy: FieldRef<"PinnedMessage", 'String'>
+    readonly forUserId: FieldRef<"PinnedMessage", 'String'>
     readonly pinnedAt: FieldRef<"PinnedMessage", 'DateTime'>
   }
     
@@ -12394,6 +12452,25 @@ export namespace Prisma {
   }
 
   /**
+   * PinnedMessage.forUser
+   */
+  export type PinnedMessage$forUserArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
    * PinnedMessage without action
    */
   export type PinnedMessageDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -12545,6 +12622,7 @@ export namespace Prisma {
     chatId: 'chatId',
     messageId: 'messageId',
     pinnedBy: 'pinnedBy',
+    forUserId: 'forUserId',
     pinnedAt: 'pinnedAt'
   };
 
@@ -12709,6 +12787,7 @@ export namespace Prisma {
     messages?: MessageListRelationFilter
     messageReactions?: MessageReactionListRelationFilter
     pinnedMessages?: PinnedMessageListRelationFilter
+    pinnedForMe?: PinnedMessageListRelationFilter
     media?: MediaListRelationFilter
     calls?: CallListRelationFilter
     chatKeyEnvelopes?: ChatKeyEnvelopeListRelationFilter
@@ -12733,6 +12812,7 @@ export namespace Prisma {
     messages?: MessageOrderByRelationAggregateInput
     messageReactions?: MessageReactionOrderByRelationAggregateInput
     pinnedMessages?: PinnedMessageOrderByRelationAggregateInput
+    pinnedForMe?: PinnedMessageOrderByRelationAggregateInput
     media?: MediaOrderByRelationAggregateInput
     calls?: CallOrderByRelationAggregateInput
     chatKeyEnvelopes?: ChatKeyEnvelopeOrderByRelationAggregateInput
@@ -12760,6 +12840,7 @@ export namespace Prisma {
     messages?: MessageListRelationFilter
     messageReactions?: MessageReactionListRelationFilter
     pinnedMessages?: PinnedMessageListRelationFilter
+    pinnedForMe?: PinnedMessageListRelationFilter
     media?: MediaListRelationFilter
     calls?: CallListRelationFilter
     chatKeyEnvelopes?: ChatKeyEnvelopeListRelationFilter
@@ -13346,10 +13427,12 @@ export namespace Prisma {
     chatId?: StringFilter<"PinnedMessage"> | string
     messageId?: StringFilter<"PinnedMessage"> | string
     pinnedBy?: StringFilter<"PinnedMessage"> | string
+    forUserId?: StringNullableFilter<"PinnedMessage"> | string | null
     pinnedAt?: DateTimeFilter<"PinnedMessage"> | Date | string
     chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
     message?: XOR<MessageScalarRelationFilter, MessageWhereInput>
     pinner?: XOR<UserScalarRelationFilter, UserWhereInput>
+    forUser?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
   }
 
   export type PinnedMessageOrderByWithRelationInput = {
@@ -13357,32 +13440,36 @@ export namespace Prisma {
     chatId?: SortOrder
     messageId?: SortOrder
     pinnedBy?: SortOrder
+    forUserId?: SortOrderInput | SortOrder
     pinnedAt?: SortOrder
     chat?: ChatOrderByWithRelationInput
     message?: MessageOrderByWithRelationInput
     pinner?: UserOrderByWithRelationInput
+    forUser?: UserOrderByWithRelationInput
   }
 
   export type PinnedMessageWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    chatId_messageId?: PinnedMessageChatIdMessageIdCompoundUniqueInput
     AND?: PinnedMessageWhereInput | PinnedMessageWhereInput[]
     OR?: PinnedMessageWhereInput[]
     NOT?: PinnedMessageWhereInput | PinnedMessageWhereInput[]
     chatId?: StringFilter<"PinnedMessage"> | string
     messageId?: StringFilter<"PinnedMessage"> | string
     pinnedBy?: StringFilter<"PinnedMessage"> | string
+    forUserId?: StringNullableFilter<"PinnedMessage"> | string | null
     pinnedAt?: DateTimeFilter<"PinnedMessage"> | Date | string
     chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
     message?: XOR<MessageScalarRelationFilter, MessageWhereInput>
     pinner?: XOR<UserScalarRelationFilter, UserWhereInput>
-  }, "id" | "chatId_messageId">
+    forUser?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id">
 
   export type PinnedMessageOrderByWithAggregationInput = {
     id?: SortOrder
     chatId?: SortOrder
     messageId?: SortOrder
     pinnedBy?: SortOrder
+    forUserId?: SortOrderInput | SortOrder
     pinnedAt?: SortOrder
     _count?: PinnedMessageCountOrderByAggregateInput
     _max?: PinnedMessageMaxOrderByAggregateInput
@@ -13397,6 +13484,7 @@ export namespace Prisma {
     chatId?: StringWithAggregatesFilter<"PinnedMessage"> | string
     messageId?: StringWithAggregatesFilter<"PinnedMessage"> | string
     pinnedBy?: StringWithAggregatesFilter<"PinnedMessage"> | string
+    forUserId?: StringNullableWithAggregatesFilter<"PinnedMessage"> | string | null
     pinnedAt?: DateTimeWithAggregatesFilter<"PinnedMessage"> | Date | string
   }
 
@@ -13418,6 +13506,7 @@ export namespace Prisma {
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
@@ -13442,6 +13531,7 @@ export namespace Prisma {
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
@@ -13466,6 +13556,7 @@ export namespace Prisma {
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
@@ -13490,6 +13581,7 @@ export namespace Prisma {
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
@@ -14090,6 +14182,7 @@ export namespace Prisma {
     chat: ChatCreateNestedOneWithoutPinnedMessagesInput
     message: MessageCreateNestedOneWithoutPinnedMessagesInput
     pinner: UserCreateNestedOneWithoutPinnedMessagesInput
+    forUser?: UserCreateNestedOneWithoutPinnedForMeInput
   }
 
   export type PinnedMessageUncheckedCreateInput = {
@@ -14097,6 +14190,7 @@ export namespace Prisma {
     chatId: string
     messageId: string
     pinnedBy: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -14106,6 +14200,7 @@ export namespace Prisma {
     chat?: ChatUpdateOneRequiredWithoutPinnedMessagesNestedInput
     message?: MessageUpdateOneRequiredWithoutPinnedMessagesNestedInput
     pinner?: UserUpdateOneRequiredWithoutPinnedMessagesNestedInput
+    forUser?: UserUpdateOneWithoutPinnedForMeNestedInput
   }
 
   export type PinnedMessageUncheckedUpdateInput = {
@@ -14113,6 +14208,7 @@ export namespace Prisma {
     chatId?: StringFieldUpdateOperationsInput | string
     messageId?: StringFieldUpdateOperationsInput | string
     pinnedBy?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -14121,6 +14217,7 @@ export namespace Prisma {
     chatId: string
     messageId: string
     pinnedBy: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -14134,6 +14231,7 @@ export namespace Prisma {
     chatId?: StringFieldUpdateOperationsInput | string
     messageId?: StringFieldUpdateOperationsInput | string
     pinnedBy?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -14796,9 +14894,9 @@ export namespace Prisma {
     _max?: NestedEnumCallStatusFilter<$PrismaModel>
   }
 
-  export type PinnedMessageChatIdMessageIdCompoundUniqueInput = {
-    chatId: string
-    messageId: string
+  export type UserNullableScalarRelationFilter = {
+    is?: UserWhereInput | null
+    isNot?: UserWhereInput | null
   }
 
   export type PinnedMessageCountOrderByAggregateInput = {
@@ -14806,6 +14904,7 @@ export namespace Prisma {
     chatId?: SortOrder
     messageId?: SortOrder
     pinnedBy?: SortOrder
+    forUserId?: SortOrder
     pinnedAt?: SortOrder
   }
 
@@ -14814,6 +14913,7 @@ export namespace Prisma {
     chatId?: SortOrder
     messageId?: SortOrder
     pinnedBy?: SortOrder
+    forUserId?: SortOrder
     pinnedAt?: SortOrder
   }
 
@@ -14822,6 +14922,7 @@ export namespace Prisma {
     chatId?: SortOrder
     messageId?: SortOrder
     pinnedBy?: SortOrder
+    forUserId?: SortOrder
     pinnedAt?: SortOrder
   }
 
@@ -14850,6 +14951,13 @@ export namespace Prisma {
     create?: XOR<PinnedMessageCreateWithoutPinnerInput, PinnedMessageUncheckedCreateWithoutPinnerInput> | PinnedMessageCreateWithoutPinnerInput[] | PinnedMessageUncheckedCreateWithoutPinnerInput[]
     connectOrCreate?: PinnedMessageCreateOrConnectWithoutPinnerInput | PinnedMessageCreateOrConnectWithoutPinnerInput[]
     createMany?: PinnedMessageCreateManyPinnerInputEnvelope
+    connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+  }
+
+  export type PinnedMessageCreateNestedManyWithoutForUserInput = {
+    create?: XOR<PinnedMessageCreateWithoutForUserInput, PinnedMessageUncheckedCreateWithoutForUserInput> | PinnedMessageCreateWithoutForUserInput[] | PinnedMessageUncheckedCreateWithoutForUserInput[]
+    connectOrCreate?: PinnedMessageCreateOrConnectWithoutForUserInput | PinnedMessageCreateOrConnectWithoutForUserInput[]
+    createMany?: PinnedMessageCreateManyForUserInputEnvelope
     connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
   }
 
@@ -14906,6 +15014,13 @@ export namespace Prisma {
     create?: XOR<PinnedMessageCreateWithoutPinnerInput, PinnedMessageUncheckedCreateWithoutPinnerInput> | PinnedMessageCreateWithoutPinnerInput[] | PinnedMessageUncheckedCreateWithoutPinnerInput[]
     connectOrCreate?: PinnedMessageCreateOrConnectWithoutPinnerInput | PinnedMessageCreateOrConnectWithoutPinnerInput[]
     createMany?: PinnedMessageCreateManyPinnerInputEnvelope
+    connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+  }
+
+  export type PinnedMessageUncheckedCreateNestedManyWithoutForUserInput = {
+    create?: XOR<PinnedMessageCreateWithoutForUserInput, PinnedMessageUncheckedCreateWithoutForUserInput> | PinnedMessageCreateWithoutForUserInput[] | PinnedMessageUncheckedCreateWithoutForUserInput[]
+    connectOrCreate?: PinnedMessageCreateOrConnectWithoutForUserInput | PinnedMessageCreateOrConnectWithoutForUserInput[]
+    createMany?: PinnedMessageCreateManyForUserInputEnvelope
     connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
   }
 
@@ -15010,6 +15125,20 @@ export namespace Prisma {
     connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
     update?: PinnedMessageUpdateWithWhereUniqueWithoutPinnerInput | PinnedMessageUpdateWithWhereUniqueWithoutPinnerInput[]
     updateMany?: PinnedMessageUpdateManyWithWhereWithoutPinnerInput | PinnedMessageUpdateManyWithWhereWithoutPinnerInput[]
+    deleteMany?: PinnedMessageScalarWhereInput | PinnedMessageScalarWhereInput[]
+  }
+
+  export type PinnedMessageUpdateManyWithoutForUserNestedInput = {
+    create?: XOR<PinnedMessageCreateWithoutForUserInput, PinnedMessageUncheckedCreateWithoutForUserInput> | PinnedMessageCreateWithoutForUserInput[] | PinnedMessageUncheckedCreateWithoutForUserInput[]
+    connectOrCreate?: PinnedMessageCreateOrConnectWithoutForUserInput | PinnedMessageCreateOrConnectWithoutForUserInput[]
+    upsert?: PinnedMessageUpsertWithWhereUniqueWithoutForUserInput | PinnedMessageUpsertWithWhereUniqueWithoutForUserInput[]
+    createMany?: PinnedMessageCreateManyForUserInputEnvelope
+    set?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    disconnect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    delete?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    update?: PinnedMessageUpdateWithWhereUniqueWithoutForUserInput | PinnedMessageUpdateWithWhereUniqueWithoutForUserInput[]
+    updateMany?: PinnedMessageUpdateManyWithWhereWithoutForUserInput | PinnedMessageUpdateManyWithWhereWithoutForUserInput[]
     deleteMany?: PinnedMessageScalarWhereInput | PinnedMessageScalarWhereInput[]
   }
 
@@ -15122,6 +15251,20 @@ export namespace Prisma {
     connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
     update?: PinnedMessageUpdateWithWhereUniqueWithoutPinnerInput | PinnedMessageUpdateWithWhereUniqueWithoutPinnerInput[]
     updateMany?: PinnedMessageUpdateManyWithWhereWithoutPinnerInput | PinnedMessageUpdateManyWithWhereWithoutPinnerInput[]
+    deleteMany?: PinnedMessageScalarWhereInput | PinnedMessageScalarWhereInput[]
+  }
+
+  export type PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput = {
+    create?: XOR<PinnedMessageCreateWithoutForUserInput, PinnedMessageUncheckedCreateWithoutForUserInput> | PinnedMessageCreateWithoutForUserInput[] | PinnedMessageUncheckedCreateWithoutForUserInput[]
+    connectOrCreate?: PinnedMessageCreateOrConnectWithoutForUserInput | PinnedMessageCreateOrConnectWithoutForUserInput[]
+    upsert?: PinnedMessageUpsertWithWhereUniqueWithoutForUserInput | PinnedMessageUpsertWithWhereUniqueWithoutForUserInput[]
+    createMany?: PinnedMessageCreateManyForUserInputEnvelope
+    set?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    disconnect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    delete?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    connect?: PinnedMessageWhereUniqueInput | PinnedMessageWhereUniqueInput[]
+    update?: PinnedMessageUpdateWithWhereUniqueWithoutForUserInput | PinnedMessageUpdateWithWhereUniqueWithoutForUserInput[]
+    updateMany?: PinnedMessageUpdateManyWithWhereWithoutForUserInput | PinnedMessageUpdateManyWithWhereWithoutForUserInput[]
     deleteMany?: PinnedMessageScalarWhereInput | PinnedMessageScalarWhereInput[]
   }
 
@@ -15795,6 +15938,12 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput
   }
 
+  export type UserCreateNestedOneWithoutPinnedForMeInput = {
+    create?: XOR<UserCreateWithoutPinnedForMeInput, UserUncheckedCreateWithoutPinnedForMeInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPinnedForMeInput
+    connect?: UserWhereUniqueInput
+  }
+
   export type ChatUpdateOneRequiredWithoutPinnedMessagesNestedInput = {
     create?: XOR<ChatCreateWithoutPinnedMessagesInput, ChatUncheckedCreateWithoutPinnedMessagesInput>
     connectOrCreate?: ChatCreateOrConnectWithoutPinnedMessagesInput
@@ -15817,6 +15966,16 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutPinnedMessagesInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPinnedMessagesInput, UserUpdateWithoutPinnedMessagesInput>, UserUncheckedUpdateWithoutPinnedMessagesInput>
+  }
+
+  export type UserUpdateOneWithoutPinnedForMeNestedInput = {
+    create?: XOR<UserCreateWithoutPinnedForMeInput, UserUncheckedCreateWithoutPinnedForMeInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPinnedForMeInput
+    upsert?: UserUpsertWithoutPinnedForMeInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPinnedForMeInput, UserUpdateWithoutPinnedForMeInput>, UserUncheckedUpdateWithoutPinnedForMeInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -16180,12 +16339,14 @@ export namespace Prisma {
     pinnedAt?: Date | string
     chat: ChatCreateNestedOneWithoutPinnedMessagesInput
     message: MessageCreateNestedOneWithoutPinnedMessagesInput
+    forUser?: UserCreateNestedOneWithoutPinnedForMeInput
   }
 
   export type PinnedMessageUncheckedCreateWithoutPinnerInput = {
     id?: string
     chatId: string
     messageId: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -16196,6 +16357,32 @@ export namespace Prisma {
 
   export type PinnedMessageCreateManyPinnerInputEnvelope = {
     data: PinnedMessageCreateManyPinnerInput | PinnedMessageCreateManyPinnerInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PinnedMessageCreateWithoutForUserInput = {
+    id?: string
+    pinnedAt?: Date | string
+    chat: ChatCreateNestedOneWithoutPinnedMessagesInput
+    message: MessageCreateNestedOneWithoutPinnedMessagesInput
+    pinner: UserCreateNestedOneWithoutPinnedMessagesInput
+  }
+
+  export type PinnedMessageUncheckedCreateWithoutForUserInput = {
+    id?: string
+    chatId: string
+    messageId: string
+    pinnedBy: string
+    pinnedAt?: Date | string
+  }
+
+  export type PinnedMessageCreateOrConnectWithoutForUserInput = {
+    where: PinnedMessageWhereUniqueInput
+    create: XOR<PinnedMessageCreateWithoutForUserInput, PinnedMessageUncheckedCreateWithoutForUserInput>
+  }
+
+  export type PinnedMessageCreateManyForUserInputEnvelope = {
+    data: PinnedMessageCreateManyForUserInput | PinnedMessageCreateManyForUserInput[]
     skipDuplicates?: boolean
   }
 
@@ -16435,7 +16622,24 @@ export namespace Prisma {
     chatId?: StringFilter<"PinnedMessage"> | string
     messageId?: StringFilter<"PinnedMessage"> | string
     pinnedBy?: StringFilter<"PinnedMessage"> | string
+    forUserId?: StringNullableFilter<"PinnedMessage"> | string | null
     pinnedAt?: DateTimeFilter<"PinnedMessage"> | Date | string
+  }
+
+  export type PinnedMessageUpsertWithWhereUniqueWithoutForUserInput = {
+    where: PinnedMessageWhereUniqueInput
+    update: XOR<PinnedMessageUpdateWithoutForUserInput, PinnedMessageUncheckedUpdateWithoutForUserInput>
+    create: XOR<PinnedMessageCreateWithoutForUserInput, PinnedMessageUncheckedCreateWithoutForUserInput>
+  }
+
+  export type PinnedMessageUpdateWithWhereUniqueWithoutForUserInput = {
+    where: PinnedMessageWhereUniqueInput
+    data: XOR<PinnedMessageUpdateWithoutForUserInput, PinnedMessageUncheckedUpdateWithoutForUserInput>
+  }
+
+  export type PinnedMessageUpdateManyWithWhereWithoutForUserInput = {
+    where: PinnedMessageScalarWhereInput
+    data: XOR<PinnedMessageUpdateManyMutationInput, PinnedMessageUncheckedUpdateManyWithoutForUserInput>
   }
 
   export type MediaUpsertWithWhereUniqueWithoutUserInput = {
@@ -16626,12 +16830,14 @@ export namespace Prisma {
     pinnedAt?: Date | string
     message: MessageCreateNestedOneWithoutPinnedMessagesInput
     pinner: UserCreateNestedOneWithoutPinnedMessagesInput
+    forUser?: UserCreateNestedOneWithoutPinnedForMeInput
   }
 
   export type PinnedMessageUncheckedCreateWithoutChatInput = {
     id?: string
     messageId: string
     pinnedBy: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -16831,6 +17037,7 @@ export namespace Prisma {
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
@@ -16854,6 +17061,7 @@ export namespace Prisma {
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
@@ -16926,6 +17134,7 @@ export namespace Prisma {
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
@@ -16949,6 +17158,7 @@ export namespace Prisma {
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
@@ -17024,6 +17234,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
@@ -17047,6 +17258,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
@@ -17194,12 +17406,14 @@ export namespace Prisma {
     pinnedAt?: Date | string
     chat: ChatCreateNestedOneWithoutPinnedMessagesInput
     pinner: UserCreateNestedOneWithoutPinnedMessagesInput
+    forUser?: UserCreateNestedOneWithoutPinnedForMeInput
   }
 
   export type PinnedMessageUncheckedCreateWithoutMessageInput = {
     id?: string
     chatId: string
     pinnedBy: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -17305,6 +17519,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
@@ -17328,6 +17543,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
@@ -17507,6 +17723,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
     messages?: MessageCreateNestedManyWithoutSenderInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
@@ -17530,6 +17747,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
@@ -17626,6 +17844,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
     messages?: MessageUpdateManyWithoutSenderNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
@@ -17649,6 +17868,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
@@ -17700,6 +17920,7 @@ export namespace Prisma {
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
@@ -17723,6 +17944,7 @@ export namespace Prisma {
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
@@ -17751,6 +17973,7 @@ export namespace Prisma {
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
@@ -17774,6 +17997,7 @@ export namespace Prisma {
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
@@ -17846,6 +18070,7 @@ export namespace Prisma {
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
@@ -17869,6 +18094,7 @@ export namespace Prisma {
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -17903,6 +18129,7 @@ export namespace Prisma {
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
@@ -17926,6 +18153,7 @@ export namespace Prisma {
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
@@ -17949,6 +18177,7 @@ export namespace Prisma {
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
@@ -17972,6 +18201,7 @@ export namespace Prisma {
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
@@ -18011,6 +18241,7 @@ export namespace Prisma {
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
@@ -18034,6 +18265,7 @@ export namespace Prisma {
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -18084,6 +18316,7 @@ export namespace Prisma {
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
@@ -18107,6 +18340,7 @@ export namespace Prisma {
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
     pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
@@ -18230,6 +18464,7 @@ export namespace Prisma {
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
@@ -18253,6 +18488,7 @@ export namespace Prisma {
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
     pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
     createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
@@ -18410,6 +18646,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
     messages?: MessageCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
+    pinnedForMe?: PinnedMessageCreateNestedManyWithoutForUserInput
     media?: MediaCreateNestedManyWithoutUserInput
     calls?: CallCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
@@ -18433,6 +18670,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
     messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
     messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
+    pinnedForMe?: PinnedMessageUncheckedCreateNestedManyWithoutForUserInput
     media?: MediaUncheckedCreateNestedManyWithoutUserInput
     calls?: CallUncheckedCreateNestedManyWithoutCallerInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
@@ -18442,6 +18680,59 @@ export namespace Prisma {
   export type UserCreateOrConnectWithoutPinnedMessagesInput = {
     where: UserWhereUniqueInput
     create: XOR<UserCreateWithoutPinnedMessagesInput, UserUncheckedCreateWithoutPinnedMessagesInput>
+  }
+
+  export type UserCreateWithoutPinnedForMeInput = {
+    id?: string
+    username: string
+    phone: string
+    passwordHash: string
+    avatarUrl?: string | null
+    bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chatMembers?: ChatMemberCreateNestedManyWithoutUserInput
+    messages?: MessageCreateNestedManyWithoutSenderInput
+    messageReactions?: MessageReactionCreateNestedManyWithoutUserInput
+    pinnedMessages?: PinnedMessageCreateNestedManyWithoutPinnerInput
+    media?: MediaCreateNestedManyWithoutUserInput
+    calls?: CallCreateNestedManyWithoutCallerInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserUncheckedCreateWithoutPinnedForMeInput = {
+    id?: string
+    username: string
+    phone: string
+    passwordHash: string
+    avatarUrl?: string | null
+    bio?: string | null
+    encryptionPublicKey?: string | null
+    encryptionPublicKeyAlgorithm?: string | null
+    encryptionKeyFingerprint?: string | null
+    online?: boolean
+    lastSeen?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    chatMembers?: ChatMemberUncheckedCreateNestedManyWithoutUserInput
+    messages?: MessageUncheckedCreateNestedManyWithoutSenderInput
+    messageReactions?: MessageReactionUncheckedCreateNestedManyWithoutUserInput
+    pinnedMessages?: PinnedMessageUncheckedCreateNestedManyWithoutPinnerInput
+    media?: MediaUncheckedCreateNestedManyWithoutUserInput
+    calls?: CallUncheckedCreateNestedManyWithoutCallerInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutUserInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserCreateOrConnectWithoutPinnedForMeInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutPinnedForMeInput, UserUncheckedCreateWithoutPinnedForMeInput>
   }
 
   export type ChatUpsertWithoutPinnedMessagesInput = {
@@ -18562,6 +18853,7 @@ export namespace Prisma {
     chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
     messages?: MessageUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
+    pinnedForMe?: PinnedMessageUpdateManyWithoutForUserNestedInput
     media?: MediaUpdateManyWithoutUserNestedInput
     calls?: CallUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
@@ -18585,6 +18877,66 @@ export namespace Prisma {
     chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
     messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
     messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
+    pinnedForMe?: PinnedMessageUncheckedUpdateManyWithoutForUserNestedInput
+    media?: MediaUncheckedUpdateManyWithoutUserNestedInput
+    calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUpsertWithoutPinnedForMeInput = {
+    update: XOR<UserUpdateWithoutPinnedForMeInput, UserUncheckedUpdateWithoutPinnedForMeInput>
+    create: XOR<UserCreateWithoutPinnedForMeInput, UserUncheckedCreateWithoutPinnedForMeInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutPinnedForMeInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutPinnedForMeInput, UserUncheckedUpdateWithoutPinnedForMeInput>
+  }
+
+  export type UserUpdateWithoutPinnedForMeInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chatMembers?: ChatMemberUpdateManyWithoutUserNestedInput
+    messages?: MessageUpdateManyWithoutSenderNestedInput
+    messageReactions?: MessageReactionUpdateManyWithoutUserNestedInput
+    pinnedMessages?: PinnedMessageUpdateManyWithoutPinnerNestedInput
+    media?: MediaUpdateManyWithoutUserNestedInput
+    calls?: CallUpdateManyWithoutCallerNestedInput
+    chatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutUserNestedInput
+    createdChatKeyEnvelopes?: ChatKeyEnvelopeUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutPinnedForMeInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    phone?: StringFieldUpdateOperationsInput | string
+    passwordHash?: StringFieldUpdateOperationsInput | string
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKey?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionPublicKeyAlgorithm?: NullableStringFieldUpdateOperationsInput | string | null
+    encryptionKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    online?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chatMembers?: ChatMemberUncheckedUpdateManyWithoutUserNestedInput
+    messages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
+    messageReactions?: MessageReactionUncheckedUpdateManyWithoutUserNestedInput
+    pinnedMessages?: PinnedMessageUncheckedUpdateManyWithoutPinnerNestedInput
     media?: MediaUncheckedUpdateManyWithoutUserNestedInput
     calls?: CallUncheckedUpdateManyWithoutCallerNestedInput
     chatKeyEnvelopes?: ChatKeyEnvelopeUncheckedUpdateManyWithoutUserNestedInput
@@ -18629,6 +18981,15 @@ export namespace Prisma {
     id?: string
     chatId: string
     messageId: string
+    forUserId?: string | null
+    pinnedAt?: Date | string
+  }
+
+  export type PinnedMessageCreateManyForUserInput = {
+    id?: string
+    chatId: string
+    messageId: string
+    pinnedBy: string
     pinnedAt?: Date | string
   }
 
@@ -18783,12 +19144,14 @@ export namespace Prisma {
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutPinnedMessagesNestedInput
     message?: MessageUpdateOneRequiredWithoutPinnedMessagesNestedInput
+    forUser?: UserUpdateOneWithoutPinnedForMeNestedInput
   }
 
   export type PinnedMessageUncheckedUpdateWithoutPinnerInput = {
     id?: StringFieldUpdateOperationsInput | string
     chatId?: StringFieldUpdateOperationsInput | string
     messageId?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -18796,6 +19159,31 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     chatId?: StringFieldUpdateOperationsInput | string
     messageId?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PinnedMessageUpdateWithoutForUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    chat?: ChatUpdateOneRequiredWithoutPinnedMessagesNestedInput
+    message?: MessageUpdateOneRequiredWithoutPinnedMessagesNestedInput
+    pinner?: UserUpdateOneRequiredWithoutPinnedMessagesNestedInput
+  }
+
+  export type PinnedMessageUncheckedUpdateWithoutForUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    messageId?: StringFieldUpdateOperationsInput | string
+    pinnedBy?: StringFieldUpdateOperationsInput | string
+    pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PinnedMessageUncheckedUpdateManyWithoutForUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chatId?: StringFieldUpdateOperationsInput | string
+    messageId?: StringFieldUpdateOperationsInput | string
+    pinnedBy?: StringFieldUpdateOperationsInput | string
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -18946,6 +19334,7 @@ export namespace Prisma {
     id?: string
     messageId: string
     pinnedBy: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -19061,12 +19450,14 @@ export namespace Prisma {
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     message?: MessageUpdateOneRequiredWithoutPinnedMessagesNestedInput
     pinner?: UserUpdateOneRequiredWithoutPinnedMessagesNestedInput
+    forUser?: UserUpdateOneWithoutPinnedForMeNestedInput
   }
 
   export type PinnedMessageUncheckedUpdateWithoutChatInput = {
     id?: StringFieldUpdateOperationsInput | string
     messageId?: StringFieldUpdateOperationsInput | string
     pinnedBy?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -19074,6 +19465,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     messageId?: StringFieldUpdateOperationsInput | string
     pinnedBy?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -19170,6 +19562,7 @@ export namespace Prisma {
     id?: string
     chatId: string
     pinnedBy: string
+    forUserId?: string | null
     pinnedAt?: Date | string
   }
 
@@ -19265,12 +19658,14 @@ export namespace Prisma {
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutPinnedMessagesNestedInput
     pinner?: UserUpdateOneRequiredWithoutPinnedMessagesNestedInput
+    forUser?: UserUpdateOneWithoutPinnedForMeNestedInput
   }
 
   export type PinnedMessageUncheckedUpdateWithoutMessageInput = {
     id?: StringFieldUpdateOperationsInput | string
     chatId?: StringFieldUpdateOperationsInput | string
     pinnedBy?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -19278,6 +19673,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     chatId?: StringFieldUpdateOperationsInput | string
     pinnedBy?: StringFieldUpdateOperationsInput | string
+    forUserId?: NullableStringFieldUpdateOperationsInput | string | null
     pinnedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 

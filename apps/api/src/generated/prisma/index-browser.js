@@ -215,6 +215,7 @@ exports.Prisma.PinnedMessageScalarFieldEnum = {
   chatId: 'chatId',
   messageId: 'messageId',
   pinnedBy: 'pinnedBy',
+  forUserId: 'forUserId',
   pinnedAt: 'pinnedAt'
 };
 

@@ -3,25 +3,27 @@
 import { useState, useEffect } from "react";
 import { Pin, X } from "lucide-react";
 import type { Message } from "@/types/chat";
+import { getMessagePreviewText } from "./PinnedMessageBar";
 
 interface PinConfirmModalProps {
   isOpen: boolean;
   message: Message | null;
-  hasExistingPins: boolean;
-  onConfirm: (keepPrevious: boolean) => void;
+  hasExistingPins?: boolean;
+  otherMemberName?: string;
+  isGroup?: boolean;
+  onConfirm: (keepPrevious: boolean, forEveryone: boolean) => void;
   onClose: () => void;
 }
-
-import { getMessagePreviewText } from "./PinnedMessageBar";
 
 export default function PinConfirmModal({
   isOpen,
   message,
-  hasExistingPins,
+  otherMemberName,
+  isGroup = false,
   onConfirm,
   onClose,
 }: PinConfirmModalProps) {
-  const [keepPrevious, setKeepPrevious] = useState(true);
+  const [forEveryone, setForEveryone] = useState(true);
 
   // Close on Escape
   useEffect(() => {
@@ -52,7 +54,7 @@ export default function PinConfirmModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100/50 transition-all"
+          className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100/50 transition-all cursor-pointer"
         >
           <X size={18} />
         </button>
@@ -85,18 +87,22 @@ export default function PinConfirmModal({
           </div>
         </div>
 
-        {/* Checkbox for keeping previous pins (if any exist) */}
-        {hasExistingPins && (
-          <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-gray-700 select-none py-1">
-            <input
-              type="checkbox"
-              checked={keepPrevious}
-              onChange={(e) => setKeepPrevious(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-400 accent-violet-600 cursor-pointer"
-            />
-            <span>Також залишити попереднє прикріплене повідомлення</span>
-          </label>
-        )}
+        {/* Checkbox for pinning for everyone vs self */}
+        <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-gray-700 select-none py-1">
+          <input
+            type="checkbox"
+            checked={forEveryone}
+            onChange={(e) => setForEveryone(e.target.checked)}
+            className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-400 accent-violet-600 cursor-pointer"
+          />
+          <span>
+            {isGroup
+              ? "Закріпити для всіх учасників"
+              : otherMemberName
+              ? `Закріпити також для ${otherMemberName}`
+              : "Закріпити для обох учасників"}
+          </span>
+        </label>
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 pt-1">
@@ -110,7 +116,7 @@ export default function PinConfirmModal({
           <button
             type="button"
             onClick={() => {
-              onConfirm(hasExistingPins ? keepPrevious : false);
+              onConfirm(true, forEveryone);
               onClose();
             }}
             className="flex-1 py-2.5 px-4 rounded-xl bg-linear-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-semibold hover:brightness-110 active:brightness-95 transition-all shadow-md cursor-pointer"
