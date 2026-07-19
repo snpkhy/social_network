@@ -6,7 +6,7 @@ import type { PinnedMessage, Message } from "@/types/chat";
 interface PinnedMessageBarProps {
   pinnedMessages: PinnedMessage[];
   activeIndex: number;
-  onSelectPinned: (pinnedMessage: PinnedMessage) => void;
+  onSelectPinned: (pinnedMessage: PinnedMessage, index?: number) => void;
   onUnpin: (messageId: string) => void;
 }
 
@@ -36,7 +36,6 @@ export default function PinnedMessageBar({
   if (!currentPin) return null;
 
   const totalCount = pinnedMessages.length;
-  const currentNumber = totalCount - (activeIndex < totalCount ? activeIndex : 0);
   const previewText = getMessagePreviewText(currentPin.message);
 
   return (
@@ -47,16 +46,37 @@ export default function PinnedMessageBar({
         onClick={() => onSelectPinned(currentPin)}
         className="flex-1 flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
       >
-        {/* Purple vertical accent bar */}
-        <div className="w-1 h-8 rounded-full bg-violet-500 shrink-0 group-hover:scale-y-110 transition-transform" />
+        {/* Telegram-style Segmented Indicator Bar */}
+        <div className="flex flex-col gap-0.5 h-8 w-1 shrink-0 justify-center">
+          {totalCount === 1 ? (
+            <div className="w-full h-full rounded-full bg-violet-600 group-hover:scale-y-105 transition-transform" />
+          ) : (
+            pinnedMessages.map((pin, i) => {
+              const isActive = i === activeIndex;
+              return (
+                <div
+                  key={pin.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectPinned(pin, i);
+                  }}
+                  className={`w-full flex-1 rounded-full transition-all duration-200 ${
+                    isActive
+                      ? "bg-violet-600 shadow-xs scale-x-110"
+                      : "bg-violet-300/50 hover:bg-violet-400/80"
+                  }`}
+                  title={`Прикріплене #${totalCount - i}`}
+                />
+              );
+            })
+          )}
+        </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <Pin size={12} className="text-violet-600 shrink-0" />
             <p className="text-[11px] font-semibold text-violet-600 truncate">
-              {totalCount > 1
-                ? `Прикріплене повідомлення #${currentNumber}`
-                : "Прикріплене повідомлення"}
+              Прикріплене повідомлення
             </p>
           </div>
           <p className="text-xs text-slate-700 truncate font-normal leading-snug">

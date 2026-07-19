@@ -64,6 +64,7 @@ export default function ChatView({
     pinMessage,
     unpinMessage,
     cycleNext,
+    setIndex,
   } = usePinnedMessages(chat.id);
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -206,9 +207,13 @@ export default function ChatView({
   );
 
   const handleSelectPinned = useCallback(
-    (pinned: PinnedMessage) => {
+    (pinned: PinnedMessage, targetIndex?: number) => {
       setHighlightedMessageId(pinned.messageId);
-      cycleNext();
+      if (typeof targetIndex === "number") {
+        setIndex(targetIndex);
+      } else {
+        cycleNext();
+      }
 
       if (highlightTimeoutRef.current) {
         clearTimeout(highlightTimeoutRef.current);
@@ -217,7 +222,7 @@ export default function ChatView({
         setHighlightedMessageId(null);
       }, 2000);
     },
-    [cycleNext],
+    [cycleNext, setIndex],
   );
 
   const handleForward = useCallback(() => {
