@@ -8,7 +8,7 @@ interface UseSwipeToReplyOptions {
   threshold?: number | undefined;
 }
 
-const MAX_OFFSET = 96; // Increased maximum displacement cap for expressive drag distance
+const MAX_OFFSET = 96; // Maximum pixel displacement cap so message never flies off screen
 
 function calcRubberBand(rawPx: number): number {
   if (rawPx <= 0) return 0;
@@ -116,11 +116,9 @@ export function useSwipeToReply({
             clearTimeout(wheelTimeoutRef.current);
           }
 
-          // Smooth 100ms release window when threshold reached on trackpad
-          wheelTimeoutRef.current = setTimeout(() => {
-            ignoringWheelUntilRef.current = Date.now() + 400;
-            finishSwipe();
-          }, 100);
+          // Trigger finish IMMEDIATELY on threshold without hanging at extreme position!
+          ignoringWheelUntilRef.current = Date.now() + 550;
+          finishSwipe();
           return;
         }
 
@@ -128,11 +126,11 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // Smooth 100ms debounce for trackpad finger release
+        // Fast 40ms debounce if threshold not reached yet
         wheelTimeoutRef.current = setTimeout(() => {
           ignoringWheelUntilRef.current = Date.now() + 300;
           finishSwipe();
-        }, 100);
+        }, 40);
       }
     };
 
