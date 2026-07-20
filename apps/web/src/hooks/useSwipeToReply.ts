@@ -61,12 +61,20 @@ export function useSwipeToReply({
           if (absX > 6 && absX > absY) {
             axisLockRef.current = "horizontal";
             setIsSwiping(true);
+            if (typeof window !== "undefined") {
+              window.getSelection()?.removeAllRanges();
+            }
           }
         }
 
         if (axisLockRef.current === "horizontal") {
           if (moveEv.cancelable) {
             moveEv.preventDefault();
+          }
+
+          // Clear text selection during swipe
+          if (typeof window !== "undefined") {
+            window.getSelection()?.removeAllRanges();
           }
 
           if (deltaX < 0) {
@@ -100,8 +108,13 @@ export function useSwipeToReply({
       const handleWindowPointerUp = () => {
         cleanupWindowListeners();
 
-        if (axisLockRef.current === "horizontal" && hasReachedRef.current) {
-          onReplyRef.current?.();
+        if (axisLockRef.current === "horizontal") {
+          if (typeof window !== "undefined") {
+            window.getSelection()?.removeAllRanges();
+          }
+          if (hasReachedRef.current) {
+            onReplyRef.current?.();
+          }
         }
 
         activePointerIdRef.current = null;

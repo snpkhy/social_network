@@ -55,7 +55,9 @@ function SwipeToReplyWrapper({
 
   return (
     <div
-      className="relative w-full overflow-visible touch-pan-y"
+      className={`relative w-full overflow-visible touch-pan-y ${
+        isSwiping ? "select-none" : ""
+      }`}
       {...pointerHandlers}
     >
       {/* Floating Circular Reply Indicator with Progress Ring */}
@@ -122,7 +124,7 @@ function SwipeToReplyWrapper({
             ? "none"
             : "transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2)",
         }}
-        className="w-full"
+        className={`w-full ${isSwiping ? "select-none" : ""}`}
       >
         {children}
       </div>
