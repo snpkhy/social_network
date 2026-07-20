@@ -58,7 +58,7 @@ function SwipeToReplyWrapper({
   const snapBackTransition = isSwiping
     ? "none"
     : swipeType === "wheel"
-      ? "transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)"
+      ? "transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)"
       : "transform 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28)";
 
   return (

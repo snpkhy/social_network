@@ -8,18 +8,18 @@ interface UseSwipeToReplyOptions {
   threshold?: number | undefined;
 }
 
-const MAX_OFFSET = 72; // Maximum pixel displacement cap so message never flies off screen
+const MAX_OFFSET = 96; // Increased maximum displacement cap for expressive drag distance
 
 function calcRubberBand(rawPx: number): number {
   if (rawPx <= 0) return 0;
-  // Asymptotically approach MAX_OFFSET smoothly
-  return -MAX_OFFSET * (1 - Math.exp(-rawPx / 55));
+  // Asymptotically approach MAX_OFFSET (96px) smoothly
+  return -MAX_OFFSET * (1 - Math.exp(-rawPx / 75));
 }
 
 export function useSwipeToReply({
   onReply,
   disabled = false,
-  threshold = 48,
+  threshold = 60,
 }: UseSwipeToReplyOptions) {
   const [offset, setOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
@@ -45,7 +45,7 @@ export function useSwipeToReply({
   const finishSwipe = useCallback(() => {
     const shouldReply = hasReachedRef.current;
 
-    // Reset UI state FIRST so CSS spring transition glides back to 0px instantly
+    // Reset UI state FIRST so CSS spring transition glides back smoothly
     activePointerIdRef.current = null;
     axisLockRef.current = null;
     vibratedRef.current = false;
@@ -90,7 +90,7 @@ export function useSwipeToReply({
         setSwipeType("wheel");
 
         const delta = Math.abs(e.deltaX);
-        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.9);
+        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.85);
 
         const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
         const reached = Math.abs(rubberBandOffset) >= threshold;
@@ -116,9 +116,11 @@ export function useSwipeToReply({
             clearTimeout(wheelTimeoutRef.current);
           }
 
-          // Lock out inertia for 450ms and finish IMMEDIATELY on threshold!
-          ignoringWheelUntilRef.current = Date.now() + 450;
-          finishSwipe();
+          // Smooth 100ms release window when threshold reached on trackpad
+          wheelTimeoutRef.current = setTimeout(() => {
+            ignoringWheelUntilRef.current = Date.now() + 400;
+            finishSwipe();
+          }, 100);
           return;
         }
 
@@ -126,11 +128,11 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // Fast 40ms debounce if threshold not reached yet
+        // Smooth 100ms debounce for trackpad finger release
         wheelTimeoutRef.current = setTimeout(() => {
           ignoringWheelUntilRef.current = Date.now() + 300;
           finishSwipe();
-        }, 40);
+        }, 100);
       }
     };
 
