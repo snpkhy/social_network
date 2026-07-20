@@ -19,7 +19,7 @@ function calcRubberBand(rawPx: number): number {
 export function useSwipeToReply({
   onReply,
   disabled = false,
-  threshold = 52,
+  threshold = 48,
 }: UseSwipeToReplyOptions) {
   const [offset, setOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
@@ -68,7 +68,7 @@ export function useSwipeToReply({
       const absY = Math.abs(e.deltaY);
 
       // Lock to 2-finger horizontal swipe when deltaX is dominant
-      if (absX > 2 && absX > absY) {
+      if (absX > 1.5 && absX > absY) {
         if (e.cancelable) {
           e.preventDefault();
         }
@@ -78,7 +78,7 @@ export function useSwipeToReply({
         }
 
         const delta = Math.abs(e.deltaX);
-        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.6);
+        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.9);
 
         const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
         const reached = Math.abs(rubberBandOffset) >= threshold;
@@ -88,27 +88,37 @@ export function useSwipeToReply({
         setHasReachedThreshold(reached);
         hasReachedRef.current = reached;
 
-        if (reached && !vibratedRef.current) {
-          vibratedRef.current = true;
-          if (typeof window !== "undefined" && "vibrate" in navigator) {
-            try {
-              navigator.vibrate(12);
-            } catch {
-              // Ignore
+        if (reached) {
+          if (!vibratedRef.current) {
+            vibratedRef.current = true;
+            if (typeof window !== "undefined" && "vibrate" in navigator) {
+              try {
+                navigator.vibrate(12);
+              } catch {
+                // Ignore
+              }
             }
           }
-        } else if (!reached) {
-          vibratedRef.current = false;
+
+          if (wheelTimeoutRef.current) {
+            clearTimeout(wheelTimeoutRef.current);
+          }
+
+          // Trigger instant finish within 35ms when threshold reached on trackpad
+          wheelTimeoutRef.current = setTimeout(() => {
+            finishSwipe();
+          }, 35);
+          return;
         }
 
         if (wheelTimeoutRef.current) {
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // Fast 60ms debounce for trackpad finger release
+        // Fast 35ms debounce for trackpad finger release
         wheelTimeoutRef.current = setTimeout(() => {
           finishSwipe();
-        }, 60);
+        }, 35);
       }
     };
 

@@ -124,7 +124,7 @@ function SwipeToReplyWrapper({
           transform: `translateX(${offset}px)`,
           transition: isSwiping
             ? "none"
-            : "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
+            : "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
         }}
         className={`w-full ${isSwiping ? "select-none" : ""}`}
       >
