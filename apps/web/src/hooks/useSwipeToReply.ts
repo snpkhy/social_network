@@ -24,6 +24,7 @@ export function useSwipeToReply({
   const [offset, setOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const [hasReachedThreshold, setHasReachedThreshold] = useState(false);
+  const [swipeType, setSwipeType] = useState<"pointer" | "wheel">("pointer");
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef<number>(0);
@@ -77,6 +78,8 @@ export function useSwipeToReply({
           window.getSelection()?.removeAllRanges();
         }
 
+        setSwipeType("wheel");
+
         const delta = Math.abs(e.deltaX);
         wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.9);
 
@@ -104,10 +107,10 @@ export function useSwipeToReply({
             clearTimeout(wheelTimeoutRef.current);
           }
 
-          // Trigger instant finish within 35ms when threshold reached on trackpad
+          // Ultra-fast 25ms finish when threshold reached on trackpad
           wheelTimeoutRef.current = setTimeout(() => {
             finishSwipe();
-          }, 35);
+          }, 25);
           return;
         }
 
@@ -115,10 +118,10 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // Fast 35ms debounce for trackpad finger release
+        // Ultra-fast 25ms debounce for trackpad 2-finger release
         wheelTimeoutRef.current = setTimeout(() => {
           finishSwipe();
-        }, 35);
+        }, 25);
       }
     };
 
@@ -162,6 +165,7 @@ export function useSwipeToReply({
 
           if (absX > 6 && absX > absY) {
             axisLockRef.current = "horizontal";
+            setSwipeType("pointer");
             setIsSwiping(true);
             if (typeof window !== "undefined") {
               window.getSelection()?.removeAllRanges();
@@ -239,6 +243,7 @@ export function useSwipeToReply({
     isSwiping,
     progress,
     hasReachedThreshold,
+    swipeType,
     pointerHandlers: {
       onPointerDown: handlePointerDown,
     },

@@ -45,6 +45,7 @@ function SwipeToReplyWrapper({
     isSwiping,
     progress,
     hasReachedThreshold,
+    swipeType,
     pointerHandlers,
   } = useSwipeToReply({
     onReply,
@@ -53,6 +54,12 @@ function SwipeToReplyWrapper({
 
   const circumference = 2 * Math.PI * 14; // ~87.96
   const strokeDashoffset = circumference * (1 - progress);
+
+  const snapBackTransition = isSwiping
+    ? "none"
+    : swipeType === "wheel"
+      ? "transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)"
+      : "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)";
 
   return (
     <div
@@ -122,9 +129,7 @@ function SwipeToReplyWrapper({
       <div
         style={{
           transform: `translateX(${offset}px)`,
-          transition: isSwiping
-            ? "none"
-            : "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
+          transition: snapBackTransition,
         }}
         className={`w-full ${isSwiping ? "select-none" : ""}`}
       >
