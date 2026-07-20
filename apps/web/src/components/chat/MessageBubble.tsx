@@ -40,6 +40,7 @@ function SwipeToReplyWrapper({
   disabled = false,
 }: SwipeToReplyWrapperProps) {
   const {
+    containerRef,
     offset,
     isSwiping,
     progress,
@@ -55,6 +56,7 @@ function SwipeToReplyWrapper({
 
   return (
     <div
+      ref={containerRef}
       className={`relative w-full overflow-visible touch-pan-y ${
         isSwiping ? "select-none" : ""
       }`}

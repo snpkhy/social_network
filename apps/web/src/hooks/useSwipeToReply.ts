@@ -17,17 +17,93 @@ export function useSwipeToReply({
   const [isSwiping, setIsSwiping] = useState(false);
   const [hasReachedThreshold, setHasReachedThreshold] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef<number>(0);
   const startYRef = useRef<number>(0);
   const axisLockRef = useRef<"horizontal" | "vertical" | null>(null);
   const vibratedRef = useRef<boolean>(false);
   const activePointerIdRef = useRef<number | null>(null);
   const hasReachedRef = useRef<boolean>(false);
+  const wheelAccumulatorRef = useRef<number>(0);
+  const wheelTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const onReplyRef = useRef(onReply);
 
   useEffect(() => {
     onReplyRef.current = onReply;
   }, [onReply]);
+
+  // Handle trackpad 2-finger horizontal swipe gesture (wheel event)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || disabled) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+
+      // Lock to 2-finger horizontal swipe when deltaX is dominant
+      if (absX > 2 && absX > absY) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+
+        if (typeof window !== "undefined") {
+          window.getSelection()?.removeAllRanges();
+        }
+
+        // Swiping left or right horizontally on trackpad accumulates delta
+        const delta = e.deltaX !== 0 ? Math.abs(e.deltaX) : Math.abs(e.deltaY);
+        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.7);
+
+        const rubberBandOffset = -Math.pow(wheelAccumulatorRef.current, 0.82);
+        const reached = Math.abs(rubberBandOffset) >= threshold;
+
+        setIsSwiping(true);
+        setOffset(rubberBandOffset);
+        setHasReachedThreshold(reached);
+        hasReachedRef.current = reached;
+
+        if (reached && !vibratedRef.current) {
+          vibratedRef.current = true;
+          if (typeof window !== "undefined" && "vibrate" in navigator) {
+            try {
+              navigator.vibrate(12);
+            } catch {
+              // Ignore
+            }
+          }
+        } else if (!reached) {
+          vibratedRef.current = false;
+        }
+
+        if (wheelTimeoutRef.current) {
+          clearTimeout(wheelTimeoutRef.current);
+        }
+
+        // When 2 fingers leave the trackpad (wheel events pause for 180ms)
+        wheelTimeoutRef.current = setTimeout(() => {
+          if (hasReachedRef.current) {
+            onReplyRef.current?.();
+          }
+
+          wheelAccumulatorRef.current = 0;
+          vibratedRef.current = false;
+          hasReachedRef.current = false;
+          setIsSwiping(false);
+          setOffset(0);
+          setHasReachedThreshold(false);
+        }, 180);
+      }
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", handleWheel);
+      if (wheelTimeoutRef.current) {
+        clearTimeout(wheelTimeoutRef.current);
+      }
+    };
+  }, [disabled, threshold]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -72,7 +148,6 @@ export function useSwipeToReply({
             moveEv.preventDefault();
           }
 
-          // Clear text selection during swipe
           if (typeof window !== "undefined") {
             window.getSelection()?.removeAllRanges();
           }
@@ -142,6 +217,7 @@ export function useSwipeToReply({
   const progress = Math.min(1, Math.abs(offset) / threshold);
 
   return {
+    containerRef,
     offset,
     isSwiping,
     progress,
