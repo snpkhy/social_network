@@ -8,10 +8,18 @@ interface UseSwipeToReplyOptions {
   threshold?: number;
 }
 
+const MAX_OFFSET = 72; // Maximum pixel displacement cap so message never flies off screen
+
+function calcRubberBand(rawPx: number): number {
+  if (rawPx <= 0) return 0;
+  // Asymptotically approach MAX_OFFSET smoothly
+  return -MAX_OFFSET * (1 - Math.exp(-rawPx / 55));
+}
+
 export function useSwipeToReply({
   onReply,
   disabled = false,
-  threshold = 65,
+  threshold = 52,
 }: UseSwipeToReplyOptions) {
   const [offset, setOffset] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
@@ -51,11 +59,10 @@ export function useSwipeToReply({
           window.getSelection()?.removeAllRanges();
         }
 
-        // Swiping left or right horizontally on trackpad accumulates delta
-        const delta = e.deltaX !== 0 ? Math.abs(e.deltaX) : Math.abs(e.deltaY);
-        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.7);
+        const delta = Math.abs(e.deltaX);
+        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.6);
 
-        const rubberBandOffset = -Math.pow(wheelAccumulatorRef.current, 0.82);
+        const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
         const reached = Math.abs(rubberBandOffset) >= threshold;
 
         setIsSwiping(true);
@@ -154,7 +161,7 @@ export function useSwipeToReply({
 
           if (deltaX < 0) {
             const absDx = Math.abs(deltaX);
-            const rubberBandOffset = -Math.pow(absDx, 0.82);
+            const rubberBandOffset = calcRubberBand(absDx);
             const reached = Math.abs(rubberBandOffset) >= threshold;
 
             hasReachedRef.current = reached;
