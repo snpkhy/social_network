@@ -1,4 +1,7 @@
+"use client";
+
 import { useContextMenu } from "react-contexify";
+import { Reply } from "lucide-react";
 import type { Message, MessageReplyPreview } from "@/types/chat";
 import VoiceMessageBubble from "./VoiceMessageBubble";
 import VideoMessageBubble from "./VideoMessageBubble";
@@ -7,6 +10,7 @@ import { CONTEXT_MENU_ID } from "@/components/context-window/ContextWindowForCha
 import { setContextMessage } from "@/components/context-window/contextMenuStore";
 import MessageReactions from "./MessageReactions";
 import { isEmojiOnlyMessage, countEmojis, emojiSizeClass } from "@/lib/emoji";
+import { useSwipeToReply } from "@/hooks/useSwipeToReply";
 
 interface MessageBubbleProps {
   message: Message;
@@ -21,6 +25,72 @@ interface MessageBubbleProps {
   isFirstInGroup?: boolean;
   isLastInGroup?: boolean;
   onImageClick?: ((messageId: string) => void) | undefined;
+  onReply?: ((message: Message) => void) | undefined;
+}
+
+interface SwipeToReplyWrapperProps {
+  children: React.ReactNode;
+  onReply?: () => void;
+  disabled?: boolean;
+}
+
+function SwipeToReplyWrapper({
+  children,
+  onReply,
+  disabled = false,
+}: SwipeToReplyWrapperProps) {
+  const {
+    offset,
+    isSwiping,
+    progress,
+    hasReachedThreshold,
+    pointerHandlers,
+  } = useSwipeToReply({
+    onReply,
+    disabled,
+  });
+
+  return (
+    <div
+      className="relative w-full overflow-visible touch-pan-y"
+      {...pointerHandlers}
+    >
+      {/* Floating Reply Icon indicator on the right side */}
+      {progress > 0.03 && (
+        <div
+          className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"
+          style={{
+            opacity: progress,
+            transform: `translateY(-50%) scale(${0.5 + 0.5 * progress})`,
+            transition: isSwiping ? "none" : "all 0.2s cubic-bezier(0.25, 1, 0.5, 1)",
+          }}
+        >
+          <div
+            className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md backdrop-blur-md transition-all duration-200 ${
+              hasReachedThreshold
+                ? "bg-violet-600 text-white scale-110 shadow-violet-500/30"
+                : "bg-white/90 text-violet-600 border border-violet-100/80"
+            }`}
+          >
+            <Reply size={16} className="shrink-0 -scale-x-100" />
+          </div>
+        </div>
+      )}
+
+      {/* Swiping bubble container */}
+      <div
+        style={{
+          transform: `translateX(${offset}px)`,
+          transition: isSwiping
+            ? "none"
+            : "transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+        }}
+        className="w-full"
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function formatTime(dateStr: string): string {
@@ -68,6 +138,7 @@ export default function MessageBubble({
   isFirstInGroup = true,
   isLastInGroup = true,
   onImageClick,
+  onReply,
 }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
@@ -88,55 +159,65 @@ export default function MessageBubble({
     }
   };
 
+  const handleSwipeReply = () => {
+    if (onReply) {
+      onReply(message);
+    }
+  };
+
   if (message.videoUrl) {
     return (
-      <div
-        className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}
-        onClick={handleClick}
-      >
-        {isSelecting && (
-          <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
-            {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+      <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
+        <div
+          className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}
+          onClick={handleClick}
+        >
+          {isSelecting && (
+            <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
+              {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+            </div>
+          )}
+          <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
+            <VideoMessageBubble
+              message={message}
+              replyTarget={replyTarget}
+              isSent={isSent}
+              currentUserId={currentUserId}
+              onToggleReaction={onToggleReaction}
+              showSender={showSender}
+              onContextMenu={handleContextMenu}
+            />
           </div>
-        )}
-        <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
-          <VideoMessageBubble
-            message={message}
-            replyTarget={replyTarget}
-            isSent={isSent}
-            currentUserId={currentUserId}
-            onToggleReaction={onToggleReaction}
-            showSender={showSender}
-            onContextMenu={handleContextMenu}
-          />
         </div>
-      </div>
+      </SwipeToReplyWrapper>
     );
   }
 
   if (message.voiceUrl) {
     return (
-      <div
-        className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}
-        onClick={handleClick}
-      >
-        {isSelecting && (
-          <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
-            {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+      <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
+        <div
+          className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}
+          onClick={handleClick}
+        >
+          {isSelecting && (
+            <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
+              {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+            </div>
+          )}
+          <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
+            <VoiceMessageBubble
+              message={message}
+              replyTarget={replyTarget}
+              isSent={isSent}
+              currentUserId={currentUserId}
+              onToggleReaction={onToggleReaction}
+              showSender={showSender}
+              onContextMenu={handleContextMenu}
+            />
           </div>
-        )}
-        <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
-          <VoiceMessageBubble
-            message={message}
-            replyTarget={replyTarget}
-            isSent={isSent}
-            currentUserId={currentUserId}
-            onToggleReaction={onToggleReaction}
-            showSender={showSender}
-            onContextMenu={handleContextMenu}
-          />
         </div>
-      </div>
+      </SwipeToReplyWrapper>
     );
   }
 
@@ -146,66 +227,68 @@ export default function MessageBubble({
     const fileName = message.text || message.mediaUrl.split("/").pop() || "Файл";
 
     return (
-      <div
-        className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
-        onClick={handleClick}
-      >
-        <div className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}>
-          {isSelecting && (
-            <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
-              {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
-            </div>
-          )}
-
-          <div
-            onContextMenu={handleContextMenu}
-            className={`max-w-[min(82vw,320px)] rounded-[20px] overflow-hidden shadow-sm cursor-pointer transition-all ${
-              isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
-            } ${
-              isSent
-                ? "bg-linear-to-tr from-violet-500 to-rose-400"
-                : "bg-white/80 backdrop-blur-xl border border-white/40"
-            }`}
-          >
-            {isImage ? (
-              <MediaImageBubble
-                mediaUrl={message.mediaUrl}
-                isSent={isSent}
-                caption={message.text}
-                onClick={onImageClick ? () => onImageClick(message.id) : undefined}
-              />
-            ) : (
-              <MediaFileBubble
-                mediaUrl={message.mediaUrl}
-                fileName={fileName}
-                isSent={isSent}
-              />
+      <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
+        <div
+          className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
+          onClick={handleClick}
+        >
+          <div className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}>
+            {isSelecting && (
+              <div className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"}`}>
+                {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+              </div>
             )}
 
-            {/* Reactions + timestamp row */}
-            {message.reactions && message.reactions.length > 0 ? (
-              <div className={`flex items-end justify-between gap-3 px-2.5 pb-2 pt-1 ${isSent ? "text-white/80" : "text-gray-500/80"}`}>
-                <div>
-                  <MessageReactions
-                    reactions={message.reactions}
-                    currentUserId={currentUserId}
-                    isSent={isSent}
-                    onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
-                  />
+            <div
+              onContextMenu={handleContextMenu}
+              className={`max-w-[min(82vw,320px)] rounded-[20px] overflow-hidden shadow-sm cursor-pointer transition-all ${
+                isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
+              } ${
+                isSent
+                  ? "bg-linear-to-tr from-violet-500 to-rose-400"
+                  : "bg-white/80 backdrop-blur-xl border border-white/40"
+              }`}
+            >
+              {isImage ? (
+                <MediaImageBubble
+                  mediaUrl={message.mediaUrl}
+                  isSent={isSent}
+                  caption={message.text}
+                  onClick={onImageClick ? () => onImageClick(message.id) : undefined}
+                />
+              ) : (
+                <MediaFileBubble
+                  mediaUrl={message.mediaUrl}
+                  fileName={fileName}
+                  isSent={isSent}
+                />
+              )}
+
+              {/* Reactions + timestamp row */}
+              {message.reactions && message.reactions.length > 0 ? (
+                <div className={`flex items-end justify-between gap-3 px-2.5 pb-2 pt-1 ${isSent ? "text-white/80" : "text-gray-500/80"}`}>
+                  <div>
+                    <MessageReactions
+                      reactions={message.reactions}
+                      currentUserId={currentUserId}
+                      isSent={isSent}
+                      onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
+                    />
+                  </div>
+                  <span className="text-[10px] font-medium leading-none whitespace-nowrap mb-0.5">
+                    {formatTime(message.createdAt)}
+                    {message.editedAt && !message.deletedAt ? " · ред." : ""}
+                  </span>
                 </div>
-                <span className="text-[10px] font-medium leading-none whitespace-nowrap mb-0.5">
-                  {formatTime(message.createdAt)}
-                  {message.editedAt && !message.deletedAt ? " · ред." : ""}
-                </span>
-              </div>
-            ) : (
-              <div className={`flex justify-end px-2.5 pb-1.5 pt-0 ${isSent ? "text-white/70" : "text-gray-500/80"}`}>
-                <span className="text-[10px] font-medium">{formatTime(message.createdAt)}</span>
-              </div>
-            )}
+              ) : (
+                <div className={`flex justify-end px-2.5 pb-1.5 pt-0 ${isSent ? "text-white/70" : "text-gray-500/80"}`}>
+                  <span className="text-[10px] font-medium">{formatTime(message.createdAt)}</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </SwipeToReplyWrapper>
     );
   }
 
@@ -236,6 +319,52 @@ export default function MessageBubble({
     );
 
     return (
+      <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
+        <div
+          className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
+          onClick={handleClick}
+        >
+          <div className={`flex items-center gap-2 w-full ${isSent ? "flex-row-reverse" : "flex-row"}`}>
+            {isSelecting && (
+              <div
+                className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"
+                  }`}
+              >
+                {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
+              </div>
+            )}
+
+            <div
+              onContextMenu={handleContextMenu}
+              className={`flex flex-col select-none cursor-pointer transition-all ${isSent ? "items-end" : "items-start"}`}
+            >
+              <span className={`${emojiSizeClass(emojiCount)} transition-transform hover:scale-105 active:scale-95`}>
+                {text}
+              </span>
+
+              {hasReactions ? (
+                <div className="flex items-center gap-2 mt-1">
+                  <MessageReactions
+                    reactions={message.reactions!}
+                    currentUserId={currentUserId}
+                    isSent={isSent}
+                    onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
+                  />
+                  {timestampEl}
+                </div>
+              ) : (
+                <div className="mt-0.5">{timestampEl}</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </SwipeToReplyWrapper>
+    );
+  }
+
+  // ── Standard text message bubble ──
+  return (
+    <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
       <div
         className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
         onClick={handleClick}
@@ -253,9 +382,11 @@ export default function MessageBubble({
           <div className={`flex ${isSent ? "justify-end" : "justify-start"} flex-1`}>
             <div
               onContextMenu={handleContextMenu}
-              className={`max-w-[min(82vw,420px)] sm:max-w-md flex flex-col cursor-pointer transition-all ${
-                isSelected ? "opacity-80" : ""
-              }`}
+              className={`max-w-[min(82vw,420px)] sm:max-w-md min-w-[60px] px-3.5 py-2 shadow-sm flex flex-col relative transition-all cursor-pointer ${isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
+                } ${radiusClasses} ${isSent
+                  ? "bg-linear-to-tr from-violet-500 to-rose-400 text-white"
+                  : "bg-white/80 backdrop-blur-xl border border-white/40 text-gray-800"
+                }`}
             >
               {!isSent && showSender && (
                 <p className="text-[11px] font-semibold text-violet-600 mb-0.5">
@@ -263,132 +394,71 @@ export default function MessageBubble({
                 </p>
               )}
 
-              <div className="flex flex-col">
-                <span className={`break-words whitespace-pre-wrap [overflow-wrap:anywhere] ${emojiSizeClass(emojiCount)}`}>
-                  {text}
-                </span>
-
-                {hasReactions ? (
-                  <div className="flex items-end justify-between gap-3 mt-1">
-                    <div>
-                      <MessageReactions
-                        reactions={message.reactions!}
-                        currentUserId={currentUserId}
-                        isSent={isSent}
-                        onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
-                      />
-                    </div>
-                    {timestampEl}
-                  </div>
-                ) : (
-                  <div className={`flex mt-0.5 ${isSent ? "justify-end" : "justify-start"}`}>
-                    {timestampEl}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Regular text message: standard bubble ──
-  return (
-    <div
-      className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
-      onClick={handleClick}
-    >
-      <div className={`flex items-center gap-2 w-full ${isSent ? "flex-row-reverse" : "flex-row"}`}>
-        {isSelecting && (
-          <div
-            className={`shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer ${isSelected ? "bg-violet-500 border-violet-500" : "border-slate-300 bg-white"
-              }`}
-          >
-            {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
-          </div>
-        )}
-
-        <div className={`flex ${isSent ? "justify-end" : "justify-start"} flex-1`}>
-          <div
-            onContextMenu={handleContextMenu}
-            className={`max-w-[min(82vw,420px)] sm:max-w-md min-w-[60px] px-3.5 py-2 shadow-sm flex flex-col relative transition-all cursor-pointer ${isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
-              } ${radiusClasses} ${isSent
-                ? "bg-linear-to-tr from-violet-500 to-rose-400 text-white"
-                : "bg-white/80 backdrop-blur-xl border border-white/40 text-gray-800"
-              }`}
-          >
-            {!isSent && showSender && (
-              <p className="text-[11px] font-semibold text-violet-600 mb-0.5">
-                {message.sender?.username}
-              </p>
-            )}
-
-            {canShowReplyPreview && (
-              <div
-                className={`mb-1.5 rounded-xl px-2.5 py-1.5 ${isSent
-                    ? "bg-white/14 border-l-[3px] border-white/80"
-                    : "bg-slate-100/80 border-l-[3px] border-violet-500"
-                  }`}
-              >
-                <p
-                  className={`text-[11px] font-semibold ${isSent ? "text-white/90" : "text-violet-600"
+              {canShowReplyPreview && (
+                <div
+                  className={`mb-1.5 rounded-xl px-2.5 py-1.5 ${isSent
+                      ? "bg-white/14 border-l-[3px] border-white/80"
+                      : "bg-slate-100/80 border-l-[3px] border-violet-500"
                     }`}
                 >
-                  {replySource?.sender?.username ?? "Повідомлення"}
-                </p>
-                <p
-                  className={`text-[12px] truncate ${isSent ? "text-white/80" : "text-slate-600"
-                    }`}
-                >
-                  {getReplyPreviewText(replySource)}
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-col relative">
-              <span className="text-[15px] leading-snug break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {text}
-                {(!message.reactions || message.reactions.length === 0) && (
-                  <span className="inline-block w-16 h-1" />
-                )}
-              </span>
-
-              {(!message.reactions || message.reactions.length === 0) && (
-                <span
-                  className={`absolute bottom-0 right-0 text-[10px] font-medium leading-none ${isSent ? "text-white/80" : "text-gray-500/80"
-                    }`}
-                >
-                  {formatTime(message.createdAt)}
-                  {message.editedAt && !message.deletedAt ? " · ред." : ""}
-                </span>
+                  <p
+                    className={`text-[11px] font-semibold ${isSent ? "text-white/90" : "text-violet-600"
+                      }`}
+                  >
+                    {replySource?.sender?.username ?? "Повідомлення"}
+                  </p>
+                  <p
+                    className={`text-[12px] truncate ${isSent ? "text-white/80" : "text-slate-600"
+                      }`}
+                  >
+                    {getReplyPreviewText(replySource)}
+                  </p>
+                </div>
               )}
 
-              {/* Reactions inside the bubble flow */}
-              {message.reactions && message.reactions.length > 0 && (
-                <div className="flex items-end justify-between gap-3 mt-1.5 -mb-0.5">
-                  <div className="-ml-1">
-                    <MessageReactions
-                      reactions={message.reactions}
-                      currentUserId={currentUserId}
-                      isSent={isSent}
-                      onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
-                    />
-                  </div>
+              <div className="flex flex-col relative">
+                <span className="text-[15px] leading-snug break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {text}
+                  {(!message.reactions || message.reactions.length === 0) && (
+                    <span className="inline-block w-16 h-1" />
+                  )}
+                </span>
+
+                {(!message.reactions || message.reactions.length === 0) && (
                   <span
-                    className={`text-[10px] font-medium leading-none whitespace-nowrap mb-0.5 ${isSent ? "text-white/80" : "text-gray-500/80"
+                    className={`absolute bottom-0 right-0 text-[10px] font-medium leading-none ${isSent ? "text-white/80" : "text-gray-500/80"
                       }`}
                   >
                     {formatTime(message.createdAt)}
                     {message.editedAt && !message.deletedAt ? " · ред." : ""}
                   </span>
-                </div>
-              )}
+                )}
+
+                {/* Reactions inside the bubble flow */}
+                {message.reactions && message.reactions.length > 0 && (
+                  <div className="flex items-end justify-between gap-3 mt-1.5 -mb-0.5">
+                    <div className="-ml-1">
+                      <MessageReactions
+                        reactions={message.reactions}
+                        currentUserId={currentUserId}
+                        isSent={isSent}
+                        onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
+                      />
+                    </div>
+                    <span
+                      className={`text-[10px] font-medium leading-none whitespace-nowrap mb-0.5 ${isSent ? "text-white/80" : "text-gray-500/80"
+                        }`}
+                    >
+                      {formatTime(message.createdAt)}
+                      {message.editedAt && !message.deletedAt ? " · ред." : ""}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </SwipeToReplyWrapper>
   );
 }
-

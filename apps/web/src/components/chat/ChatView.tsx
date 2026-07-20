@@ -402,6 +402,7 @@ export default function ChatView({
           onToggleSelect={handleToggleSelect}
           onImageClick={handleImageClick}
           highlightedMessageId={highlightedMessageId}
+          onReply={handleReply}
         />
 
         {/* Reply preview bar */}
