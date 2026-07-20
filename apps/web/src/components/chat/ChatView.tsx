@@ -14,6 +14,7 @@ import { useChatMessages } from "@/hooks/useChatMessages";
 import { usePinnedMessages } from "@/hooks/usePinnedMessages";
 import { useCall } from "@/components/call/CallProvider";
 import type { Chat, ChatMember, Message, PinnedMessage } from "@/types/chat";
+import { setReplyToMessage, clearReplyToMessage } from "@/store/chatsSlice";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
 import CopyToast from "@/components/modal/CopyToast";
@@ -67,7 +68,9 @@ export default function ChatView({
     setIndex,
   } = usePinnedMessages(chat.id);
 
-  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const replyTo = useSelector(
+    (state: RootState) => state.chats.replyToByChatId[chat.id] || null,
+  );
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
@@ -115,9 +118,9 @@ export default function ChatView({
   // Clear selection & reset state when chat changes
   useEffect(() => {
     dispatch(clearSelection());
+    dispatch(clearReplyToMessage({ chatId: chat.id }));
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditingMessage(null);
-    setReplyTo(null);
     setPinModalMessage(null);
     setHighlightedMessageId(null);
   }, [chat.id, dispatch]);
@@ -132,7 +135,7 @@ export default function ChatView({
         } else if (editingMessage) {
           setEditingMessage(null);
         } else if (replyTo) {
-          setReplyTo(null);
+          dispatch(clearReplyToMessage({ chatId: chat.id }));
         } else {
           onClose();
         }
@@ -140,7 +143,7 @@ export default function ChatView({
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose, replyTo, editingMessage, isSelecting, pinModalMessage, dispatch]);
+  }, [onClose, replyTo, editingMessage, isSelecting, pinModalMessage, dispatch, chat.id]);
 
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
@@ -176,9 +179,9 @@ export default function ChatView({
     chat.type !== "GROUP";
 
   const handleReply = useCallback((message: Message) => {
-    setReplyTo(message);
+    dispatch(setReplyToMessage({ chatId: chat.id, message }));
     setEditingMessage(null);
-  }, []);
+  }, [chat.id, dispatch]);
 
   const handleCopy = useCallback(async (message: Message) => {
     const text = message.text ?? "";
@@ -419,7 +422,7 @@ export default function ChatView({
             </div>
             <button
               type="button"
-              onClick={() => setReplyTo(null)}
+              onClick={() => dispatch(clearReplyToMessage({ chatId: chat.id }))}
               className="p-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
             >
               <X size={16} />

@@ -3,11 +3,13 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 interface ChatState {
   messagesByChatId: Record<string, any[]>;
   loadingStates: Record<string, boolean>;
+  replyToByChatId: Record<string, any | null>;
 }
 
 const initialState: ChatState = {
   messagesByChatId: {},
   loadingStates: {},
+  replyToByChatId: {},
 };
 
 const chatsSlice = createSlice({
@@ -26,6 +28,18 @@ const chatsSlice = createSlice({
       action: PayloadAction<{ chatId: string; isLoading: boolean }>,
     ) => {
       state.loadingStates[action.payload.chatId] = action.payload.isLoading;
+    },
+    setReplyToMessage: (
+      state,
+      action: PayloadAction<{ chatId: string; message: any | null }>,
+    ) => {
+      state.replyToByChatId[action.payload.chatId] = action.payload.message;
+    },
+    clearReplyToMessage: (
+      state,
+      action: PayloadAction<{ chatId: string }>,
+    ) => {
+      state.replyToByChatId[action.payload.chatId] = null;
     },
     addMessage: (
       state,
@@ -132,6 +146,8 @@ const chatsSlice = createSlice({
 export const {
   setMessages,
   setLoading,
+  setReplyToMessage,
+  clearReplyToMessage,
   addMessage,
   updateMessageReactions,
   upsertMessage,

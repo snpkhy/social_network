@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 interface UseSwipeToReplyOptions {
   onReply?: () => void;
@@ -22,94 +22,108 @@ export function useSwipeToReply({
   const axisLockRef = useRef<"horizontal" | "vertical" | null>(null);
   const vibratedRef = useRef<boolean>(false);
   const activePointerIdRef = useRef<number | null>(null);
+  const hasReachedRef = useRef<boolean>(false);
+  const onReplyRef = useRef(onReply);
+
+  useEffect(() => {
+    onReplyRef.current = onReply;
+  }, [onReply]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (disabled) return;
-      // Only react to primary pointer (left mouse click or touch)
       if (e.button !== 0 && e.pointerType === "mouse") return;
 
       startXRef.current = e.clientX;
       startYRef.current = e.clientY;
       axisLockRef.current = null;
       vibratedRef.current = false;
+      hasReachedRef.current = false;
       activePointerIdRef.current = e.pointerId;
-    },
-    [disabled],
-  );
 
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (disabled || activePointerIdRef.current === null) return;
-      if (activePointerIdRef.current !== e.pointerId) return;
+      const handleWindowPointerMove = (moveEv: PointerEvent) => {
+        if (activePointerIdRef.current === null) return;
 
-      const deltaX = e.clientX - startXRef.current;
-      const deltaY = e.clientY - startYRef.current;
+        const deltaX = moveEv.clientX - startXRef.current;
+        const deltaY = moveEv.clientY - startYRef.current;
 
-      // Lock axis if not locked yet
-      if (axisLockRef.current === null) {
-        const absX = Math.abs(deltaX);
-        const absY = Math.abs(deltaY);
+        // Lock axis on initial movement (>6px)
+        if (axisLockRef.current === null) {
+          const absX = Math.abs(deltaX);
+          const absY = Math.abs(deltaY);
 
-        if (absY > 8 && absY > absX) {
-          axisLockRef.current = "vertical";
-          return;
-        }
-
-        if (absX > 8 && absX > absY) {
-          axisLockRef.current = "horizontal";
-          setIsSwiping(true);
-        }
-      }
-
-      if (axisLockRef.current === "horizontal") {
-        // Only allow swiping to the left (pulling message left)
-        if (deltaX < 0) {
-          // Apply non-linear rubber-band resistance
-          const absDx = Math.abs(deltaX);
-          const rubberBandOffset = -Math.pow(absDx, 0.82);
-          const reached = Math.abs(rubberBandOffset) >= threshold;
-
-          setOffset(rubberBandOffset);
-          setHasReachedThreshold(reached);
-
-          if (reached && !vibratedRef.current) {
-            vibratedRef.current = true;
-            if (typeof window !== "undefined" && "vibrate" in navigator) {
-              try {
-                navigator.vibrate(12);
-              } catch {
-                // Ignore vibration errors on unsupported hardware
-              }
-            }
-          } else if (!reached) {
-            vibratedRef.current = false;
+          if (absY > 6 && absY > absX) {
+            axisLockRef.current = "vertical";
+            cleanupWindowListeners();
+            return;
           }
-        } else {
-          setOffset(0);
-          setHasReachedThreshold(false);
+
+          if (absX > 6 && absX > absY) {
+            axisLockRef.current = "horizontal";
+            setIsSwiping(true);
+          }
         }
-      }
+
+        if (axisLockRef.current === "horizontal") {
+          if (moveEv.cancelable) {
+            moveEv.preventDefault();
+          }
+
+          if (deltaX < 0) {
+            const absDx = Math.abs(deltaX);
+            const rubberBandOffset = -Math.pow(absDx, 0.82);
+            const reached = Math.abs(rubberBandOffset) >= threshold;
+
+            hasReachedRef.current = reached;
+            setOffset(rubberBandOffset);
+            setHasReachedThreshold(reached);
+
+            if (reached && !vibratedRef.current) {
+              vibratedRef.current = true;
+              if (typeof window !== "undefined" && "vibrate" in navigator) {
+                try {
+                  navigator.vibrate(12);
+                } catch {
+                  // Ignore
+                }
+              }
+            } else if (!reached) {
+              vibratedRef.current = false;
+            }
+          } else {
+            setOffset(0);
+            setHasReachedThreshold(false);
+          }
+        }
+      };
+
+      const handleWindowPointerUp = () => {
+        cleanupWindowListeners();
+
+        if (axisLockRef.current === "horizontal" && hasReachedRef.current) {
+          onReplyRef.current?.();
+        }
+
+        activePointerIdRef.current = null;
+        axisLockRef.current = null;
+        vibratedRef.current = false;
+        hasReachedRef.current = false;
+        setIsSwiping(false);
+        setOffset(0);
+        setHasReachedThreshold(false);
+      };
+
+      const cleanupWindowListeners = () => {
+        window.removeEventListener("pointermove", handleWindowPointerMove);
+        window.removeEventListener("pointerup", handleWindowPointerUp);
+        window.removeEventListener("pointercancel", handleWindowPointerUp);
+      };
+
+      window.addEventListener("pointermove", handleWindowPointerMove, { passive: false });
+      window.addEventListener("pointerup", handleWindowPointerUp);
+      window.addEventListener("pointercancel", handleWindowPointerUp);
     },
     [disabled, threshold],
-  );
-
-  const endDrag = useCallback(
-    (e: React.PointerEvent) => {
-      if (activePointerIdRef.current !== e.pointerId) return;
-
-      if (axisLockRef.current === "horizontal" && hasReachedThreshold) {
-        onReply?.();
-      }
-
-      activePointerIdRef.current = null;
-      axisLockRef.current = null;
-      vibratedRef.current = false;
-      setIsSwiping(false);
-      setOffset(0);
-      setHasReachedThreshold(false);
-    },
-    [hasReachedThreshold, onReply],
   );
 
   const progress = Math.min(1, Math.abs(offset) / threshold);
@@ -121,9 +135,6 @@ export function useSwipeToReply({
     hasReachedThreshold,
     pointerHandlers: {
       onPointerDown: handlePointerDown,
-      onPointerMove: handlePointerMove,
-      onPointerUp: endDrag,
-      onPointerCancel: endDrag,
     },
   };
 }

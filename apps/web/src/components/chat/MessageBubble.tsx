@@ -50,40 +50,77 @@ function SwipeToReplyWrapper({
     disabled,
   });
 
+  const circumference = 2 * Math.PI * 14; // ~87.96
+  const strokeDashoffset = circumference * (1 - progress);
+
   return (
     <div
       className="relative w-full overflow-visible touch-pan-y"
       {...pointerHandlers}
     >
-      {/* Floating Reply Icon indicator on the right side */}
-      {progress > 0.03 && (
+      {/* Floating Circular Reply Indicator with Progress Ring */}
+      {progress > 0.02 && (
         <div
-          className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10"
+          className="absolute right-2 top-1/2 flex items-center justify-center pointer-events-none z-10"
           style={{
             opacity: progress,
-            transform: `translateY(-50%) scale(${0.5 + 0.5 * progress})`,
-            transition: isSwiping ? "none" : "all 0.2s cubic-bezier(0.25, 1, 0.5, 1)",
+            transform: `translateY(-50%) scale(${0.6 + 0.4 * progress})`,
+            transition: isSwiping
+              ? "none"
+              : "opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)",
           }}
         >
           <div
-            className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md backdrop-blur-md transition-all duration-200 ${
+            className={`relative w-9 h-9 rounded-full flex items-center justify-center shadow-lg backdrop-blur-xl transition-all duration-200 ${
               hasReachedThreshold
-                ? "bg-violet-600 text-white scale-110 shadow-violet-500/30"
-                : "bg-white/90 text-violet-600 border border-violet-100/80"
+                ? "bg-linear-to-tr from-violet-600 to-fuchsia-600 text-white scale-110 shadow-violet-500/40"
+                : "bg-white/95 text-violet-600 border border-violet-100/90 shadow-slate-200/80"
             }`}
           >
-            <Reply size={16} className="shrink-0 -scale-x-100" />
+            {/* SVG Progress Ring */}
+            <svg
+              className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-0.5"
+              viewBox="0 0 36 36"
+            >
+              {/* Background ring track */}
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className={hasReachedThreshold ? "text-white/30" : "text-violet-200/60"}
+              />
+              {/* Animated Progress Circle */}
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="round"
+                className={`transition-all duration-75 ${
+                  hasReachedThreshold ? "text-white" : "text-violet-600"
+                }`}
+              />
+            </svg>
+
+            <Reply size={16} className="shrink-0 relative z-10 -scale-x-100" />
           </div>
         </div>
       )}
 
-      {/* Swiping bubble container */}
+      {/* Swiping message bubble container */}
       <div
         style={{
           transform: `translateX(${offset}px)`,
           transition: isSwiping
             ? "none"
-            : "transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+            : "transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2)",
         }}
         className="w-full"
       >
