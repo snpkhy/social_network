@@ -79,7 +79,9 @@ function SwipeToReplyWrapper({
           }}
         >
           <div
-            className={`relative w-9 h-9 rounded-full flex items-center justify-center shadow-lg backdrop-blur-xl transition-all duration-200 ${
+            className={`relative w-9 h-9 rounded-full flex items-center justify-center shadow-lg backdrop-blur-xl ${
+              isSwiping ? "" : "transition-all duration-200"
+            } ${
               hasReachedThreshold
                 ? "bg-linear-to-tr from-violet-600 to-fuchsia-600 text-white scale-110 shadow-violet-500/40"
                 : "bg-white/95 text-violet-600 border border-violet-100/90 shadow-slate-200/80"
@@ -111,7 +113,7 @@ function SwipeToReplyWrapper({
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
-                className={`transition-all duration-75 ${
+                className={`${isSwiping ? "" : "transition-all duration-75"} ${
                   hasReachedThreshold ? "text-white" : "text-violet-600"
                 }`}
               />

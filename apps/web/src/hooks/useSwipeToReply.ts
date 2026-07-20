@@ -38,12 +38,47 @@ export function useSwipeToReply({
   const ignoringWheelUntilRef = useRef<number>(0);
   const onReplyRef = useRef(onReply);
 
+  // Animation frame references for smooth 60/120fps lerp
+  const targetOffsetRef = useRef<number>(0);
+  const currentOffsetRef = useRef<number>(0);
+  const rAFRef = useRef<number | null>(null);
+
   useEffect(() => {
     onReplyRef.current = onReply;
   }, [onReply]);
 
+  // Smooth rAF loop to update offset state at native display refresh rate
+  const startAnimationLoop = useCallback(() => {
+    if (rAFRef.current !== null) return;
+
+    const animate = () => {
+      const diff = targetOffsetRef.current - currentOffsetRef.current;
+
+      if (Math.abs(diff) > 0.1) {
+        currentOffsetRef.current += diff * 0.35; // Smooth lerp interpolation factor
+        setOffset(currentOffsetRef.current);
+        rAFRef.current = requestAnimationFrame(animate);
+      } else {
+        currentOffsetRef.current = targetOffsetRef.current;
+        setOffset(currentOffsetRef.current);
+        rAFRef.current = null;
+      }
+    };
+
+    rAFRef.current = requestAnimationFrame(animate);
+  }, []);
+
+  const stopAnimationLoop = useCallback(() => {
+    if (rAFRef.current !== null) {
+      cancelAnimationFrame(rAFRef.current);
+      rAFRef.current = null;
+    }
+  }, []);
+
   const finishSwipe = useCallback(() => {
     const shouldReply = hasReachedRef.current;
+
+    stopAnimationLoop();
 
     // Reset UI state FIRST so CSS spring transition glides back smoothly
     activePointerIdRef.current = null;
@@ -51,6 +86,8 @@ export function useSwipeToReply({
     vibratedRef.current = false;
     hasReachedRef.current = false;
     wheelAccumulatorRef.current = 0;
+    targetOffsetRef.current = 0;
+    currentOffsetRef.current = 0;
     setIsSwiping(false);
     setOffset(0);
     setHasReachedThreshold(false);
@@ -58,7 +95,7 @@ export function useSwipeToReply({
     if (shouldReply) {
       onReplyRef.current?.();
     }
-  }, []);
+  }, [stopAnimationLoop]);
 
   // Handle trackpad 2-finger horizontal swipe gesture (wheel event)
   useEffect(() => {
@@ -90,13 +127,14 @@ export function useSwipeToReply({
         setSwipeType("wheel");
 
         const delta = Math.abs(e.deltaX);
-        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 1.0);
+        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta * 0.95);
 
         const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
         const reached = Math.abs(rubberBandOffset) >= threshold;
 
+        targetOffsetRef.current = rubberBandOffset;
         setIsSwiping(true);
-        setOffset(rubberBandOffset);
+        startAnimationLoop();
         setHasReachedThreshold(reached);
         hasReachedRef.current = reached;
 
@@ -117,11 +155,11 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // 60ms release window allows 2-finger trackpad swipe to pull to 96px naturally
+        // 70ms release window allows 2-finger trackpad swipe to pull to 96px naturally
         wheelTimeoutRef.current = setTimeout(() => {
           ignoringWheelUntilRef.current = Date.now() + 450;
           finishSwipe();
-        }, 60);
+        }, 70);
       }
     };
 
@@ -131,8 +169,9 @@ export function useSwipeToReply({
       if (wheelTimeoutRef.current) {
         clearTimeout(wheelTimeoutRef.current);
       }
+      stopAnimationLoop();
     };
-  }, [disabled, threshold, finishSwipe]);
+  }, [disabled, threshold, finishSwipe, startAnimationLoop, stopAnimationLoop]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -188,6 +227,8 @@ export function useSwipeToReply({
             const reached = Math.abs(rubberBandOffset) >= threshold;
 
             hasReachedRef.current = reached;
+            targetOffsetRef.current = rubberBandOffset;
+            currentOffsetRef.current = rubberBandOffset;
             setOffset(rubberBandOffset);
             setHasReachedThreshold(reached);
 
@@ -204,6 +245,8 @@ export function useSwipeToReply({
               vibratedRef.current = false;
             }
           } else {
+            targetOffsetRef.current = 0;
+            currentOffsetRef.current = 0;
             setOffset(0);
             setHasReachedThreshold(false);
           }
