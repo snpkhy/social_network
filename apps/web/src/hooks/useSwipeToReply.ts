@@ -35,6 +35,7 @@ export function useSwipeToReply({
   const hasReachedRef = useRef<boolean>(false);
   const wheelAccumulatorRef = useRef<number>(0);
   const wheelTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const ignoringWheelUntilRef = useRef<number>(0);
   const onReplyRef = useRef(onReply);
 
   useEffect(() => {
@@ -65,6 +66,14 @@ export function useSwipeToReply({
     if (!el || disabled) return;
 
     const handleWheel = (e: WheelEvent) => {
+      // Ignore remaining macOS inertia wheel events after triggering swipe
+      if (Date.now() < ignoringWheelUntilRef.current) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+        return;
+      }
+
       const absX = Math.abs(e.deltaX);
       const absY = Math.abs(e.deltaY);
 
@@ -107,10 +116,9 @@ export function useSwipeToReply({
             clearTimeout(wheelTimeoutRef.current);
           }
 
-          // Ultra-fast 25ms finish when threshold reached on trackpad
-          wheelTimeoutRef.current = setTimeout(() => {
-            finishSwipe();
-          }, 25);
+          // Lock out inertia for 450ms and finish IMMEDIATELY on threshold!
+          ignoringWheelUntilRef.current = Date.now() + 450;
+          finishSwipe();
           return;
         }
 
@@ -118,10 +126,11 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // Ultra-fast 25ms debounce for trackpad 2-finger release
+        // Fast 40ms debounce if threshold not reached yet
         wheelTimeoutRef.current = setTimeout(() => {
+          ignoringWheelUntilRef.current = Date.now() + 300;
           finishSwipe();
-        }, 25);
+        }, 40);
       }
     };
 
