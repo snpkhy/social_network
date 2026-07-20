@@ -3,9 +3,9 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 
 interface UseSwipeToReplyOptions {
-  onReply?: () => void;
-  disabled?: boolean;
-  threshold?: number;
+  onReply?: (() => void) | undefined;
+  disabled?: boolean | undefined;
+  threshold?: number | undefined;
 }
 
 const MAX_OFFSET = 72; // Maximum pixel displacement cap so message never flies off screen

@@ -308,9 +308,9 @@ export default function ChatView({
     (message: Message) => {
       if (message.deletedAt) return;
       setEditingMessage(message);
-      setReplyTo(null);
+      dispatch(clearReplyToMessage({ chatId: chat.id }));
     },
-    [],
+    [chat.id, dispatch],
   );
 
   const handleReaction = useCallback(
@@ -364,10 +364,10 @@ export default function ChatView({
         setEditingMessage(null);
       } else {
         sendMessage(text, { replyToMessageId: replyTo?.id });
-        setReplyTo(null);
+        dispatch(clearReplyToMessage({ chatId: chat.id }));
       }
     },
-    [editingMessage, editMessage, sendMessage, replyTo],
+    [editingMessage, editMessage, sendMessage, replyTo, chat.id, dispatch],
   );
 
   return (
