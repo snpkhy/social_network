@@ -40,6 +40,24 @@ export function useSwipeToReply({
     onReplyRef.current = onReply;
   }, [onReply]);
 
+  const finishSwipe = useCallback(() => {
+    const shouldReply = hasReachedRef.current;
+
+    // Reset UI state FIRST so CSS spring transition glides back to 0px instantly
+    activePointerIdRef.current = null;
+    axisLockRef.current = null;
+    vibratedRef.current = false;
+    hasReachedRef.current = false;
+    wheelAccumulatorRef.current = 0;
+    setIsSwiping(false);
+    setOffset(0);
+    setHasReachedThreshold(false);
+
+    if (shouldReply) {
+      onReplyRef.current?.();
+    }
+  }, []);
+
   // Handle trackpad 2-finger horizontal swipe gesture (wheel event)
   useEffect(() => {
     const el = containerRef.current;
@@ -87,19 +105,10 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // When 2 fingers leave the trackpad (wheel events pause for 180ms)
+        // Fast 60ms debounce for trackpad finger release
         wheelTimeoutRef.current = setTimeout(() => {
-          if (hasReachedRef.current) {
-            onReplyRef.current?.();
-          }
-
-          wheelAccumulatorRef.current = 0;
-          vibratedRef.current = false;
-          hasReachedRef.current = false;
-          setIsSwiping(false);
-          setOffset(0);
-          setHasReachedThreshold(false);
-        }, 180);
+          finishSwipe();
+        }, 60);
       }
     };
 
@@ -110,7 +119,7 @@ export function useSwipeToReply({
         clearTimeout(wheelTimeoutRef.current);
       }
     };
-  }, [disabled, threshold]);
+  }, [disabled, threshold, finishSwipe]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -194,18 +203,9 @@ export function useSwipeToReply({
           if (typeof window !== "undefined") {
             window.getSelection()?.removeAllRanges();
           }
-          if (hasReachedRef.current) {
-            onReplyRef.current?.();
-          }
         }
 
-        activePointerIdRef.current = null;
-        axisLockRef.current = null;
-        vibratedRef.current = false;
-        hasReachedRef.current = false;
-        setIsSwiping(false);
-        setOffset(0);
-        setHasReachedThreshold(false);
+        finishSwipe();
       };
 
       const cleanupWindowListeners = () => {
@@ -218,7 +218,7 @@ export function useSwipeToReply({
       window.addEventListener("pointerup", handleWindowPointerUp);
       window.addEventListener("pointercancel", handleWindowPointerUp);
     },
-    [disabled, threshold],
+    [disabled, threshold, finishSwipe],
   );
 
   const progress = Math.min(1, Math.abs(offset) / threshold);
