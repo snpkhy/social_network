@@ -105,10 +105,12 @@ export function useSwipeToReply({
         const directionalDelta = e.deltaX;
         wheelAccumulatorRef.current = Math.max(
           0,
-          wheelAccumulatorRef.current + directionalDelta * 0.85,
+          wheelAccumulatorRef.current + directionalDelta * 0.9,
         );
 
         const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
+        const reached = Math.abs(rubberBandOffset) >= threshold;
+
         pendingOffsetRef.current = rubberBandOffset;
 
         // Schedule state update synced to screen refresh rate (max 1 update per frame)
@@ -116,7 +118,6 @@ export function useSwipeToReply({
           rAFRef.current = requestAnimationFrame(() => {
             if (pendingOffsetRef.current !== null) {
               const currentOffset = pendingOffsetRef.current;
-              const reached = Math.abs(currentOffset) >= threshold;
 
               setIsSwiping(currentOffset < 0);
               setOffset(currentOffset);
@@ -138,10 +139,17 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        wheelTimeoutRef.current = setTimeout(() => {
-          ignoringWheelUntilRef.current = Date.now() + 450;
+        // If threshold reached: trigger reply & snap back IMMEDIATELY (0ms delay)!
+        if (reached) {
+          ignoringWheelUntilRef.current = Date.now() + 500;
           finishSwipe();
-        }, 80);
+          return;
+        }
+
+        // If threshold not reached: allow 200ms window so user can hold position on trackpad
+        wheelTimeoutRef.current = setTimeout(() => {
+          finishSwipe();
+        }, 200);
       }
     };
 
