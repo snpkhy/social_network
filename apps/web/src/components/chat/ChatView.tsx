@@ -243,6 +243,16 @@ export default function ChatView({
     [cycleNext, setIndex],
   );
 
+  const handleScrollToMessage = useCallback((messageId: string) => {
+    setHighlightedMessageId(messageId);
+    if (highlightTimeoutRef.current) {
+      clearTimeout(highlightTimeoutRef.current);
+    }
+    highlightTimeoutRef.current = setTimeout(() => {
+      setHighlightedMessageId(null);
+    }, 2000);
+  }, []);
+
   const handleForward = useCallback(() => {
     // TODO: integrate with forward API
   }, []);
