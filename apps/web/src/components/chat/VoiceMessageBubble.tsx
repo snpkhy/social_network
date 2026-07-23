@@ -63,7 +63,7 @@ export default function VoiceMessageBubble({
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const [durationMs, setDurationMs] = useState(message.voiceDurationMs ?? 0);
 
-  const { mediaUrl, isLoading, error } = useDecryptedMedia(
+  const { mediaUrl: audioUrl, isLoading, error } = useDecryptedMedia(
     message.voiceUrl,
     message.encryptionIv,
     {
