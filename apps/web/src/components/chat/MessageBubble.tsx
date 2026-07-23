@@ -26,6 +26,7 @@ interface MessageBubbleProps {
   isLastInGroup?: boolean;
   onImageClick?: ((messageId: string) => void) | undefined;
   onReply?: ((message: Message) => void) | undefined;
+  onScrollToMessage?: ((messageId: string) => void) | undefined;
 }
 
 interface SwipeToReplyWrapperProps {
@@ -184,6 +185,7 @@ export default function MessageBubble({
   isLastInGroup = true,
   onImageClick,
   onReply,
+  onScrollToMessage,
 }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
@@ -210,6 +212,14 @@ export default function MessageBubble({
     }
   };
 
+  const handleQuoteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const targetId = message.replyToMessageId || replyTarget?.id;
+    if (targetId && onScrollToMessage) {
+      onScrollToMessage(targetId);
+    }
+  };
+
   if (message.videoUrl) {
     return (
       <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
@@ -231,6 +241,7 @@ export default function MessageBubble({
               onToggleReaction={onToggleReaction}
               showSender={showSender}
               onContextMenu={handleContextMenu}
+              onScrollToMessage={onScrollToMessage}
             />
           </div>
         </div>
@@ -259,6 +270,7 @@ export default function MessageBubble({
               onToggleReaction={onToggleReaction}
               showSender={showSender}
               onContextMenu={handleContextMenu}
+              onScrollToMessage={onScrollToMessage}
             />
           </div>
         </div>
@@ -340,10 +352,11 @@ export default function MessageBubble({
   const text = message.deletedAt
     ? ""
     : message.text ?? "[Зашифроване повідомлення]";
-  const replySource = replyTarget ?? message.replyToMessage;
+  const replySource = replyTarget ?? message.replyToMessageId;
   const canShowReplyPreview = Boolean(
-    message.replyToMessageId && replySource && !replySource.deletedAt,
+    message.replyToMessageId && replySource && (typeof replySource === "string" || !replySource.deletedAt),
   );
+  const replySourceObj = typeof replySource === "object" ? replySource : undefined;
 
   // Emoji-only detection (Telegram-style rendering)
   const emojiOnly = !canShowReplyPreview && isEmojiOnlyMessage(text);
@@ -441,7 +454,8 @@ export default function MessageBubble({
 
               {canShowReplyPreview && (
                 <div
-                  className={`mb-1.5 rounded-xl px-2.5 py-1.5 ${isSent
+                  onClick={handleQuoteClick}
+                  className={`mb-1.5 rounded-xl px-2.5 py-1.5 cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all select-none ${isSent
                       ? "bg-white/14 border-l-[3px] border-white/80"
                       : "bg-slate-100/80 border-l-[3px] border-violet-500"
                     }`}
@@ -450,13 +464,13 @@ export default function MessageBubble({
                     className={`text-[11px] font-semibold ${isSent ? "text-white/90" : "text-violet-600"
                       }`}
                   >
-                    {replySource?.sender?.username ?? "Повідомлення"}
+                    {replySourceObj?.sender?.username ?? "Повідомлення"}
                   </p>
                   <p
                     className={`text-[12px] truncate ${isSent ? "text-white/80" : "text-slate-600"
                       }`}
                   >
-                    {getReplyPreviewText(replySource)}
+                    {getReplyPreviewText(replySourceObj)}
                   </p>
                 </div>
               )}

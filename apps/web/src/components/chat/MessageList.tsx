@@ -16,6 +16,7 @@ interface MessageListProps {
   onImageClick?: (messageId: string) => void;
   highlightedMessageId?: string | null;
   onReply?: (message: Message) => void;
+  onScrollToMessage?: (messageId: string) => void;
 }
 
 export default function MessageList({
@@ -30,6 +31,7 @@ export default function MessageList({
   onImageClick,
   highlightedMessageId,
   onReply,
+  onScrollToMessage,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const prevLengthRef = useRef(0);
@@ -131,6 +133,7 @@ export default function MessageList({
                 isLastInGroup={!isSameSenderAsNext}
                 onImageClick={onImageClick}
                 onReply={onReply}
+                onScrollToMessage={onScrollToMessage}
               />
             </div>
           );

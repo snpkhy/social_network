@@ -406,6 +406,7 @@ export default function ChatView({
           onImageClick={handleImageClick}
           highlightedMessageId={highlightedMessageId}
           onReply={handleReply}
+          onScrollToMessage={handleScrollToMessage}
         />
 
         {/* Reply preview bar */}

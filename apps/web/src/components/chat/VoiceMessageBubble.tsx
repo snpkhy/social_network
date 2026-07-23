@@ -14,6 +14,7 @@ interface VoiceMessageBubbleProps {
   onToggleReaction: (messageId: string, emoji: string) => void;
   showSender?: boolean;
   onContextMenu?: (e: React.MouseEvent) => void;
+  onScrollToMessage?: ((messageId: string) => void) | undefined;
 }
 
 function formatTime(dateStr: string): string {
@@ -54,18 +55,15 @@ export default function VoiceMessageBubble({
   onToggleReaction,
   showSender = false,
   onContextMenu,
+  onScrollToMessage,
 }: VoiceMessageBubbleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const durationMs = message.voiceDurationMs || 0;
-  const replySource = replyTarget ?? message.replyToMessage;
-  const canShowReplyPreview = Boolean(
-    message.replyToMessageId && replySource && !replySource.deletedAt,
-  );
+  const [currentTimeMs, setCurrentTimeMs] = useState(0);
+  const [durationMs, setDurationMs] = useState(message.voiceDurationMs ?? 0);
 
-  const { mediaUrl: audioUrl, isLoading, error } = useDecryptedMedia(
+  const { mediaUrl, isLoading, error } = useDecryptedMedia(
     message.voiceUrl,
     message.encryptionIv,
     {
@@ -76,7 +74,68 @@ export default function VoiceMessageBubble({
     },
   );
 
-  // Generate a deterministic pseudo-random waveform based on message.id
+  const replySource = replyTarget ?? message.replyToMessage;
+  const canShowReplyPreview = Boolean(
+    message.replyToMessageId && replySource && !replySource.deletedAt,
+  );
+  const replySourceObj = replySource;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handleLoadedMetadata = () => {
+      if (audio.duration && !isNaN(audio.duration)) {
+        setDurationMs(Math.round(audio.duration * 1000));
+      }
+    };
+    const handleTimeUpdate = () => {
+      setCurrentTimeMs(Math.round(audio.currentTime * 1000));
+    };
+    const handleEnded = () => {
+      setIsPlaying(false);
+      setCurrentTimeMs(0);
+    };
+
+    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("ended", handleEnded);
+
+    return () => {
+      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("ended", handleEnded);
+    };
+  }, []);
+
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio || isLoading || error) return;
+
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      audio.play().catch(console.error);
+      setIsPlaying(true);
+    }
+  };
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const audio = audioRef.current;
+    const progressEl = progressRef.current;
+    if (!audio || !progressEl || !durationMs || isLoading || error) return;
+
+    const rect = progressEl.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const width = rect.width;
+    const percentage = Math.max(0, Math.min(1, clickX / width));
+    const seekTimeSec = (percentage * durationMs) / 1000;
+
+    audio.currentTime = seekTimeSec;
+    setCurrentTimeMs(Math.round(seekTimeSec * 1000));
+  };
+
   const waveform = useMemo(() => {
     let hash = 0;
     const id = message.id || "temp";
@@ -84,7 +143,7 @@ export default function VoiceMessageBubble({
       hash = id.charCodeAt(i) + ((hash << 5) - hash);
     }
     const bars = [];
-    const count = 35; // Number of bars to display
+    const count = 35;
     for (let i = 0; i < count; i++) {
       const x = Math.sin(hash + i) * 10000;
       bars.push(0.3 + Math.abs(x - Math.floor(x)) * 0.7);
@@ -92,60 +151,16 @@ export default function VoiceMessageBubble({
     return bars;
   }, [message.id]);
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    const updateProgress = () => {
-      if (audio.duration) {
-        setProgress((audio.currentTime / audio.duration) * 100);
-      }
-    };
-
-    const handleEnded = () => {
-      setIsPlaying(false);
-      setProgress(0);
-    };
-
-    const handlePause = () => setIsPlaying(false);
-    const handlePlay = () => setIsPlaying(true);
-
-    audio.addEventListener("timeupdate", updateProgress);
-    audio.addEventListener("ended", handleEnded);
-    audio.addEventListener("pause", handlePause);
-    audio.addEventListener("play", handlePlay);
-
-    return () => {
-      audio.removeEventListener("timeupdate", updateProgress);
-      audio.removeEventListener("ended", handleEnded);
-      audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("play", handlePlay);
-    };
-  }, [audioUrl]);
-
-  const togglePlay = () => {
-    if (!audioRef.current || isLoading) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-    } else {
-      audioRef.current.play().catch(console.error);
-    }
-  };
-
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audioRef.current || !progressRef.current || isLoading) return;
-    const rect = progressRef.current.getBoundingClientRect();
-    const percent = (e.clientX - rect.left) / rect.width;
-    audioRef.current.currentTime = percent * audioRef.current.duration;
-    setProgress(percent * 100);
-  };
-
   if (message.deletedAt) {
     return null;
   }
 
+  const progress = durationMs > 0 ? (currentTimeMs / durationMs) * 100 : 0;
+
   return (
     <div className={`flex flex-col ${isSent ? "items-end" : "items-start"}`}>
+      {mediaUrl && <audio ref={audioRef} src={mediaUrl} preload="metadata" className="hidden" />}
+
       <div className={`flex ${isSent ? "justify-end" : "justify-start"} w-full`}>
         <div
           onContextMenu={onContextMenu}
@@ -163,7 +178,14 @@ export default function VoiceMessageBubble({
 
           {canShowReplyPreview && (
             <div
-              className={`mb-1 rounded-xl px-2.5 py-1.5 ${
+              onClick={(e) => {
+                e.stopPropagation();
+                const targetId = message.replyToMessageId;
+                if (targetId && onScrollToMessage) {
+                  onScrollToMessage(targetId);
+                }
+              }}
+              className={`mb-1 rounded-xl px-2.5 py-1.5 cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all select-none ${
                 isSent
                   ? "bg-white/14 border-l-[3px] border-white/80"
                   : "bg-slate-100/80 border-l-[3px] border-violet-500"
@@ -174,14 +196,14 @@ export default function VoiceMessageBubble({
                   isSent ? "text-white/90" : "text-violet-600"
                 }`}
               >
-                {replySource?.sender?.username ?? "Повідомлення"}
+                {replySourceObj?.sender?.username ?? "Повідомлення"}
               </p>
               <p
                 className={`text-[12px] truncate ${
                   isSent ? "text-white/80" : "text-slate-600"
                 }`}
               >
-                {getReplyPreviewText(replySource)}
+                {getReplyPreviewText(replySourceObj)}
               </p>
             </div>
           )}

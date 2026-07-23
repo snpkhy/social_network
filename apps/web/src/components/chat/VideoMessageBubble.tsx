@@ -14,6 +14,7 @@ interface VideoMessageBubbleProps {
   onToggleReaction: (messageId: string, emoji: string) => void;
   showSender?: boolean;
   onContextMenu?: (e: React.MouseEvent) => void;
+  onScrollToMessage?: ((messageId: string) => void) | undefined;
 }
 
 function formatTime(dateStr: string): string {
@@ -48,6 +49,7 @@ export default function VideoMessageBubble({
   onToggleReaction,
   showSender = false,
   onContextMenu,
+  onScrollToMessage,
 }: VideoMessageBubbleProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -136,7 +138,14 @@ export default function VideoMessageBubble({
 
         {canShowReplyPreview && (
           <div
-            className={`rounded-xl px-2.5 py-1.5 max-w-[60vw] sm:max-w-[280px] ${
+            onClick={(e) => {
+              e.stopPropagation();
+              const targetId = message.replyToMessageId || replyTarget?.id;
+              if (targetId && onScrollToMessage) {
+                onScrollToMessage(targetId);
+              }
+            }}
+            className={`rounded-xl px-2.5 py-1.5 max-w-[60vw] sm:max-w-[280px] cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all select-none ${
               isSent
                 ? "bg-violet-500/15 border-l-[3px] border-violet-400"
                 : "bg-slate-100/80 border-l-[3px] border-violet-500"
