@@ -159,8 +159,6 @@ export default function VoiceMessageBubble({
 
   return (
     <div className={`flex flex-col ${isSent ? "items-end" : "items-start"}`}>
-      {mediaUrl && <audio ref={audioRef} src={mediaUrl} preload="metadata" className="hidden" />}
-
       <div className={`flex ${isSent ? "justify-end" : "justify-start"} w-full`}>
         <div
           onContextMenu={onContextMenu}
