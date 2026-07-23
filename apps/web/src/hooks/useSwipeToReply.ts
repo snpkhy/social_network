@@ -100,8 +100,7 @@ export function useSwipeToReply({
           window.getSelection()?.removeAllRanges();
         }
 
-        // e.deltaX > 0 means swiping left on trackpad (natural scroll).
-        // Accumulate directional delta so moving fingers back reduces offset smoothly!
+        // Directional accumulation: positive e.deltaX is left swipe on macOS natural scroll
         const directionalDelta = e.deltaX;
         wheelAccumulatorRef.current = Math.max(
           0,
@@ -139,17 +138,11 @@ export function useSwipeToReply({
           clearTimeout(wheelTimeoutRef.current);
         }
 
-        // If threshold reached: trigger reply & snap back IMMEDIATELY (0ms delay)!
-        if (reached) {
-          ignoringWheelUntilRef.current = Date.now() + 500;
-          finishSwipe();
-          return;
-        }
-
-        // If threshold not reached: allow 200ms window so user can hold position on trackpad
+        // 350ms window allows user to hold/freeze position smoothly on trackpad before releasing
         wheelTimeoutRef.current = setTimeout(() => {
+          ignoringWheelUntilRef.current = Date.now() + 450;
           finishSwipe();
-        }, 200);
+        }, 350);
       }
     };
 
