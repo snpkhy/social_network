@@ -36,12 +36,22 @@ export function useSwipeToReply({
   const ignoringWheelUntilRef = useRef(0);
   const onReplyRef = useRef(onReply);
 
+  // Frame-sync references for high-frequency wheel events
+  const rAFRef = useRef<number | null>(null);
+  const pendingOffsetRef = useRef<number | null>(null);
+
   useEffect(() => {
     onReplyRef.current = onReply;
   }, [onReply]);
 
   const finishSwipe = useCallback(() => {
     const shouldReply = hasReachedRef.current;
+
+    if (rAFRef.current !== null) {
+      cancelAnimationFrame(rAFRef.current);
+      rAFRef.current = null;
+    }
+    pendingOffsetRef.current = null;
 
     activePointerIdRef.current = null;
     axisLockRef.current = null;
@@ -82,6 +92,7 @@ export function useSwipeToReply({
       const absX = Math.abs(e.deltaX);
       const absY = Math.abs(e.deltaY);
 
+      // Lock to 2-finger horizontal swipe when deltaX is dominant
       if (absX > 1.5 && absX > absY) {
         if (e.cancelable) e.preventDefault();
 
@@ -89,23 +100,38 @@ export function useSwipeToReply({
           window.getSelection()?.removeAllRanges();
         }
 
-        const delta = Math.abs(e.deltaX);
-        wheelAccumulatorRef.current = Math.max(0, wheelAccumulatorRef.current + delta);
+        // e.deltaX > 0 means swiping left on trackpad (natural scroll).
+        // Accumulate directional delta so moving fingers back reduces offset smoothly!
+        const directionalDelta = e.deltaX;
+        wheelAccumulatorRef.current = Math.max(
+          0,
+          wheelAccumulatorRef.current + directionalDelta * 0.85,
+        );
 
         const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
-        const reached = Math.abs(rubberBandOffset) >= threshold;
+        pendingOffsetRef.current = rubberBandOffset;
 
-        // Direct update — identical to pointer drag, no lerp lag
-        setIsSwiping(true);
-        setOffset(rubberBandOffset);
-        setHasReachedThreshold(reached);
-        hasReachedRef.current = reached;
+        // Schedule state update synced to screen refresh rate (max 1 update per frame)
+        if (rAFRef.current === null) {
+          rAFRef.current = requestAnimationFrame(() => {
+            if (pendingOffsetRef.current !== null) {
+              const currentOffset = pendingOffsetRef.current;
+              const reached = Math.abs(currentOffset) >= threshold;
 
-        if (reached && !vibratedRef.current) {
-          vibratedRef.current = true;
-          tryVibrate();
-        } else if (!reached) {
-          vibratedRef.current = false;
+              setIsSwiping(currentOffset < 0);
+              setOffset(currentOffset);
+              setHasReachedThreshold(reached);
+              hasReachedRef.current = reached;
+
+              if (reached && !vibratedRef.current) {
+                vibratedRef.current = true;
+                tryVibrate();
+              } else if (!reached) {
+                vibratedRef.current = false;
+              }
+            }
+            rAFRef.current = null;
+          });
         }
 
         if (wheelTimeoutRef.current) {
@@ -115,7 +141,7 @@ export function useSwipeToReply({
         wheelTimeoutRef.current = setTimeout(() => {
           ignoringWheelUntilRef.current = Date.now() + 450;
           finishSwipe();
-        }, 70);
+        }, 80);
       }
     };
 
@@ -124,6 +150,10 @@ export function useSwipeToReply({
       el.removeEventListener("wheel", handleWheel);
       if (wheelTimeoutRef.current) {
         clearTimeout(wheelTimeoutRef.current);
+      }
+      if (rAFRef.current !== null) {
+        cancelAnimationFrame(rAFRef.current);
+        rAFRef.current = null;
       }
     };
   }, [disabled, threshold, finishSwipe, tryVibrate]);
