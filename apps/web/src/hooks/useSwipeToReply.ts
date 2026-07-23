@@ -31,14 +31,7 @@ export function useSwipeToReply({
   const vibratedRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const hasReachedRef = useRef(false);
-  const wheelAccumulatorRef = useRef(0);
-  const wheelTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const ignoringWheelUntilRef = useRef(0);
   const onReplyRef = useRef(onReply);
-
-  // Frame-sync references for high-frequency wheel events
-  const rAFRef = useRef<number | null>(null);
-  const pendingOffsetRef = useRef<number | null>(null);
 
   useEffect(() => {
     onReplyRef.current = onReply;
@@ -47,17 +40,10 @@ export function useSwipeToReply({
   const finishSwipe = useCallback(() => {
     const shouldReply = hasReachedRef.current;
 
-    if (rAFRef.current !== null) {
-      cancelAnimationFrame(rAFRef.current);
-      rAFRef.current = null;
-    }
-    pendingOffsetRef.current = null;
-
     activePointerIdRef.current = null;
     axisLockRef.current = null;
     vibratedRef.current = false;
     hasReachedRef.current = false;
-    wheelAccumulatorRef.current = 0;
     setIsSwiping(false);
     setOffset(0);
     setHasReachedThreshold(false);
@@ -77,87 +63,6 @@ export function useSwipeToReply({
       }
     }
   }, []);
-
-  // Handle trackpad 2-finger horizontal swipe (wheel events)
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || disabled) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      if (Date.now() < ignoringWheelUntilRef.current) {
-        if (e.cancelable) e.preventDefault();
-        return;
-      }
-
-      const absX = Math.abs(e.deltaX);
-      const absY = Math.abs(e.deltaY);
-
-      // Lock to 2-finger horizontal swipe when deltaX is dominant
-      if (absX > 1.5 && absX > absY) {
-        if (e.cancelable) e.preventDefault();
-
-        if (typeof window !== "undefined") {
-          window.getSelection()?.removeAllRanges();
-        }
-
-        // Directional accumulation: positive e.deltaX is left swipe on macOS natural scroll
-        const directionalDelta = e.deltaX;
-        wheelAccumulatorRef.current = Math.max(
-          0,
-          wheelAccumulatorRef.current + directionalDelta * 0.9,
-        );
-
-        const rubberBandOffset = calcRubberBand(wheelAccumulatorRef.current);
-        const reached = Math.abs(rubberBandOffset) >= threshold;
-
-        pendingOffsetRef.current = rubberBandOffset;
-
-        // Schedule state update synced to screen refresh rate (max 1 update per frame)
-        if (rAFRef.current === null) {
-          rAFRef.current = requestAnimationFrame(() => {
-            if (pendingOffsetRef.current !== null) {
-              const currentOffset = pendingOffsetRef.current;
-
-              setIsSwiping(currentOffset < 0);
-              setOffset(currentOffset);
-              setHasReachedThreshold(reached);
-              hasReachedRef.current = reached;
-
-              if (reached && !vibratedRef.current) {
-                vibratedRef.current = true;
-                tryVibrate();
-              } else if (!reached) {
-                vibratedRef.current = false;
-              }
-            }
-            rAFRef.current = null;
-          });
-        }
-
-        if (wheelTimeoutRef.current) {
-          clearTimeout(wheelTimeoutRef.current);
-        }
-
-        // 350ms window allows user to hold/freeze position smoothly on trackpad before releasing
-        wheelTimeoutRef.current = setTimeout(() => {
-          ignoringWheelUntilRef.current = Date.now() + 450;
-          finishSwipe();
-        }, 350);
-      }
-    };
-
-    el.addEventListener("wheel", handleWheel, { passive: false });
-    return () => {
-      el.removeEventListener("wheel", handleWheel);
-      if (wheelTimeoutRef.current) {
-        clearTimeout(wheelTimeoutRef.current);
-      }
-      if (rAFRef.current !== null) {
-        cancelAnimationFrame(rAFRef.current);
-        rAFRef.current = null;
-      }
-    };
-  }, [disabled, threshold, finishSwipe, tryVibrate]);
 
   // Handle pointer/touch/mouse drag
   const handlePointerDown = useCallback(
