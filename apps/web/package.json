@@ -15,7 +15,7 @@
     "@reduxjs/toolkit": "^2.11.2",
     "@repo/types": "*",
     "@types/three": "^0.184.1",
-    "axios": "^1.13.2",
+    "axios": "^1.18.1",
     "emoji-picker-react": "^4.18.0",
     "lucide-react": "^0.562.0",
     "next": "^16.1.6",
