@@ -1,0 +1,167 @@
+# Dependabot configuration for the social_network monorepo (Turborepo + npm workspaces).
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # ---------------------------------------------------------------------------
+  # npm — single lockfile at the repo root covers apps/* and packages/*
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Kyiv"
+    open-pull-requests-limit: 10
+    versioning-strategy: "increase"
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+      include: "scope"
+    groups:
+      # React 19 packages must move together or types/runtime drift.
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
+      socket-io:
+        patterns:
+          - "socket.io"
+          - "socket.io-client"
+          - "@socket.io/*"
+      nest:
+        patterns:
+          - "@nestjs/*"
+      prisma:
+        patterns:
+          - "prisma"
+          - "@prisma/*"
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
+      # Build/lint/format/test tooling — safe to batch.
+      dev-tooling:
+        dependency-type: "development"
+        patterns:
+          - "turbo"
+          - "typescript"
+          - "prettier"
+          - "eslint"
+          - "eslint-*"
+          - "@eslint/*"
+          - "typescript-eslint"
+          - "@typescript-eslint/*"
+          - "@playwright/test"
+          - "playwright"
+          - "jest"
+          - "@types/jest"
+          - "vitest"
+          - "@testing-library/*"
+      types:
+        dependency-type: "development"
+        patterns:
+          - "@types/*"
+        exclude-patterns:
+          - "@types/react"
+          - "@types/react-dom"
+          - "@types/jest"
+      # Everything else: batch minor + patch, leave majors as individual PRs.
+      minor-and-patch:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Internal workspace packages (linked via "*") — never external updates.
+      - dependency-name: "@repo/*"
+      # Pinned intentionally in package.json ("5.9.2") — bump manually.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Node types must track the `engines`/Docker Node major, not latest.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # ---------------------------------------------------------------------------
+  # GitHub Actions — .github/workflows/ci.yml
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Kyiv"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # ---------------------------------------------------------------------------
+  # Docker — docker/{api,web,dev}.Dockerfile base images
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "docker"
+    directory: "/docker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Kyiv"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(docker)"
+    ignore:
+      # Stay on the Node 22 LTS line; major jumps are a deliberate decision.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      docker-images:
+        patterns:
+          - "*"
+
+  # ---------------------------------------------------------------------------
+  # Docker Compose — docker-compose.yml / docker-compose.dev.yml (postgres)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Kyiv"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "chore(docker)"
+    ignore:
+      # Postgres major upgrades need a data migration — never automatic.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+    groups:
+      compose-images:
+        patterns:
+          - "*"
