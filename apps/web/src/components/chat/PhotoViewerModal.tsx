@@ -76,7 +76,7 @@ export default function PhotoViewerModal({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(blobUrl);
-    } catch (err) {
+    } catch {
       window.open(activeImage.url, "_blank");
     }
   };

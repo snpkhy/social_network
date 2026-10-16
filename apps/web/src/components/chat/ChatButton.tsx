@@ -9,6 +9,7 @@ interface ChatButtonProps {
   chat: Chat;
   currentUserId: string | undefined;
   isActive: boolean;
+  isCollapsed?: boolean;
   onClick: (e: React.MouseEvent | React.KeyboardEvent) => void;
 }
 
@@ -16,6 +17,7 @@ export default function ChatButton({
   chat,
   currentUserId,
   isActive,
+  isCollapsed = false,
   onClick,
 }: ChatButtonProps) {
   const otherMember: ChatMember | undefined =
@@ -46,6 +48,7 @@ export default function ChatButton({
     <div
       role="button"
       tabIndex={0}
+      title={isCollapsed ? displayName : undefined}
       onClick={onClick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -55,11 +58,13 @@ export default function ChatButton({
           onClick(e);
         }
       }}
-      className={`backdrop-blur-xl bg-white/40 border border-white/30 rounded-2xl shadow-xl p-2 md:p-3 transition-all duration-300 cursor-pointer hover:bg-white/50 hover:border-purple-300/50 ${
-        isActive ? "bg-white/60 border-purple-400/60 shadow-2xl" : ""
+      className={`backdrop-blur-xl bg-white/40 border border-white/30 rounded-2xl shadow-xl transition-all duration-300 cursor-pointer hover:bg-white/50 hover:border-purple-300/50 ${
+        isCollapsed ? "p-2 flex justify-center items-center" : "p-2 md:p-3"
+      } ${
+        isActive ? "bg-white/60 border-purple-400/60 shadow-2xl ring-2 ring-violet-400/40" : ""
       }`}
     >
-      <div className="flex items-center gap-2 md:gap-3 justify-center md:justify-start">
+      <div className={`flex items-center gap-2 md:gap-3 ${isCollapsed ? "justify-center" : "justify-center md:justify-start"}`}>
         <div className="relative shrink-0">
           <div
             className={`w-12 h-12 ${colorClass} rounded-xl flex items-center justify-center text-white font-semibold shadow-lg overflow-hidden`}
@@ -85,19 +90,21 @@ export default function ChatButton({
           )}
         </div>
 
-        <div className="flex md:hidden lg:flex flex-1 flex-col min-w-0">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-gray-800 truncate">
-              {displayName}
-            </p>
-            <p className="text-xs text-gray-600 whitespace-nowrap">
-              {lastMessageTime}
+        {!isCollapsed && (
+          <div className="flex md:hidden lg:flex flex-1 flex-col min-w-0">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-gray-800 truncate">
+                {displayName}
+              </p>
+              <p className="text-xs text-gray-600 whitespace-nowrap">
+                {lastMessageTime}
+              </p>
+            </div>
+            <p className="text-sm text-gray-600 line-clamp-1">
+              {lastMessageText}
             </p>
           </div>
-          <p className="text-sm text-gray-600 line-clamp-1">
-            {lastMessageText}
-          </p>
-        </div>
+        )}
       </div>
     </div>
   );
