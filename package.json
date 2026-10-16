@@ -15,7 +15,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^25.0.10",
     "prettier": "^3.6.2",
-    "turbo": "^2.10.7",
+    "turbo": "^2.11.8",
     "typescript": "5.9.2"
   },
   "engines": {
