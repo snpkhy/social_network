@@ -31,12 +31,21 @@ export function useSwipeToReply({
   const vibratedRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
   const hasReachedRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
   const onReplyRef = useRef(onReply);
   const cleanupListenersRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     onReplyRef.current = onReply;
   }, [onReply]);
+
+  const clearSuppressTimer = useCallback(() => {
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = null;
+    }
+  }, []);
 
   const finishSwipe = useCallback(() => {
     const shouldReply = hasReachedRef.current;
@@ -58,6 +67,8 @@ export function useSwipeToReply({
   useEffect(() => {
     if (disabled) {
       cleanupListenersRef.current?.();
+      clearSuppressTimer();
+      suppressClickRef.current = false;
       activePointerIdRef.current = null;
       axisLockRef.current = null;
       vibratedRef.current = false;
@@ -66,16 +77,16 @@ export function useSwipeToReply({
       setOffset(0);
       setHasReachedThreshold(false);
     }
-  }, [disabled]);
+  }, [disabled, clearSuppressTimer]);
 
   useEffect(() => {
     return () => {
       cleanupListenersRef.current?.();
+      clearSuppressTimer();
       activePointerIdRef.current = null;
     };
-  }, []);
+  }, [clearSuppressTimer]);
 
-  // Shared vibration helper
   const tryVibrate = useCallback(() => {
     if (typeof window !== "undefined" && "vibrate" in navigator) {
       try {
@@ -86,13 +97,23 @@ export function useSwipeToReply({
     }
   }, []);
 
-  // Handle pointer/touch/mouse drag
+  const handleClickCapture = useCallback((e: React.MouseEvent) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      clearSuppressTimer();
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, [clearSuppressTimer]);
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (disabled) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
       if (activePointerIdRef.current !== null) return;
 
+      clearSuppressTimer();
+      suppressClickRef.current = false;
       startXRef.current = e.clientX;
       startYRef.current = e.clientY;
       axisLockRef.current = null;
@@ -164,6 +185,13 @@ export function useSwipeToReply({
         cleanupWindowListeners();
 
         if (axisLockRef.current === "horizontal") {
+          suppressClickRef.current = true;
+          clearSuppressTimer();
+          suppressTimerRef.current = window.setTimeout(() => {
+            suppressClickRef.current = false;
+            suppressTimerRef.current = null;
+          }, 100);
+
           if (typeof window !== "undefined") {
             window.getSelection()?.removeAllRanges();
           }
@@ -185,7 +213,7 @@ export function useSwipeToReply({
       window.addEventListener("pointerup", handleWindowPointerUp);
       window.addEventListener("pointercancel", handleWindowPointerUp);
     },
-    [disabled, threshold, finishSwipe, tryVibrate],
+    [disabled, threshold, finishSwipe, tryVibrate, clearSuppressTimer],
   );
 
   const progress = Math.min(1, Math.abs(offset) / threshold);
@@ -198,6 +226,7 @@ export function useSwipeToReply({
     hasReachedThreshold,
     pointerHandlers: {
       onPointerDown: handlePointerDown,
+      onClickCapture: handleClickCapture,
     },
   };
 }

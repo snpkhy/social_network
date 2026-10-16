@@ -2,9 +2,10 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Play, Pause, Loader2 } from "lucide-react";
-import type { Message, MessageReplyPreview } from "@/types/chat";
+import type { Message } from "@/types/chat";
 import MessageReactions from "./MessageReactions";
 import { useDecryptedMedia } from "@/hooks/useDecryptedMedia";
+import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface VoiceMessageBubbleProps {
   message: Message;
@@ -17,34 +18,11 @@ interface VoiceMessageBubbleProps {
   onScrollToMessage?: ((messageId: string) => void) | undefined;
 }
 
-function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("uk-UA", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function formatDuration(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(totalSeconds / 60);
   const s = Math.floor(totalSeconds % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-function getReplyPreviewText(replyTarget?: Message | MessageReplyPreview | null) {
-  if (!replyTarget) {
-    return "Повідомлення";
-  }
-
-  if (replyTarget.voiceUrl) {
-    return "🎤 Голосове повідомлення";
-  }
-
-  if (replyTarget.text?.trim()) {
-    return replyTarget.text;
-  }
-
-  return "[Зашифроване повідомлення]";
 }
 
 export default function VoiceMessageBubble({

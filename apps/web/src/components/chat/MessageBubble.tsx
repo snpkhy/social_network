@@ -1,8 +1,9 @@
 "use client";
 
+import { memo } from "react";
 import { useContextMenu } from "react-contexify";
 import { Reply } from "lucide-react";
-import type { Message, MessageReplyPreview } from "@/types/chat";
+import type { Message } from "@/types/chat";
 import VoiceMessageBubble from "./VoiceMessageBubble";
 import VideoMessageBubble from "./VideoMessageBubble";
 import MediaImageBubble, { MediaFileBubble } from "./MediaBubble";
@@ -11,6 +12,7 @@ import { setContextMessage } from "@/components/context-window/contextMenuStore"
 import MessageReactions from "./MessageReactions";
 import { isEmojiOnlyMessage, countEmojis, emojiSizeClass } from "@/lib/emoji";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
+import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface MessageBubbleProps {
   message: Message;
@@ -52,8 +54,9 @@ function SwipeToReplyWrapper({
     disabled,
   });
 
-  const circumference = 2 * Math.PI * 14; // ~87.96
+  const circumference = 2 * Math.PI * 14;
   const strokeDashoffset = circumference * (1 - progress);
+  const isVisible = progress > 0.02;
 
   const snapBackTransition = isSwiping
     ? "none"
@@ -67,71 +70,68 @@ function SwipeToReplyWrapper({
       }`}
       {...pointerHandlers}
     >
-      {/* Floating Circular Reply Indicator with Progress Ring */}
-      {progress > 0.02 && (
+      <div
+        aria-hidden="true"
+        className="absolute right-2 top-1/2 flex items-center justify-center pointer-events-none z-10"
+        style={{
+          opacity: isVisible ? Math.min(1, progress * 1.15) : 0,
+          transform: `translateY(-50%) scale(${isVisible ? 0.55 + 0.45 * progress : 0.4})`,
+          transition: isSwiping
+            ? "none"
+            : "opacity 0.28s ease-out, transform 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.28)",
+        }}
+      >
         <div
-          className="absolute right-2 top-1/2 flex items-center justify-center pointer-events-none z-10"
-          style={{
-            opacity: progress,
-            transform: `translateY(-50%) scale(${0.6 + 0.4 * progress})`,
-            transition: isSwiping
-              ? "none"
-              : "opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)",
-          }}
+          className={`relative w-9 h-9 rounded-full flex items-center justify-center shadow-lg backdrop-blur-xl transition-all duration-200 ${
+            hasReachedThreshold
+              ? "bg-linear-to-tr from-violet-600 to-fuchsia-600 text-white scale-110 shadow-violet-500/40"
+              : "bg-white/95 text-violet-600 border border-violet-100/90 shadow-slate-200/80 scale-100"
+          }`}
         >
-          <div
-            className={`relative w-9 h-9 rounded-full flex items-center justify-center shadow-lg backdrop-blur-xl ${
-              isSwiping ? "" : "transition-all duration-200"
-            } ${
-              hasReachedThreshold
-                ? "bg-linear-to-tr from-violet-600 to-fuchsia-600 text-white scale-110 shadow-violet-500/40"
-                : "bg-white/95 text-violet-600 border border-violet-100/90 shadow-slate-200/80"
-            }`}
+          <svg
+            className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-0.5"
+            viewBox="0 0 36 36"
           >
-            {/* SVG Progress Ring */}
-            <svg
-              className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-0.5"
-              viewBox="0 0 36 36"
-            >
-              {/* Background ring track */}
-              <circle
-                cx="18"
-                cy="18"
-                r="14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                className={hasReachedThreshold ? "text-white/30" : "text-violet-200/60"}
-              />
-              {/* Animated Progress Circle */}
-              <circle
-                cx="18"
-                cy="18"
-                r="14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                className={`${isSwiping ? "" : "transition-all duration-75"} ${
-                  hasReachedThreshold ? "text-white" : "text-violet-600"
-                }`}
-              />
-            </svg>
+            <circle
+              cx="18"
+              cy="18"
+              r="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              className={hasReachedThreshold ? "text-white/30" : "text-violet-200/60"}
+            />
+            <circle
+              cx="18"
+              cy="18"
+              r="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              className={`${
+                isSwiping ? "" : "transition-[stroke-dashoffset] duration-300 ease-out"
+              } ${hasReachedThreshold ? "text-white" : "text-violet-600"}`}
+            />
+          </svg>
 
-            <Reply size={16} className="shrink-0 relative z-10 -scale-x-100" />
-          </div>
+          <Reply
+            size={16}
+            className={`shrink-0 relative z-10 -scale-x-100 transition-transform duration-200 ${
+              hasReachedThreshold ? "rotate-0" : "-rotate-12"
+            }`}
+          />
         </div>
-      )}
+      </div>
 
-      {/* Swiping message bubble container */}
       <div
         style={{
           transform: `translateX(${offset}px)`,
           transition: snapBackTransition,
         }}
-        className={`w-full ${isSwiping ? "select-none" : ""}`}
+        className={`w-full ${isSwiping ? "select-none will-change-transform" : ""}`}
       >
         {children}
       </div>
@@ -139,39 +139,7 @@ function SwipeToReplyWrapper({
   );
 }
 
-function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("uk-UA", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function getReplyPreviewText(replyTarget?: Message | MessageReplyPreview | null) {
-  if (!replyTarget) {
-    return "Повідомлення";
-  }
-
-  if (replyTarget.videoUrl) {
-    return "📹 Відеоповідомлення";
-  }
-
-  if (replyTarget.voiceUrl) {
-    return "🎤 Голосове повідомлення";
-  }
-
-  if (replyTarget.mediaUrl) {
-    const isImage = replyTarget.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
-    return isImage ? "🖼️ Зображення" : "📎 Файл";
-  }
-
-  if (replyTarget.text?.trim()) {
-    return replyTarget.text;
-  }
-
-  return "[Зашифроване повідомлення]";
-}
-
-export default function MessageBubble({
+function MessageBubble({
   message,
   replyTarget,
   isSent,
@@ -521,3 +489,6 @@ export default function MessageBubble({
     </SwipeToReplyWrapper>
   );
 }
+
+export default memo(MessageBubble);
+

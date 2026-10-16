@@ -140,4 +140,61 @@ describe("useSwipeToReply", () => {
     expect(result.current.offset).toBe(0);
     expect(result.current.isSwiping).toBe(false);
   });
+
+  it("suppresses synthetic click immediately after horizontal swipe", () => {
+    const { result } = renderHook(() => useSwipeToReply({ threshold: 30 }));
+
+    act(() => {
+      result.current.pointerHandlers.onPointerDown({
+        clientX: 200,
+        clientY: 100,
+        button: 0,
+        pointerType: "touch",
+        pointerId: 1,
+      } as unknown as React.PointerEvent);
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          clientX: 120,
+          clientY: 100,
+          pointerId: 1,
+        }),
+      );
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointerup", {
+          pointerId: 1,
+        }),
+      );
+    });
+
+    const stopPropagation = vi.fn();
+    const preventDefault = vi.fn();
+
+    act(() => {
+      result.current.pointerHandlers.onClickCapture({
+        stopPropagation,
+        preventDefault,
+      } as unknown as React.MouseEvent);
+    });
+
+    expect(stopPropagation).toHaveBeenCalledTimes(1);
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+
+    // Subsequent normal click is not suppressed
+    const nextStopPropagation = vi.fn();
+    act(() => {
+      result.current.pointerHandlers.onClickCapture({
+        stopPropagation: nextStopPropagation,
+        preventDefault: vi.fn(),
+      } as unknown as React.MouseEvent);
+    });
+
+    expect(nextStopPropagation).not.toHaveBeenCalled();
+  });
 });
+
