@@ -35,7 +35,13 @@ export class CallsGateway implements OnGatewayInit {
 
   @SubscribeMessage('call:request')
   async handleCallRequest(
-    @MessageBody() body: { targetUserId: string; chatId: string; offer?: any; callType?: 'audio' | 'video' },
+    @MessageBody()
+    body: {
+      targetUserId: string;
+      chatId: string;
+      offer?: any;
+      callType?: 'audio' | 'video';
+    },
     @ConnectedSocket() client: SocketWithUser,
   ) {
     try {
@@ -54,7 +60,10 @@ export class CallsGateway implements OnGatewayInit {
       });
       return { callId: call.id };
     } catch (error) {
-      this.logger.error('Failed to initiate call', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Failed to initiate call',
+        error instanceof Error ? error.stack : undefined,
+      );
       return { error: 'Failed' };
     }
   }
@@ -73,7 +82,10 @@ export class CallsGateway implements OnGatewayInit {
         answer: body.answer,
       });
     } catch (error) {
-      this.logger.error('Failed to accept call', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Failed to accept call',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
 
@@ -90,7 +102,10 @@ export class CallsGateway implements OnGatewayInit {
         callId: body.callId,
       });
     } catch (error) {
-      this.logger.error('Failed to reject call', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Failed to reject call',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
 
@@ -111,17 +126,25 @@ export class CallsGateway implements OnGatewayInit {
       // We should also emit the new message (call history artifact) to the chat room
       if (call) {
         const memberIds = await this.chatsService.getChatMemberIds(call.chatId);
-        const savedMessage = await this.callsService['prisma'].message.findFirst({
-            where: { callId: call.id },
-            include: { sender: true }
+        const savedMessage = await this.callsService[
+          'prisma'
+        ].message.findFirst({
+          where: { callId: call.id },
+          include: { sender: true },
         });
         if (savedMessage) {
-            this.realtimeService.emitNewMessage(call.chatId, memberIds, savedMessage);
+          this.realtimeService.emitNewMessage(
+            call.chatId,
+            memberIds,
+            savedMessage,
+          );
         }
       }
-
     } catch (error) {
-      this.logger.error('Failed to end call', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Failed to end call',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
 
@@ -138,7 +161,10 @@ export class CallsGateway implements OnGatewayInit {
         signal: body.signal,
       });
     } catch (error) {
-      this.logger.error('Failed to parse signal', error instanceof Error ? error.stack : undefined);
+      this.logger.error(
+        'Failed to parse signal',
+        error instanceof Error ? error.stack : undefined,
+      );
     }
   }
 }

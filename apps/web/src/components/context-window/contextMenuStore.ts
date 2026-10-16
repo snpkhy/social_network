@@ -1,28 +1,52 @@
+import { useSyncExternalStore } from "react";
 import type { Message } from "@/types/chat";
 
-/**
- * Simple store to hold the currently right-clicked message.
- * This is needed because react-contexify passes props only to Item handlers,
- * but QuickReactions needs the message context for emoji reactions
- * before any Item click fires.
- */
-let currentMessage: Message | null = null;
-let currentIsSent = false;
+export interface ContextMenuState {
+  message: Message | null;
+  isSent: boolean;
+}
+
+const SERVER_SNAPSHOT: ContextMenuState = { message: null, isSent: false };
+let snapshot: ContextMenuState = SERVER_SNAPSHOT;
+const listeners = new Set<() => void>();
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
 
 export function setContextMessage(message: Message, isSent: boolean) {
-  currentMessage = message;
-  currentIsSent = isSent;
+  snapshot = { message, isSent };
+  notify();
 }
 
 export function getContextMessage(): Message | null {
-  return currentMessage;
+  return snapshot.message;
 }
 
 export function getContextIsSent(): boolean {
-  return currentIsSent;
+  return snapshot.isSent;
 }
 
 export function clearContextMessage() {
-  currentMessage = null;
-  currentIsSent = false;
+  snapshot = SERVER_SNAPSHOT;
+  notify();
+}
+
+export function getContextSnapshot(): ContextMenuState {
+  return snapshot;
+}
+
+export function subscribeContextStore(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function useContextStore(): ContextMenuState {
+  return useSyncExternalStore(
+    subscribeContextStore,
+    getContextSnapshot,
+    () => SERVER_SNAPSHOT,
+  );
 }

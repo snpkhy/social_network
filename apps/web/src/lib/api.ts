@@ -317,4 +317,24 @@ export const api = {
     };
     return $api.post(`/media-messages/${chatId}`, form, config).then((res) => res.data);
   },
+
+  async getPinnedMessages(chatId: string) {
+    return $api.get(`/messages/${chatId}/pinned`).then((res) => res.data);
+  },
+
+  async pinMessage(
+    chatId: string,
+    messageId: string,
+    keepPrevious: boolean = false,
+    forEveryone: boolean = true,
+  ) {
+    return $api
+      .post(`/messages/${chatId}/pin`, { messageId, keepPrevious, forEveryone })
+      .then((res) => res.data);
+  },
+
+  async unpinMessage(chatId: string, messageId: string) {
+    return $api.delete(`/messages/${chatId}/pin/${messageId}`).then((res) => res.data);
+  },
 };
+

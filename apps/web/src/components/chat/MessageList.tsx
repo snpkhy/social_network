@@ -14,6 +14,7 @@ interface MessageListProps {
   selectedIds?: string[];
   onToggleSelect?: (messageId: string) => void;
   onImageClick?: (messageId: string) => void;
+  highlightedMessageId?: string | null;
 }
 
 export default function MessageList({
@@ -26,6 +27,7 @@ export default function MessageList({
   selectedIds = [],
   onToggleSelect,
   onImageClick,
+  highlightedMessageId,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const prevLengthRef = useRef(0);
@@ -55,12 +57,9 @@ export default function MessageList({
       return;
     }
 
-    // Only auto-scroll when a NEW message appears (length grew). In-place
-    // updates (reactions, edits) must not yank the user away from where
-    // they were reading.
+    // Only auto-scroll when a NEW message appears (length grew).
     if (newCount <= previousCount) return;
 
-    // And even then, only if the user was already near the bottom.
     const distanceFromBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight;
     if (distanceFromBottom > 120) return;
@@ -69,6 +68,17 @@ export default function MessageList({
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, 0);
   }, [messages]);
+
+  // Handle scrolling to highlighted message
+  useEffect(() => {
+    if (!highlightedMessageId || !containerRef.current) return;
+    const el = containerRef.current.querySelector<HTMLElement>(
+      `[data-message-id="${highlightedMessageId}"]`,
+    );
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlightedMessageId]);
 
   return (
     <div ref={containerRef} className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col">
@@ -87,11 +97,19 @@ export default function MessageList({
 
           const isSameSenderAsPrev = prevMsg && prevMsg.senderId === msg.senderId;
           const isSameSenderAsNext = nextMsg && nextMsg.senderId === msg.senderId;
+          const isHighlighted = highlightedMessageId === msg.id;
 
           return (
             <div
               key={msg.id}
-              className={`${isSameSenderAsPrev ? 'mt-1' : 'mt-4'} ${index === 0 ? 'mt-auto' : ''}`}
+              data-message-id={msg.id}
+              className={`transition-all duration-500 rounded-2xl ${
+                isSameSenderAsPrev ? 'mt-1' : 'mt-4'
+              } ${index === 0 ? 'mt-auto' : ''} ${
+                isHighlighted
+                  ? 'ring-2 ring-violet-500 ring-offset-2 bg-violet-100/40 p-1 animate-pulse'
+                  : ''
+              }`}
             >
               <MessageBubble
                 message={msg}

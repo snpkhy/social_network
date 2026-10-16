@@ -210,6 +210,15 @@ exports.Prisma.CallScalarFieldEnum = {
   duration: 'duration'
 };
 
+exports.Prisma.PinnedMessageScalarFieldEnum = {
+  id: 'id',
+  chatId: 'chatId',
+  messageId: 'messageId',
+  pinnedBy: 'pinnedBy',
+  forUserId: 'forUserId',
+  pinnedAt: 'pinnedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -252,7 +261,8 @@ exports.Prisma.ModelName = {
   MessageReaction: 'MessageReaction',
   ChatKeyEnvelope: 'ChatKeyEnvelope',
   Media: 'Media',
-  Call: 'Call'
+  Call: 'Call',
+  PinnedMessage: 'PinnedMessage'
 };
 
 /**

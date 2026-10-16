@@ -7,6 +7,7 @@ import {
   Languages,
   Copy,
   Pin,
+  PinOff,
   Send,
   CheckCircle,
   Trash2,
@@ -15,8 +16,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import QuickReactions from "./QuickReactions";
 import {
-  getContextMessage,
-  getContextIsSent,
+  useContextStore,
   clearContextMessage,
 } from "./contextMenuStore";
 import type { Message } from "@/types/chat";
@@ -29,6 +29,8 @@ export interface ContextMenuActions {
   onTranslate?: (message: Message) => void;
   onCopy?: (message: Message) => void;
   onPin?: (message: Message) => void;
+  onUnpin?: (message: Message) => void;
+  isPinnedMessage?: (messageId: string) => boolean;
   onForward?: (message: Message) => void;
   onSelect?: (message: Message) => void;
   onDelete?: (message: Message) => void;
@@ -83,6 +85,8 @@ export default function ContextWindowForChats({
   onTranslate,
   onCopy,
   onPin,
+  onUnpin,
+  isPinnedMessage,
   onForward,
   onSelect,
   onDelete,
@@ -90,6 +94,9 @@ export default function ContextWindowForChats({
   onReaction,
   isDirectChat = false,
 }: ContextWindowForChatsProps) {
+  const { message: msg, isSent } = useContextStore();
+  const isPinned = msg ? Boolean(isPinnedMessage?.(msg.id)) : false;
+
   return (
     <Menu
       id={CONTEXT_MENU_ID}
@@ -110,12 +117,9 @@ export default function ContextWindowForChats({
         }}
       >
         {/* Quick Reactions */}
-        <Item
-          closeOnClick={false}
-        >
+        <Item closeOnClick={false}>
           <QuickReactions
             onReaction={(emoji) => {
-              const msg = getContextMessage();
               if (msg && onReaction) {
                 onReaction(emoji, msg);
                 contextMenu.hideAll();
@@ -131,7 +135,6 @@ export default function ContextWindowForChats({
         <div className="py-1">
           <Item
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onReply) onReply(msg);
             }}
           >
@@ -140,11 +143,9 @@ export default function ContextWindowForChats({
 
           <Item
             hidden={() => {
-              const msg = getContextMessage();
-              return !getContextIsSent() || !msg || Boolean(msg.deletedAt);
+              return !isSent || !msg || Boolean(msg.deletedAt);
             }}
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onEdit) onEdit(msg);
             }}
           >
@@ -153,7 +154,6 @@ export default function ContextWindowForChats({
 
           <Item
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onTranslate) onTranslate(msg);
             }}
           >
@@ -162,25 +162,31 @@ export default function ContextWindowForChats({
 
           <Item
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onCopy) onCopy(msg);
             }}
           >
             <ContextMenuItemRow icon={Copy} label="Копіювати текст" />
           </Item>
 
+          {/* Dynamic Pin / Unpin option */}
           <Item
             onClick={() => {
-              const msg = getContextMessage();
-              if (msg && onPin) onPin(msg);
+              if (!msg) return;
+              if (isPinned && onUnpin) {
+                onUnpin(msg);
+              } else if (!isPinned && onPin) {
+                onPin(msg);
+              }
             }}
           >
-            <ContextMenuItemRow icon={Pin} label="Прикріпити" />
+            <ContextMenuItemRow
+              icon={isPinned ? PinOff : Pin}
+              label={isPinned ? "Відкріпити" : "Прикріпити"}
+            />
           </Item>
 
           <Item
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onForward) onForward(msg);
             }}
           >
@@ -189,7 +195,6 @@ export default function ContextWindowForChats({
 
           <Item
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onSelect) onSelect(msg);
             }}
           >
@@ -204,11 +209,9 @@ export default function ContextWindowForChats({
         <div className="py-1">
           <Item
             hidden={() => {
-              const msg = getContextMessage();
-              return !getContextIsSent() || !msg || Boolean(msg.deletedAt);
+              return !isSent || !msg || Boolean(msg.deletedAt);
             }}
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onDelete) onDelete(msg);
             }}
           >
@@ -218,11 +221,9 @@ export default function ContextWindowForChats({
           {/* Delete other user's message (only in direct chats) */}
           <Item
             hidden={() => {
-              const msg = getContextMessage();
-              return !isDirectChat || getContextIsSent() || !msg || Boolean(msg.deletedAt);
+              return !isDirectChat || isSent || !msg || Boolean(msg.deletedAt);
             }}
             onClick={() => {
-              const msg = getContextMessage();
               if (msg && onDeleteForEveryone) onDeleteForEveryone(msg);
             }}
           >

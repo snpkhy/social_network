@@ -77,8 +77,8 @@ export class MediaMessagesService {
     const messageText = text
       ? text
       : isImageMimeType(file.mimetype)
-      ? null
-      : originalName || null;
+        ? null
+        : originalName || null;
 
     return this.prisma.message.create({
       data: {
