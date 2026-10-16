@@ -85,6 +85,9 @@ export function useSwipeToReply({
       cleanupListenersRef.current?.();
       clearSuppressTimer();
       activePointerIdRef.current = null;
+      axisLockRef.current = null;
+      vibratedRef.current = false;
+      hasReachedRef.current = false;
     };
   }, [clearSuppressTimer]);
 
