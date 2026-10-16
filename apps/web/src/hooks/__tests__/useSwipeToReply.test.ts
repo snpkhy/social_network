@@ -65,7 +65,7 @@ describe("useSwipeToReply", () => {
   });
 
   it("resets visual state when disabled becomes true", () => {
-    let disabled = false;
+    const disabled = false;
     const { result, rerender } = renderHook(
       ({ isDisabled }) => useSwipeToReply({ disabled: isDisabled, threshold: 60 }),
       { initialProps: { isDisabled: disabled } },

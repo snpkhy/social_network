@@ -73,6 +73,7 @@ export function useSwipeToReply({
       axisLockRef.current = null;
       vibratedRef.current = false;
       hasReachedRef.current = false;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsSwiping(false);
       setOffset(0);
       setHasReachedThreshold(false);
