@@ -32,6 +32,7 @@ export function useSwipeToReply({
   const activePointerIdRef = useRef<number | null>(null);
   const hasReachedRef = useRef(false);
   const onReplyRef = useRef(onReply);
+  const cleanupListenersRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     onReplyRef.current = onReply;
@@ -40,6 +41,7 @@ export function useSwipeToReply({
   const finishSwipe = useCallback(() => {
     const shouldReply = hasReachedRef.current;
 
+    cleanupListenersRef.current?.();
     activePointerIdRef.current = null;
     axisLockRef.current = null;
     vibratedRef.current = false;
@@ -51,6 +53,26 @@ export function useSwipeToReply({
     if (shouldReply) {
       onReplyRef.current?.();
     }
+  }, []);
+
+  useEffect(() => {
+    if (disabled) {
+      cleanupListenersRef.current?.();
+      activePointerIdRef.current = null;
+      axisLockRef.current = null;
+      vibratedRef.current = false;
+      hasReachedRef.current = false;
+      setIsSwiping(false);
+      setOffset(0);
+      setHasReachedThreshold(false);
+    }
+  }, [disabled]);
+
+  useEffect(() => {
+    return () => {
+      cleanupListenersRef.current?.();
+      activePointerIdRef.current = null;
+    };
   }, []);
 
   // Shared vibration helper
@@ -69,6 +91,7 @@ export function useSwipeToReply({
     (e: React.PointerEvent) => {
       if (disabled) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (activePointerIdRef.current !== null) return;
 
       startXRef.current = e.clientX;
       startYRef.current = e.clientY;
@@ -79,6 +102,7 @@ export function useSwipeToReply({
 
       const handleWindowPointerMove = (moveEv: PointerEvent) => {
         if (activePointerIdRef.current === null) return;
+        if (moveEv.pointerId !== activePointerIdRef.current) return;
 
         const deltaX = moveEv.clientX - startXRef.current;
         const deltaY = moveEv.clientY - startYRef.current;
@@ -90,6 +114,7 @@ export function useSwipeToReply({
           if (absY > 6 && absY > absX) {
             axisLockRef.current = "vertical";
             cleanupWindowListeners();
+            activePointerIdRef.current = null;
             return;
           }
 
@@ -131,7 +156,11 @@ export function useSwipeToReply({
         }
       };
 
-      const handleWindowPointerUp = () => {
+      const handleWindowPointerUp = (upEv: PointerEvent) => {
+        if (activePointerIdRef.current !== null && upEv.pointerId !== activePointerIdRef.current) {
+          return;
+        }
+
         cleanupWindowListeners();
 
         if (axisLockRef.current === "horizontal") {
@@ -147,7 +176,10 @@ export function useSwipeToReply({
         window.removeEventListener("pointermove", handleWindowPointerMove);
         window.removeEventListener("pointerup", handleWindowPointerUp);
         window.removeEventListener("pointercancel", handleWindowPointerUp);
+        cleanupListenersRef.current = null;
       };
+
+      cleanupListenersRef.current = cleanupWindowListeners;
 
       window.addEventListener("pointermove", handleWindowPointerMove, { passive: false });
       window.addEventListener("pointerup", handleWindowPointerUp);
