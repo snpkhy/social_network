@@ -107,9 +107,13 @@ export default function MessageList({
             <div
               key={msg.id}
               data-message-id={msg.id}
-              className={`w-full ${
-                isSameSenderAsPrev ? 'mt-1' : 'mt-4'
-              } ${index === 0 ? 'mt-auto' : ''}`}
+              className={`w-full transition-all duration-500 rounded-2xl py-1.5 px-2 ${
+                isSameSenderAsPrev ? 'mt-1' : 'mt-3'
+              } ${index === 0 ? 'mt-auto' : ''} ${
+                isHighlighted
+                  ? 'ring-2 ring-violet-400/80 bg-violet-500/15 shadow-[0_0_20px_rgba(139,92,246,0.2)]'
+                  : 'ring-0 bg-transparent'
+              }`}
             >
               <MessageBubble
                 message={msg}
@@ -130,7 +134,6 @@ export default function MessageList({
                 onImageClick={onImageClick}
                 onReply={onReply}
                 onScrollToMessage={onScrollToMessage}
-                isHighlighted={isHighlighted}
               />
             </div>
           );

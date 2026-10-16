@@ -29,7 +29,6 @@ interface MessageBubbleProps {
   onImageClick?: ((messageId: string) => void) | undefined;
   onReply?: ((message: Message) => void) | undefined;
   onScrollToMessage?: ((messageId: string) => void) | undefined;
-  isHighlighted?: boolean;
 }
 
 interface SwipeToReplyWrapperProps {
@@ -155,7 +154,6 @@ function MessageBubble({
   onImageClick,
   onReply,
   onScrollToMessage,
-  isHighlighted = false,
 }: MessageBubbleProps) {
   const { show } = useContextMenu({ id: CONTEXT_MENU_ID });
 
@@ -202,7 +200,7 @@ function MessageBubble({
               {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
             </div>
           )}
-          <div className={`transition-all duration-300 ${isSelected ? "opacity-80" : ""} ${isHighlighted ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-white/80 rounded-full shadow-[0_0_24px_rgba(139,92,246,0.45)]" : ""}`}>
+          <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
             <VideoMessageBubble
               message={message}
               replyTarget={replyTarget}
@@ -231,7 +229,7 @@ function MessageBubble({
               {isSelected && <span className="text-white text-[10px] font-bold">✓</span>}
             </div>
           )}
-          <div className={`transition-all duration-300 ${isSelected ? "opacity-80" : ""} ${isHighlighted ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-white/80 rounded-[20px] shadow-[0_0_24px_rgba(139,92,246,0.45)]" : ""}`}>
+          <div className={`flex-1 transition-all ${isSelected ? "opacity-80" : ""}`}>
             <VoiceMessageBubble
               message={message}
               replyTarget={replyTarget}
@@ -256,7 +254,7 @@ function MessageBubble({
     return (
       <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
         <div
-          className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
+          className={`flex flex-col ${isSent ? "items-end" : "items-start"}`}
           onClick={handleClick}
         >
           <div className={`flex items-center gap-2 ${isSent ? "flex-row-reverse" : "flex-row"}`}>
@@ -268,10 +266,8 @@ function MessageBubble({
 
             <div
               onContextMenu={handleContextMenu}
-              className={`max-w-[min(82vw,320px)] rounded-[20px] overflow-hidden shadow-sm cursor-pointer transition-all duration-300 ${
+              className={`max-w-[min(82vw,320px)] rounded-[20px] overflow-hidden shadow-sm cursor-pointer transition-all ${
                 isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
-              } ${
-                isHighlighted ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-white/80 shadow-[0_0_24px_rgba(139,92,246,0.45)]" : ""
               } ${
                 isSent
                   ? "bg-linear-to-tr from-violet-500 to-rose-400"
@@ -366,9 +362,7 @@ function MessageBubble({
 
             <div
               onContextMenu={handleContextMenu}
-              className={`flex flex-col select-none cursor-pointer transition-all duration-300 p-1.5 rounded-2xl ${
-                isHighlighted ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-white/80 bg-violet-100/60 shadow-[0_0_20px_rgba(139,92,246,0.4)]" : ""
-              } ${isSent ? "items-end" : "items-start"}`}
+              className={`flex flex-col select-none cursor-pointer transition-all ${isSent ? "items-end" : "items-start"}`}
             >
               <span className={`${emojiSizeClass(emojiCount)} transition-transform hover:scale-105 active:scale-95`}>
                 {text}
@@ -398,7 +392,7 @@ function MessageBubble({
   return (
     <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
       <div
-        className={`flex flex-col ${isSent ? "items-end" : "items-start"} mb-1`}
+        className={`flex flex-col ${isSent ? "items-end" : "items-start"}`}
         onClick={handleClick}
       >
         <div className={`flex items-center gap-2 w-full ${isSent ? "flex-row-reverse" : "flex-row"}`}>
@@ -414,8 +408,7 @@ function MessageBubble({
           <div className={`flex ${isSent ? "justify-end" : "justify-start"} flex-1`}>
             <div
               onContextMenu={handleContextMenu}
-              className={`max-w-[min(82vw,420px)] sm:max-w-md min-w-[60px] px-3.5 py-2 shadow-sm flex flex-col relative transition-all duration-300 cursor-pointer ${isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
-                } ${isHighlighted ? "ring-2 ring-violet-500 ring-offset-2 ring-offset-white/80 shadow-[0_0_24px_rgba(139,92,246,0.45)]" : ""
+              className={`max-w-[min(82vw,420px)] sm:max-w-md min-w-[60px] px-3.5 py-2 shadow-sm flex flex-col relative transition-all cursor-pointer ${isSelected ? "ring-2 ring-violet-400 ring-offset-1" : ""
                 } ${radiusClasses} ${isSent
                   ? "bg-linear-to-tr from-violet-500 to-rose-400 text-white"
                   : "bg-white/80 backdrop-blur-xl border border-white/40 text-gray-800"
