@@ -26,6 +26,15 @@ coverage
 out/
 build
 dist
+.expo/
+web-build/
+*.tsbuildinfo
+
+# Mobile Native Builds (Expo CNG)
+apps/mobile/ios/
+apps/mobile/android/
+expo-env.d.ts
+
 
 
 # Debug
