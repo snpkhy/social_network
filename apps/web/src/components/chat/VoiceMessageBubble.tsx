@@ -84,7 +84,7 @@ export default function VoiceMessageBubble({
       audio.removeEventListener("timeupdate", handleTimeUpdate);
       audio.removeEventListener("ended", handleEnded);
     };
-  }, []);
+  }, [audioUrl]);
 
   const togglePlay = () => {
     const audio = audioRef.current;
@@ -94,8 +94,12 @@ export default function VoiceMessageBubble({
       audio.pause();
       setIsPlaying(false);
     } else {
-      audio.play().catch(console.error);
-      setIsPlaying(true);
+      audio
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+        })
+        .catch(console.error);
     }
   };
 
