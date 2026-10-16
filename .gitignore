@@ -50,3 +50,7 @@ apps/api/uploads/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+#Для антигравити
+GEMINI.md
+docs/ai-context
