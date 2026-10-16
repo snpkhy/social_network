@@ -10,13 +10,13 @@
     "check-types": "turbo run check-types"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.0",
-    "@testing-library/dom": "^10.4.1",
+    "@playwright/test": "^1.64.0",
+    "@testing-library/dom": "^10.4.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^25.0.10",
-    "prettier": "^3.6.2",
-    "turbo": "^2.6.0",
-    "typescript": "5.9.2"
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.7",
+    "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=18"
