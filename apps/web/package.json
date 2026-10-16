@@ -12,19 +12,19 @@
     "test:e2e": "playwright test --config ../../playwright.config.ts"
   },
   "dependencies": {
-    "@reduxjs/toolkit": "^2.11.2",
+    "@reduxjs/toolkit": "^2.13.0",
     "@repo/types": "*",
     "@types/three": "^0.184.1",
-    "axios": "^1.13.2",
+    "axios": "^1.20.0",
     "emoji-picker-react": "^4.18.0",
     "lucide-react": "^0.562.0",
     "next": "^16.1.6",
     "react": "^19.2.1",
     "react-contexify": "^6.0.0",
     "react-dom": "^19.2.1",
-    "react-redux": "^9.2.0",
+    "react-redux": "^9.3.0",
     "socket.io-client": "^4.8.3",
-    "three": "^0.184.0"
+    "three": "^0.186.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -35,7 +35,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6.0.1",
+    "@vitejs/plugin-react": "^6.1.2",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "^16.1.6",
