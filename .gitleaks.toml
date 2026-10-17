@@ -1,0 +1,28 @@
+# gitleaks config: default rules + narrow allowlists for known false positives.
+# Used by the pre-commit hook and the Security workflow.
+title = "social_network gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Unit/e2e test fixtures (fake passwords and JWT secrets)"
+paths = [
+  '''\.spec\.ts$''',
+  '''\.e2e-spec\.ts$''',
+  '''^apps/api/test/''',
+]
+
+[[allowlists]]
+description = "Fake test values in CI env (JWT_SECRET: test-secret-key-...)"
+condition = "AND"
+paths = ['''^\.github/workflows/''']
+regexes = ['''^test-''']
+
+[[allowlists]]
+description = "Algorithm identifiers and upstream placeholders, not secrets"
+regexes = [
+  '''^RSA-OAEP-\d+-SHA-\d+$''',
+  '''^AES-GCM-\d+$''',
+  '''^abc123def456$''',
+]
