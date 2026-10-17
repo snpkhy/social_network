@@ -10,7 +10,7 @@ Adapted from [addyosmani/agent-skills `code-review-and-quality`](https://github.
 ## Project Context
 
 - **What to review:** if the user doesn't name a target, review the current branch against `main` — `git diff main...HEAD` plus uncommitted changes (`git diff HEAD`). For a PR number use `gh pr diff <n>`.
-- **Monorepo:** Turborepo, TypeScript only. `apps/api` (NestJS + Prisma + Socket.IO), `apps/web` (Next.js App Router + Redux), shared DTOs in `packages/types`, UI in `packages/ui`. Skip `apps/api/src/generated/` (Prisma output).
+- **Monorepo:** Turborepo, TypeScript only. `apps/api` (NestJS + Prisma + Socket.IO), `apps/web` (Next.js App Router + Redux), `apps/mobile` (Expo + React Native — apply `vercel-react-native-skills` and the Expo plugin skills), shared DTOs in `packages/types`, UI in `packages/ui`. Skip `apps/api/src/generated/` (Prisma output).
 - **Conventions to check against:** neighbouring code in the same module, `packages/eslint-config`, Prettier (root `format` script), `.coderabbit.yaml`. Comments in this codebase are often in Ukrainian — that is intended, not a finding.
 - **Verification commands (root):** `npm run lint`, `npm run check-types`, `npm run test` (Jest in api, Vitest in web, via turbo), `npx playwright test` (e2e in `tests/`).
 - **Security axis:** for anything touching auth, uploads, WebSocket gateways, raw SQL or access control, apply the `project-security-review` skill to those files and include its findings.
