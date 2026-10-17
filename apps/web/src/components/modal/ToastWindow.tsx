@@ -68,6 +68,7 @@ function ToastRoot({
 
   useEffect(() => {
     if (!isVisible) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the leave animation when the toast is hidden
       setLeaving(false);
       return;
     }
