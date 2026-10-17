@@ -142,6 +142,7 @@ export default function MessageInput({
   useEffect(() => {
     try {
       if (window.localStorage.getItem(RECORD_MODE_STORAGE_KEY) === "video") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is read after hydration to avoid a server/client mismatch
         setRecordMode("video");
       }
     } catch {
@@ -210,6 +211,7 @@ export default function MessageInput({
 
   useEffect(() => {
     if (editingMessage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seeds the editable input when editing starts; the user edits it afterwards
       setMessage(editingMessage.text ?? "");
       setTimeout(() => inputRef.current?.focus(), 0);
     }
