@@ -59,49 +59,71 @@ export class PinnedMessagesService {
 
     const targetForUserId = forEveryone ? null : userId;
 
-    // If not keeping previous pins, remove previous pins for this scope
-    if (!keepPrevious) {
-      await this.prisma.pinnedMessage.deleteMany({
+    await this.prisma.$transaction(async (tx) => {
+      if (!keepPrevious) {
+        await tx.pinnedMessage.deleteMany({
+          where: {
+            chatId,
+            forUserId: targetForUserId,
+          },
+        });
+      }
+
+      const existing = await tx.pinnedMessage.findFirst({
         where: {
           chatId,
-          forUserId: targetForUserId,
-        },
-      });
-    }
-
-    // Find existing pin if any
-    const existing = await this.prisma.pinnedMessage.findFirst({
-      where: {
-        chatId,
-        messageId,
-        forUserId: targetForUserId,
-      },
-    });
-
-    if (existing) {
-      await this.prisma.pinnedMessage.update({
-        where: { id: existing.id },
-        data: {
-          pinnedBy: userId,
-          pinnedAt: new Date(),
-        },
-      });
-    } else {
-      await this.prisma.pinnedMessage.create({
-        data: {
-          chatId,
           messageId,
-          pinnedBy: userId,
           forUserId: targetForUserId,
         },
       });
-    }
+
+      if (existing) {
+        await tx.pinnedMessage.update({
+          where: { id: existing.id },
+          data: {
+            pinnedBy: userId,
+            pinnedAt: new Date(),
+          },
+        });
+      } else {
+        try {
+          await tx.pinnedMessage.create({
+            data: {
+              chatId,
+              messageId,
+              pinnedBy: userId,
+              forUserId: targetForUserId,
+            },
+          });
+        } catch (error) {
+          if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            (error as { code?: string }).code === 'P2002'
+          ) {
+            await tx.pinnedMessage.updateMany({
+              where: {
+                chatId,
+                messageId,
+                forUserId: targetForUserId,
+              },
+              data: {
+                pinnedBy: userId,
+                pinnedAt: new Date(),
+              },
+            });
+          } else {
+            throw error;
+          }
+        }
+      }
+    });
 
     return this.getPinnedMessages(chatId, userId);
   }
 
   async unpinMessage(chatId: string, messageId: string, userId: string) {
-    // Verify user is a member of the chat
     const membership = await this.prisma.chatMember.findUnique({
       where: { chatId_userId: { chatId, userId } },
     });
@@ -109,7 +131,6 @@ export class PinnedMessagesService {
       throw new ForbiddenException('Not a member of this chat');
     }
 
-    // Delete pin if pinned for everyone OR pinned for this user
     await this.prisma.pinnedMessage.deleteMany({
       where: {
         chatId,
@@ -122,7 +143,6 @@ export class PinnedMessagesService {
   }
 
   async getPinnedMessages(chatId: string, userId: string) {
-    // Verify membership
     const membership = await this.prisma.chatMember.findUnique({
       where: { chatId_userId: { chatId, userId } },
     });
@@ -153,5 +173,47 @@ export class PinnedMessagesService {
       pinnedAt: pin.pinnedAt,
       message: pin.message,
     }));
+  }
+
+  async getPinnedMessagesForUsers(chatId: string, userIds: string[]) {
+    if (userIds.length === 0) {
+      return new Map();
+    }
+
+    const pinned = await this.prisma.pinnedMessage.findMany({
+      where: {
+        chatId,
+        message: { deletedAt: null },
+        OR: [{ forUserId: null }, { forUserId: { in: userIds } }],
+      },
+      orderBy: { pinnedAt: 'desc' },
+      include: {
+        message: {
+          select: this.messageSelect,
+        },
+      },
+    });
+
+    const mapped = pinned.map((pin) => ({
+      id: pin.id,
+      chatId: pin.chatId,
+      messageId: pin.messageId,
+      pinnedBy: pin.pinnedBy,
+      forUserId: pin.forUserId,
+      pinnedAt: pin.pinnedAt,
+      message: pin.message,
+    }));
+
+    const byUser = new Map<string, typeof mapped>();
+    for (const userId of userIds) {
+      byUser.set(
+        userId,
+        mapped.filter(
+          (pin) => pin.forUserId === null || pin.forUserId === userId,
+        ),
+      );
+    }
+
+    return byUser;
   }
 }
