@@ -2,18 +2,93 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
+
+# A new push to the same PR cancels the run in progress; pushes to main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+  HUSKY: 0
+  # Test-only values — not secrets.
+  DATABASE_URL: postgresql://user:password@localhost:5432/social_network
+  JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
+  JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
+  TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  PORT: 8000
+  CLIENT_URL: http://localhost:3000
+  NEXT_PUBLIC_API_URL: http://localhost:8000
 
 jobs:
-  test:
-    timeout-minutes: 60
+  pr-checks:
+    name: PR conventions
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
 
+      - name: PR title follows Conventional Commits
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        # commitlint arrives with the husky PR; skip until its config exists.
+        if: hashFiles('commitlint.config.mjs') != ''
+        run: printf '%s' "$PR_TITLE" | npx commitlint
+
+      - name: Commit messages follow Conventional Commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        if: hashFiles('commitlint.config.mjs') != ''
+        run: npx commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
+      - name: AGENTS.md / .agents/skills symlinks are in sync
+        run: |
+          if [ -x scripts/sync-agent-context.sh ]; then
+            scripts/sync-agent-context.sh --check
+          else
+            echo "scripts/sync-agent-context.sh not present, skipping"
+          fi
+
+  quality:
+    name: Lint, types, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate --schema=apps/api/prisma/schema.prisma
+      - name: Lint, type-check and unit-test all workspaces
+        run: npx turbo run lint check-types test
+
+  api-e2e:
+    name: API e2e + migration drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
-        image: postgres:15
+        image: postgres:16-alpine
         env:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
@@ -25,105 +100,103 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Generate Prisma Client
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate Prisma client
         run: npx prisma generate --schema=apps/api/prisma/schema.prisma
-
-      - name: Run DB Migrations
+      - name: Apply migrations
         working-directory: apps/api
         run: npx prisma migrate deploy
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
 
-      - name: Lint and Type Check
+      - name: Schema matches migrations (no forgotten migration)
+        working-directory: apps/api
         run: |
-          npx turbo run lint
-          npx turbo run check-types
+          set +e
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script --exit-code > drift.sql
+          status=$?
+          set -e
+          if [ "$status" -eq 2 ]; then
+            echo "::error file=apps/api/prisma/schema.prisma::schema.prisma has changes without a migration. Run 'npx prisma migrate dev --name <change>' in apps/api and commit the new migration."
+            cat drift.sql
+            exit 1
+          fi
+          exit "$status"
 
-      - name: Run Unit Tests
-        run: npx turbo run test
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
-          JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
-          JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
-          TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          PORT: 8000
-          CLIENT_URL: http://localhost:3000
-
-      - name: Run API E2E Tests
+      - name: API e2e tests
         run: npx turbo run test:e2e --filter=api-nest
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
-          JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
-          JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
-          TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          PORT: 8000
-          CLIENT_URL: http://localhost:3000
 
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+  web-e2e:
+    name: Build + Playwright e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: social_network
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate --schema=apps/api/prisma/schema.prisma
+      - name: Apply migrations
+        working-directory: apps/api
+        run: npx prisma migrate deploy
 
       - name: Build apps for production
         run: npx turbo run build
-        env:
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
-          JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
-          JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
-          TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          PORT: 8000
-          CLIENT_URL: http://localhost:3000
-          NEXT_PUBLIC_API_URL: http://localhost:8000
 
-      - name: Start servers and run Playwright E2E Tests
-        run: |
-          # Стартуємо API
-          cd apps/api && node dist/main.js &
-          cd $GITHUB_WORKSPACE
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
 
-          # Стартуємо Web
-          cd apps/web && npx next start -p 3000 &
-          cd $GITHUB_WORKSPACE
-
-          # Чекаємо поки обидва сервери готові
-          npx wait-on tcp:8000 tcp:3000 --timeout 60000
-
-          # Запускаємо тести тим самим шляхом, що й локально
-          npm run test:e2e --workspace=web
+      - name: Start servers and run Playwright e2e tests
         env:
           CI: true
-          DATABASE_URL: postgresql://user:password@localhost:5432/social_network
-          JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
-          JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
-          TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-          PORT: 8000
-          CLIENT_URL: http://localhost:3000
-          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: |
+          (cd apps/api && node dist/main.js) &
+          (cd apps/web && npx next start -p 3000) &
+          npx wait-on tcp:8000 tcp:3000 --timeout 60000
+          npm run test:e2e --workspace=web
 
-      - name: Upload Playwright Report
-        uses: actions/upload-artifact@v7
+      - name: Upload Playwright report
         if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 30
+
+  mobile:
+    name: Mobile (Expo doctor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Informational: Expo patch releases would otherwise turn CI red until we bump.
+      - name: expo-doctor
+        continue-on-error: true
+        working-directory: apps/mobile
+        run: npx expo-doctor
