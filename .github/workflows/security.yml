@@ -1,0 +1,167 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC — catches new CVEs in unchanged code
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# Tools are installed from pinned releases with checksum verification instead of
+# third-party actions, so no external action code runs with access to the repo.
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  HADOLINT_VERSION: 2.15.1
+  # No checksum file is published for this release; computed from the release asset.
+  HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
+  SEMGREP_VERSION: 1.181.0
+  ZIZMOR_VERSION: 1.31.1
+  AUDIT_CI_VERSION: 7.1.0
+
+jobs:
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks && rm gitleaks.tar.gz
+      - name: Scan commits for secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            # Pull request: only the commits it adds.
+            ./gitleaks git --config .gitleaks.toml --redact --no-banner --verbose --log-opts="$BASE_SHA..$HEAD_SHA" .
+          else
+            # Push to main / weekly: the whole history.
+            ./gitleaks git --config .gitleaks.toml --redact --no-banner .
+          fi
+
+  dependencies:
+    name: Vulnerable dependencies (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Summary of all advisories
+        run: |
+          npm audit --package-lock-only --json > audit-all.json || true
+          npm audit --omit=dev --package-lock-only --json > audit-prod.json || true
+          {
+            echo "### npm audit"
+            echo
+            echo "| Scope | Critical | High | Moderate | Low |"
+            echo "|---|---|---|---|---|"
+            for scope in prod all; do
+              jq -r --arg s "$scope" '.metadata.vulnerabilities | "| \($s) | \(.critical) | \(.high) | \(.moderate) | \(.low) |"' "audit-$scope.json"
+            done
+            echo
+            echo "CI fails on high/critical production advisories, except the allowlist in audit-ci.jsonc."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail on high/critical production advisories (allowlist in audit-ci.jsonc)
+        run: npx --yes "audit-ci@${AUDIT_CI_VERSION}" --config audit-ci.jsonc
+
+  sast:
+    name: Code scan (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install --quiet "semgrep==${SEMGREP_VERSION}"
+      - name: Semgrep (blocking on ERROR, new findings only on PRs)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          baseline=()
+          if [ -n "$BASE_SHA" ]; then baseline=(--baseline-commit "$BASE_SHA"); fi
+          semgrep scan "${baseline[@]}" \
+            --config p/typescript --config p/nodejsscan --config p/react \
+            --config p/owasp-top-ten --config p/jwt \
+            --exclude apps/api/src/generated --exclude .claude --exclude .agents \
+            --exclude '*.spec.ts' --exclude tests \
+            --severity ERROR --error \
+            apps packages
+      - name: Semgrep warnings (report only)
+        if: always()
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          semgrep scan \
+            --config p/typescript --config p/nodejsscan --config p/react \
+            --config p/owasp-top-ten --config p/jwt \
+            --exclude apps/api/src/generated --exclude .claude --exclude .agents \
+            --exclude '*.spec.ts' --exclude tests \
+            --severity WARNING \
+            apps packages
+
+  docker:
+    name: Dockerfiles (hadolint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install hadolint
+        run: |
+          curl -sSfL -o hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          echo "${HADOLINT_SHA256}  hadolint" | sha256sum -c -
+          chmod +x hadolint
+      - name: Lint Dockerfiles (fail on errors, report warnings)
+        run: ./hadolint --failure-threshold error docker/*.Dockerfile
+
+  workflows:
+    name: GitHub Actions (actionlint + zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install actionlint and zizmor
+        run: |
+          curl -sSfL -o actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz actionlint && rm actionlint.tar.gz
+          pip install --quiet "zizmor==${ZIZMOR_VERSION}"
+      - name: actionlint
+        run: ./actionlint
+      - name: zizmor
+        run: zizmor --no-progress .github/workflows

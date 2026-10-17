@@ -115,6 +115,20 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 
 The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
 
+## Security checks in CI
+
+`.github/workflows/security.yml` runs on every PR, on pushes to `main` and every Monday:
+
+| Job | Tool | Fails when |
+|-----|------|-----------|
+| Secrets | gitleaks (`.gitleaks.toml`) | a secret appears in the PR's commits (full history on `main` / weekly) |
+| Dependencies | `npm audit` via audit-ci (`audit-ci.jsonc`) | a high/critical production advisory that isn't in the allowlist (only advisories with no patched release belong there; full counts in the job summary) |
+| Code scan | Semgrep OSS (TypeScript, Node, React, OWASP, JWT rules) | a new ERROR-severity finding (PRs compare against the base commit); warnings are reported only |
+| Dockerfiles | hadolint | an error-level issue in `docker/*.Dockerfile` |
+| Workflows | actionlint + zizmor | a broken workflow, an unpinned action, or an injection/credential risk |
+
+These complement, not replace, `project-security-review`: CI catches known patterns; the skill reviews logic (access checks, E2EE, uploads). New GitHub Actions must be pinned to a full commit SHA with a version comment, and `actions/checkout` needs `persist-credentials: false`.
+
 ## Agent setup
 
 | | Claude Code | Codex | Antigravity / Cursor |
