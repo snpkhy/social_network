@@ -77,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pathname.startsWith("/auth")) {
       // Auth screens are public; skip session probing to avoid expected 401 noise.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets auth state when navigating to a public route
       setLoading(false);
       setIsAuthenticated(false);
       setUser(null);
@@ -94,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!socket.connected) {
         socket.connect();
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the socket connection (external system) into user state
       setUser((prev) => (prev ? { ...prev, online: true } : prev));
       return;
     }

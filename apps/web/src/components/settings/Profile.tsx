@@ -48,6 +48,7 @@ export default function Profile() {
   }, [user]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- seeds the editable form from server data whenever the user object changes
     applyUserToForm();
   }, [applyUserToForm]);
 
@@ -86,6 +87,7 @@ export default function Profile() {
   const isDirty = isAccountDirty || isAvatarDirty;
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears a stale save error once the form is back to the saved values
     if (!isDirty) setError("");
   }, [isDirty]);
 

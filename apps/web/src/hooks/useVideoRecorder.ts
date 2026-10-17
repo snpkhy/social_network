@@ -39,6 +39,11 @@ export function useVideoRecorder(
   // Спільний проміс зупинки: повторний stop повертає той самий результат
   const stopPromiseRef = useRef<Promise<Blob | null> | null>(null);
   const onMaxDurationRef = useRef(options?.onMaxDurationReached);
+  // startRecording is created once, but its max-duration timer must call the
+  // latest stopRecordingInternal (declared further down).
+  const stopRecordingInternalRef = useRef<() => Promise<Blob | null>>(
+    () => Promise.resolve(null),
+  );
 
   useEffect(() => {
     onMaxDurationRef.current = options?.onMaxDurationReached;
@@ -144,7 +149,7 @@ export function useVideoRecorder(
           setDurationMs(elapsed);
           if (elapsed >= MAX_VIDEO_DURATION_MS) {
             // auto-stop через stopRecording, щоб дані зберіглись
-            void stopRecordingInternal().then((blob) => {
+            void stopRecordingInternalRef.current().then((blob) => {
               onMaxDurationRef.current?.(blob);
             });
           }
@@ -153,7 +158,6 @@ export function useVideoRecorder(
         console.error("Failed to start video recorder:", err);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
@@ -219,6 +223,10 @@ export function useVideoRecorder(
     });
     return promise;
   }, [stopTimer, teardown]);
+
+  useEffect(() => {
+    stopRecordingInternalRef.current = stopRecordingInternal;
+  }, [stopRecordingInternal]);
 
   const stopRecording = useCallback(
     () => stopRecordingInternal(),
