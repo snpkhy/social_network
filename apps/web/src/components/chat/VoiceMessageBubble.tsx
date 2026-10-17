@@ -63,12 +63,20 @@ export default function VoiceMessageBubble({
     if (!audio) return;
 
     const handleLoadedMetadata = () => {
-      if (audio.duration && !isNaN(audio.duration)) {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
         setDurationMs(Math.round(audio.duration * 1000));
+      } else if (message.voiceDurationMs && message.voiceDurationMs > 0) {
+        setDurationMs(message.voiceDurationMs);
       }
     };
     const handleTimeUpdate = () => {
       setCurrentTimeMs(Math.round(audio.currentTime * 1000));
+    };
+    const handlePlay = () => {
+      setIsPlaying(true);
+    };
+    const handlePause = () => {
+      setIsPlaying(false);
     };
     const handleEnded = () => {
       setIsPlaying(false);
@@ -77,14 +85,18 @@ export default function VoiceMessageBubble({
 
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
     audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("play", handlePlay);
+    audio.addEventListener("pause", handlePause);
     audio.addEventListener("ended", handleEnded);
 
     return () => {
       audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
       audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("play", handlePlay);
+      audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("ended", handleEnded);
     };
-  }, [audioUrl]);
+  }, [audioUrl, message.voiceDurationMs]);
 
   const togglePlay = () => {
     const audio = audioRef.current;
@@ -92,21 +104,24 @@ export default function VoiceMessageBubble({
 
     if (isPlaying) {
       audio.pause();
-      setIsPlaying(false);
     } else {
-      audio
-        .play()
-        .then(() => {
-          setIsPlaying(true);
-        })
-        .catch(console.error);
+      audio.play().catch(console.error);
     }
   };
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
     const audio = audioRef.current;
     const progressEl = progressRef.current;
-    if (!audio || !progressEl || !durationMs || isLoading || error) return;
+    if (
+      !audio ||
+      !progressEl ||
+      !Number.isFinite(durationMs) ||
+      durationMs <= 0 ||
+      isLoading ||
+      error
+    ) {
+      return;
+    }
 
     const rect = progressEl.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
