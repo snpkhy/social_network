@@ -44,6 +44,20 @@ Full setup instructions are in [`README.md`](README.md).
 - **Uploads:** stored on local disk under `apps/api/uploads/{media,voice,video}/<chatId>/` and `uploads/avatars/`, served **publicly** at `/uploads/*`.
 - **Calls:** WebRTC peer-to-peer (Google STUN, no TURN). Signaling over Socket.IO `call:*` events; call history is a `Call` row plus a `Message` with `callId`.
 
+## CI (`.github/workflows/ci.yml`)
+
+Parallel jobs on every PR and push to `main` (a newer push cancels the PR's previous run):
+
+| Job | What it checks |
+|-----|----------------|
+| PR conventions | PR title and every commit pass commitlint (skipped for Dependabot); agent-context symlinks in sync |
+| Lint, types, unit tests | `turbo run lint check-types test` for all workspaces |
+| API e2e + migration drift | `prisma migrate diff` fails if `schema.prisma` changed without a migration, then API e2e tests |
+| Build + Playwright e2e | production build of api + web, Playwright against them |
+| Mobile (Expo doctor) | informational only — Expo patch releases would otherwise turn CI red |
+
+Workflow rules: pin every action to a full commit SHA with a version comment, set `persist-credentials: false` on `actions/checkout`, pass untrusted values (PR title, branch names) through `env`, never interpolate them into `run:`.
+
 ## Conventions
 
 - TypeScript everywhere. Code comments may be in Ukrainian; everything that lands on GitHub (commits, branch names, PR titles and bodies, CodeRabbit) is **English**.
