@@ -1,5 +1,7 @@
 // ESLint here includes eslint-plugin-prettier, so --fix also formats.
-export default {
+const config = {
   '*.ts': 'eslint --no-warn-ignored --fix',
   '*.{js,mjs,json}': 'prettier --write --ignore-unknown',
 };
+
+export default config;
