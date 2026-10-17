@@ -1,0 +1,12 @@
+# Generated
+apps/api/src/generated/
+packages/types/src/*.js
+packages/types/src/*.d.ts
+**/dist/
+**/.next/
+**/coverage/
+package-lock.json
+
+# Third-party skills, kept byte-for-byte with upstream
+.claude/skills/
+.agents/skills/

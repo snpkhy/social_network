@@ -133,8 +133,9 @@ Every app and most modules have a `CLAUDE.md` (with an identical `AGENTS.md` nex
 
 - **Branches:** `<type>/<short-description>`, e.g. `feat/message-pinning`, `fix/voice-record-race`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) in English — `feat(chat): add message pinning`, `fix(auth): reject expired refresh tokens`. Full rules: [`.claude/skills/commit/SKILL.md`](.claude/skills/commit/SKILL.md).
-- **Pull requests:** English title in the same format, body from the PR template with concrete "How to test" steps. CodeRabbit reviews every non-draft PR; CI runs lint, type checks, unit, API e2e and Playwright tests.
+- **Pull requests:** English title in the same format, body from the PR template with concrete "How to test" steps. CodeRabbit reviews every non-draft PR; CI runs PR-convention checks, lint, type checks, unit tests, a Prisma migration-drift check, API e2e and Playwright tests in parallel jobs.
 - **Docs:** update the nearest `CLAUDE.md` when you change a flow, module, route, socket event or model.
+- **Git hooks** (installed by `npm install`): `pre-commit` lints/formats staged files and scans them for secrets (install [gitleaks](https://github.com/gitleaks/gitleaks): `brew install gitleaks`), `commit-msg` enforces Conventional Commits, `pre-push` runs lint, type checks and unit tests for changed workspaces. Details: [`CLAUDE.md` → Git hooks](CLAUDE.md#git-hooks-husky).
 
 ## Working with AI agents
 

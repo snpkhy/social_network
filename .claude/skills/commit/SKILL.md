@@ -82,7 +82,7 @@ Add a body when the *why* is not obvious from the subject. Wrap at ~72 columns, 
    EOF
    )"
    ```
-6. If the commit is rejected by a hook, fix the cause and create a **new** commit — don't use `--no-verify` and don't `--amend` commits that are already pushed.
+6. Husky hooks run on every commit: `pre-commit` (lint-staged: ESLint `--fix` + Prettier on staged files, gitleaks secret scan) and `commit-msg` (commitlint with these exact rules). If a hook rejects the commit, fix the cause and commit again — never `--no-verify`, and don't `--amend` commits that are already pushed. Hook auto-fixes are restaged automatically.
 7. Show the user the resulting `git log --oneline -n <count>`.
 
 ## Good vs bad (from this repo's history)
