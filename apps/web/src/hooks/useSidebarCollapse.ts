@@ -81,8 +81,14 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
     dispatch(expandAction());
   }, [dispatch]);
 
+  const didDragActionRef = useRef(false);
+
   const doToggle = useCallback(() => {
-    if (window.innerWidth < 768) return; // Disable toggle on mobile
+    if (window.innerWidth < 768) return;
+    if (didDragActionRef.current) {
+      didDragActionRef.current = false;
+      return;
+    }
     if (isCollapsedRef.current) {
       doExpand();
     } else {
@@ -90,31 +96,53 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
     }
   }, [doExpand, doCollapse]);
 
-  // Attach global window listeners on drag for 100% reliable swipe detection
   useEffect(() => {
     const sidebarEl = sidebarRef.current;
     if (!sidebarEl) return;
 
-    const handleDragStart = (clientX: number, clientY: number) => {
-      if (window.innerWidth < 768) return; // Disable swipe gestures on mobile
+    const canStartDrag = (target: EventTarget | null, clientX: number): boolean => {
+      if (window.innerWidth < 768) return false;
+      const el = target instanceof Element ? target : null;
+      if (el?.closest("[data-sidebar-handle]")) {
+        return true;
+      }
+      if (
+        el?.closest(
+          'input, textarea, select, button, a, [role="button"], [contenteditable="true"]',
+        )
+      ) {
+        return false;
+      }
+      const rect = sidebarEl.getBoundingClientRect();
+      return Math.abs(rect.right - clientX) <= 16;
+    };
+
+    const handleDragStart = (
+      target: EventTarget | null,
+      clientX: number,
+      clientY: number,
+    ) => {
+      if (!canStartDrag(target, clientX)) return;
+      didDragActionRef.current = false;
       startXRef.current = clientX;
       startYRef.current = clientY;
     };
 
     const handleDragMove = (clientX: number, clientY: number) => {
-      if (window.innerWidth < 768) return; // Disable swipe gestures on mobile
+      if (window.innerWidth < 768) return;
       if (startXRef.current === null || startYRef.current === null) return;
       const deltaX = clientX - startXRef.current;
       const deltaY = clientY - startYRef.current;
 
-      // Check horizontal swipe gesture
       if (Math.abs(deltaX) >= SWIPE_THRESHOLD_PX && Math.abs(deltaX) > Math.abs(deltaY)) {
         const collapsed = isCollapsedRef.current;
         if (!collapsed && deltaX < -SWIPE_THRESHOLD_PX) {
+          didDragActionRef.current = true;
           doCollapse();
           startXRef.current = null;
           startYRef.current = null;
         } else if (collapsed && deltaX > SWIPE_THRESHOLD_PX) {
+          didDragActionRef.current = true;
           doExpand();
           startXRef.current = null;
           startYRef.current = null;
@@ -127,9 +155,9 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
       startYRef.current = null;
     };
 
-    // Pointer events
     const onPointerDown = (e: PointerEvent) => {
-      handleDragStart(e.clientX, e.clientY);
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      handleDragStart(e.target, e.clientX, e.clientY);
     };
     const onPointerMove = (e: PointerEvent) => {
       handleDragMove(e.clientX, e.clientY);
@@ -138,14 +166,13 @@ export function useSidebarCollapse(): UseSidebarCollapseReturn {
       handleDragEnd();
     };
 
-    // Touch events for mobile
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        handleDragStart(e.touches[0].clientX, e.touches[0].clientY);
+      if (e.touches.length > 0 && e.touches[0]) {
+        handleDragStart(e.target, e.touches[0].clientX, e.touches[0].clientY);
       }
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
+      if (e.touches.length > 0 && e.touches[0]) {
         handleDragMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     };
