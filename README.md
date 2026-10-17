@@ -116,7 +116,7 @@ docker/       Dockerfiles
 design-system/  design rules (MASTER.md + per-page overrides)
 ```
 
-Every app and most modules have a `CLAUDE.md` describing how they work — start with the root [`CLAUDE.md`](CLAUDE.md). They are kept up to date with each change and are useful for humans too.
+Every app and most modules have a `CLAUDE.md` (with an identical `AGENTS.md` next to it) describing how they work — start with the root [`CLAUDE.md`](CLAUDE.md). They are kept up to date with each change and are useful for humans too.
 
 ## Contributing
 
@@ -125,12 +125,18 @@ Every app and most modules have a `CLAUDE.md` describing how they work — start
 - **Pull requests:** English title in the same format, body from the PR template with concrete "How to test" steps. CodeRabbit reviews every non-draft PR; CI runs lint, type checks, unit, API e2e and Playwright tests.
 - **Docs:** update the nearest `CLAUDE.md` when you change a flow, module, route, socket event or model.
 
-## Working with Claude Code
+## Working with AI agents
 
-The repo ships a shared Claude Code setup:
+The repo ships one shared setup for Claude Code, Codex, Antigravity and Cursor:
 
-- **Skills** in `.claude/skills/`: `commit`, `create-pr`, `write-pr-description`, `code-review-and-quality`, `project-security-review`, `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-native-skills`, `nestjs-best-practices`.
-- **Expo plugin** enabled in `.claude/settings.json` (you'll be prompted to install it when you open the repo).
-- **Workflow:** Claude applies the matching best-practice skill while coding, runs a security review on auth/upload/socket/crypto changes, updates `CLAUDE.md` files with each commit, runs a code review before opening a PR, and opens English draft PRs. The full flow is in [`CLAUDE.md` → AI development workflow](CLAUDE.md#ai-development-workflow).
+- **Context:** `CLAUDE.md` files, with an `AGENTS.md` symlink next to each one, so every agent reads the same rules.
+- **Skills** in `.claude/skills/` (symlinked into `.agents/skills/` for other agents): `commit`, `create-pr`, `write-pr-description`, `code-review-and-quality`, `project-security-review`, `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-react-native-skills`, `nestjs-best-practices`. Design/branding skills live in `.agents/skills/`.
+- **Workflow:** the agent applies the matching best-practice skill while coding, runs a security review on auth/upload/socket/crypto changes, updates `CLAUDE.md` files with each commit, runs a code review before opening a PR, and opens English draft PRs. The full flow is in [`CLAUDE.md` → AI development workflow](CLAUDE.md#ai-development-workflow).
 
-Useful commands inside Claude Code: `/commit`, `/create-pr`, `/code-review-and-quality`, `/project-security-review <path>`.
+| Agent | Extra setup |
+|-------|-------------|
+| Claude Code | Nothing — accept the Expo plugin prompt when you open the repo. Commands: `/commit`, `/create-pr`, `/code-review-and-quality`, `/project-security-review <path>` |
+| Codex | `codex plugin add expo@openai-curated` for Expo skills |
+| Antigravity / Cursor | `npx skills add expo/skills --skill '*' -g` for Expo skills. Keep shared rules in `AGENTS.md`, not in a local `GEMINI.md` (Antigravity gives `GEMINI.md` priority) |
+
+On Windows, enable symlinks before cloning: `git config --global core.symlinks true` (requires Developer Mode). After adding a new `CLAUDE.md` or skill, run `scripts/sync-agent-context.sh`.

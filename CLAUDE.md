@@ -2,7 +2,7 @@
 
 Telegram-style messenger MVP: phone-number auth, direct chats with end-to-end encryption, text / photo / file / voice / round-video messages, reactions, replies, pinning, presence, and WebRTC audio/video calls.
 
-This is the root context file. Each app and module has its own `CLAUDE.md` with details — Claude Code loads them automatically when working in that directory. Keep them current (see [Keeping CLAUDE.md files up to date](#keeping-claudemd-files-up-to-date)).
+This is the root context file for every AI agent working in this repo (Claude Code, Codex, Antigravity, Cursor, …). Each app and module has its own `CLAUDE.md` with details, and an `AGENTS.md` symlink next to it with the same content, so every agent reads the same rules — see [Agent setup](#agent-setup). Keep them current (see [Keeping CLAUDE.md files up to date](#keeping-claudemd-files-up-to-date)).
 
 ## Monorepo map
 
@@ -18,8 +18,9 @@ npm workspaces + Turborepo (a move to Nx is planned — update commands here whe
 | `tests/` | Playwright e2e tests (run against web on :3000) | — |
 | `design-system/socialnetwork/` | Design rules: `MASTER.md` + per-page overrides in `pages/` | — |
 | `docker/`, `docker-compose*.yml` | Dev (hot reload) and prod-like stacks | — |
-| `.claude/skills/` | Project skills for Claude Code (see [AI workflow](#ai-development-workflow)) | — |
-| `.agents/skills/` | Design/branding skills added for other agents | — |
+| `.claude/skills/` | Project skills — source of truth (see [AI workflow](#ai-development-workflow)) | — |
+| `.agents/skills/` | Skills for Codex / Antigravity / Cursor: symlinks to `.claude/skills/*` plus design/branding skills | — |
+| `scripts/sync-agent-context.sh` | Creates the `AGENTS.md` and `.agents/skills/` symlinks | — |
 
 ## Commands (from repo root)
 
@@ -53,7 +54,7 @@ Full setup instructions are in [`README.md`](README.md).
 
 ## AI development workflow
 
-Claude Code follows this flow on every task in this repo. Skills live in `.claude/skills/`; the Expo plugin is enabled in `.claude/settings.json`.
+Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on every task in this repo. The skills named below are in `.claude/skills/` and, for other agents, in `.agents/skills/`. If your agent doesn't load skills automatically, open `<skill>/SKILL.md` and follow it.
 
 ### 1. Before writing code
 
@@ -86,7 +87,25 @@ Claude Code follows this flow on every task in this repo. Skills live in `.claud
 - Use the `create-pr` skill (it uses `write-pr-description` and `.github/pull_request_template.md`): English title in Conventional Commit format, English body with concrete **How to test** steps, opened as a **draft**.
 - Mention in the PR body which reviews were run (code review / security review) and what they found.
 
-Claude does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
+The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
+
+## Agent setup
+
+| | Claude Code | Codex | Antigravity / Cursor |
+|---|---|---|---|
+| Context files | `CLAUDE.md` (nested ones load automatically) | `AGENTS.md` (root → current folder) | `AGENTS.md` |
+| Project skills | `.claude/skills/` | `.agents/skills/` | `.agents/skills/` |
+| Expo skills | Plugin enabled in `.claude/settings.json` | `codex plugin add expo@openai-curated` | `npx skills add expo/skills --skill '*' -g` |
+
+Every `AGENTS.md` is a symlink to the `CLAUDE.md` in the same folder (except `apps/mobile/AGENTS.md`, which is a real file that `apps/mobile/CLAUDE.md` imports). Every skill in `.agents/skills/` that also exists in `.claude/skills/` is a symlink to it. On Windows, clone with `git config --global core.symlinks true` (needs Developer Mode), otherwise symlinks check out as plain text files.
+
+**Not every agent loads nested context files automatically.** Before changing code in a folder, read its `AGENTS.md` / `CLAUDE.md` (and the parent ones):
+
+- `apps/api/` — API overview, env, rules; `apps/api/prisma/` — models and migrations
+- `apps/api/src/{auth,users,chats,messages,realtime,calls,media-messages,voice-messages,video-messages}/` — one per module
+- `apps/web/` — web overview; `apps/web/src/{lib,store,hooks}/`; `apps/web/src/components/{chat,call,auth}/`
+- `apps/mobile/` — Expo app and porting rules
+- `packages/` — shared packages
 
 ## Keeping CLAUDE.md files up to date
 
@@ -98,7 +117,7 @@ These files are the team's living architecture docs. They are only useful if the
 - add an env variable, script, dependency with architectural impact, or a new convention;
 - discover a gotcha or a known gap that the next person would trip over.
 
-**Where** — the closest `CLAUDE.md` to the change. Cross-cutting changes also update this root file. A new module or folder with real logic gets its own `CLAUDE.md` (copy the shape of a sibling).
+**Where** — the closest `CLAUDE.md` to the change (edit `CLAUDE.md`, not the `AGENTS.md` symlink). Cross-cutting changes also update this root file. A new module or folder with real logic gets its own `CLAUDE.md` (copy the shape of a sibling) — then run `scripts/sync-agent-context.sh` to add its `AGENTS.md` symlink and list it under [Agent setup](#agent-setup). The same script links a new skill from `.claude/skills/` into `.agents/skills/`.
 
 **How** — describe the current state, not history ("messages are paginated by cursor", not "we changed pagination"). Keep it short: purpose, key files, flow, rules, gotchas. No secrets.
 
