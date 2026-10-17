@@ -28,8 +28,8 @@ npm workspaces + Turborepo (a move to Nx is planned — update commands here whe
 docker compose -f docker-compose.dev.yml up      # full stack with hot reload: postgres :5432, api :8000, web :3000
 npm run dev                                      # api + web locally (needs postgres + apps/api/.env)
 npm run mobile | mobile:ios | mobile:android     # Expo dev server
-npm run lint && npm run check-types && npm run test
-npx turbo run lint check-types test --filter='...[origin/main]'   # only affected workspaces
+npm run lint && npm run check-types && npm run test   # lint only reports; api auto-fix: npm run lint:fix --workspace api-nest
+npx turbo run lint check-types test --filter='...[origin/main]'   # only affected workspaces (same as the pre-push hook)
 npx playwright test                              # e2e (starts web dev server itself)
 cd apps/api && npx prisma migrate dev --name <change>             # new migration after schema edit
 ```
@@ -50,7 +50,19 @@ Full setup instructions are in [`README.md`](README.md).
 - Commits: Conventional Commits — see `.claude/skills/commit/SKILL.md`.
 - API: thin controllers, business logic in services, Prisma only in services, DTOs with `class-validator`, auth via guards. Gateways must not use Prisma directly.
 - Web: pages orchestrate, logic lives in hooks/`lib`, server-only code never in client components.
-- Never commit `.env*` (except `.env.example`), `apps/api/uploads/`, or `apps/api/src/generated/`.
+- Never commit `.env*` (except `.env.example`) or `apps/api/uploads/`. The generated Prisma client in `apps/api/src/generated/prisma` **is** committed — regenerate it with `npx prisma generate` after schema changes, never edit it by hand.
+
+## Git hooks (Husky)
+
+Installed by `npm install` (`prepare: husky`). They run for every agent and every human:
+
+| Hook | Runs | Config |
+|------|------|--------|
+| `pre-commit` | lint-staged on staged files: ESLint `--fix` (+ Prettier, except `apps/web` until it is formatted once), then `gitleaks` if installed (`brew install gitleaks`) | `lint-staged.config.mjs` per workspace, `.gitleaks.toml` |
+| `commit-msg` | commitlint — Conventional Commits, header ≤ 72 chars | `commitlint.config.mjs` |
+| `pre-push` | lint + `check-types` + unit tests for workspaces changed vs `origin/main`, `scripts/sync-agent-context.sh --check` | `.husky/pre-push` |
+
+If a hook fails, fix the cause. `--no-verify` is for emergencies only and CI runs the same checks.
 
 ## AI development workflow
 

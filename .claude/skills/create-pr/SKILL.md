@@ -42,7 +42,7 @@ On conflicts, stop and show them to the user; resolve only with their agreement.
 
 ## 5. Local checks
 
-Run checks only for affected workspaces:
+Run checks only for affected workspaces (the Husky `pre-push` hook runs the same command on `git push`, so a failing push means these checks failed):
 
 ```bash
 npx turbo run lint check-types test --filter='...[origin/main]'
@@ -50,7 +50,7 @@ npx turbo run lint check-types test --filter='...[origin/main]'
 
 (After the move to Nx: `npx nx affected -t lint check-types test --base=origin/main`.)
 
-- `apps/api` `lint` runs `eslint --fix` and may modify files. If `git status` shows changes afterwards, commit them as `style(<scope>): apply lint fixes`.
+- `lint` only reports. To auto-fix, run `npm run lint:fix --workspace api-nest` (or `eslint --fix` in the workspace) and commit the result as `style(<scope>): apply lint fixes`.
 - If `apps/api/prisma/schema.prisma` changed, confirm a new folder exists in `apps/api/prisma/migrations/`. If not, tell the user — don't generate one silently.
 - If checks fail: fix what is clearly caused by this branch; otherwise report the failure. Never claim checks passed if they did not run or failed. Opening the PR with failing checks needs the user's explicit OK, and the PR stays a draft.
 
