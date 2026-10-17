@@ -95,6 +95,17 @@ npx playwright install                         # once
 npx playwright test                            # web e2e — starts the web dev server; the API must be running
 ```
 
+### Security checks
+
+CI runs a separate **Security** workflow on every PR and weekly: gitleaks (secrets), `npm audit` (vulnerable dependencies), Semgrep (code patterns), hadolint (Dockerfiles), actionlint + zizmor (workflows). Run the same locally:
+
+```bash
+gitleaks git --config .gitleaks.toml .                  # brew install gitleaks
+npm audit --omit=dev
+```
+
+Details and thresholds: [`CLAUDE.md` → Security checks in CI](CLAUDE.md#security-checks-in-ci).
+
 ### Database changes
 
 ```bash
