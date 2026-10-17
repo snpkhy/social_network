@@ -1,0 +1,9 @@
+# Format + lint staged files (lint-staged.config.mjs)
+npx lint-staged
+
+# Block committed secrets. Install gitleaks locally: brew install gitleaks
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner --verbose
+else
+  echo "husky: gitleaks not installed, skipping the local secret scan (CI still runs it). Install: brew install gitleaks"
+fi
