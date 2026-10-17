@@ -1,0 +1,37 @@
+# Applied automatically to PRs by .github/workflows/labeler.yml (actions/labeler).
+# Labels describe what a PR touches; CI decides what to run from the same paths
+# (see the "changes" job in ci.yml). The manual "ci: full" label is not listed
+# here, so the labeler never removes it.
+
+"area: api":
+  - changed-files:
+      - any-glob-to-any-file: ["apps/api/**"]
+
+"area: web":
+  - changed-files:
+      - any-glob-to-any-file:
+          ["apps/web/**", "tests/**", "playwright.config.ts"]
+
+"area: mobile":
+  - changed-files:
+      - any-glob-to-any-file: ["apps/mobile/**"]
+
+"area: shared":
+  - changed-files:
+      - any-glob-to-any-file: ["packages/**"]
+
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          [
+            ".github/**",
+            ".husky/**",
+            "docker/**",
+            "docker-compose*.yml",
+            "turbo.json",
+            "scripts/**",
+          ]
+
+"area: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md"]
