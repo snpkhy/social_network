@@ -62,18 +62,18 @@ export default function Sidebar({
     <div
       ref={sidebarRef}
       style={{ touchAction: 'pan-y' }}
-      className={`relative h-full backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 select-none [isolation:isolate] ${
+      className={`relative h-full backdrop-blur-2xl bg-white/30 rounded-[2rem] shadow-2xl flex flex-col overflow-hidden border border-white/20 [isolation:isolate] ${
         isInstant
           ? 'transition-none'
           : 'transition-[width,min-width] duration-400 cubic-bezier(0.22,1,0.36,1)'
       } w-full ${isCollapsed ? 'md:w-20 md:min-w-[5rem]' : 'md:w-80 lg:w-96'}`}
     >
-      {/* Interactive Purple Handle Pill — Desktop Only (hidden on mobile) */}
       <div
+        data-sidebar-handle="true"
         tabIndex={0}
         role="button"
         aria-label={isCollapsed ? 'Розгорнути панель' : 'Згорнути панель'}
-        className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 z-30 p-1 cursor-ew-resize focus:outline-none group"
+        className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 z-30 p-1 cursor-ew-resize select-none focus:outline-none group"
         onClick={(e) => {
           e.stopPropagation();
           toggle();

@@ -14,6 +14,7 @@ import { useChatMessages } from "@/hooks/useChatMessages";
 import { usePinnedMessages } from "@/hooks/usePinnedMessages";
 import { useCall } from "@/components/call/CallProvider";
 import type { Chat, ChatMember, Message, PinnedMessage } from "@/types/chat";
+import { setReplyToMessage, clearReplyToMessage } from "@/store/chatsSlice";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
 import CopyToast from "@/components/modal/CopyToast";
@@ -22,6 +23,7 @@ import {
   toggleSelected,
   clearSelection,
 } from "@/store/selectionSlice";
+import { getReplyPreviewText } from "@/lib/messageUtils";
 import type { RootState } from "@/store/store";
 
 interface ChatViewProps {
@@ -67,7 +69,9 @@ export default function ChatView({
     setIndex,
   } = usePinnedMessages(chat.id);
 
-  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const replyTo = useSelector(
+    (state: RootState) => state.chats.replyToByChatId[chat.id] || null,
+  );
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
@@ -115,9 +119,9 @@ export default function ChatView({
   // Clear selection & reset state when chat changes
   useEffect(() => {
     dispatch(clearSelection());
+    dispatch(clearReplyToMessage({ chatId: chat.id }));
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditingMessage(null);
-    setReplyTo(null);
     setPinModalMessage(null);
     setHighlightedMessageId(null);
   }, [chat.id, dispatch]);
@@ -132,7 +136,7 @@ export default function ChatView({
         } else if (editingMessage) {
           setEditingMessage(null);
         } else if (replyTo) {
-          setReplyTo(null);
+          dispatch(clearReplyToMessage({ chatId: chat.id }));
         } else {
           onClose();
         }
@@ -140,7 +144,7 @@ export default function ChatView({
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose, replyTo, editingMessage, isSelecting, pinModalMessage, dispatch]);
+  }, [onClose, replyTo, editingMessage, isSelecting, pinModalMessage, dispatch, chat.id]);
 
   const otherMember: ChatMember | undefined =
     chat.members?.find((m) => m.userId !== currentUserId) || chat.members?.[0];
@@ -176,9 +180,9 @@ export default function ChatView({
     chat.type !== "GROUP";
 
   const handleReply = useCallback((message: Message) => {
-    setReplyTo(message);
+    dispatch(setReplyToMessage({ chatId: chat.id, message }));
     setEditingMessage(null);
-  }, []);
+  }, [chat.id, dispatch]);
 
   const handleCopy = useCallback(async (message: Message) => {
     const text = message.text ?? "";
@@ -239,6 +243,16 @@ export default function ChatView({
     },
     [cycleNext, setIndex],
   );
+
+  const handleScrollToMessage = useCallback((messageId: string) => {
+    setHighlightedMessageId(messageId);
+    if (highlightTimeoutRef.current) {
+      clearTimeout(highlightTimeoutRef.current);
+    }
+    highlightTimeoutRef.current = setTimeout(() => {
+      setHighlightedMessageId(null);
+    }, 2000);
+  }, []);
 
   const handleForward = useCallback(() => {
     // TODO: integrate with forward API
@@ -305,9 +319,9 @@ export default function ChatView({
     (message: Message) => {
       if (message.deletedAt) return;
       setEditingMessage(message);
-      setReplyTo(null);
+      dispatch(clearReplyToMessage({ chatId: chat.id }));
     },
-    [],
+    [chat.id, dispatch],
   );
 
   const handleReaction = useCallback(
@@ -361,10 +375,10 @@ export default function ChatView({
         setEditingMessage(null);
       } else {
         sendMessage(text, { replyToMessageId: replyTo?.id });
-        setReplyTo(null);
+        dispatch(clearReplyToMessage({ chatId: chat.id }));
       }
     },
-    [editingMessage, editMessage, sendMessage, replyTo],
+    [editingMessage, editMessage, sendMessage, replyTo, chat.id, dispatch],
   );
 
   return (
@@ -402,31 +416,36 @@ export default function ChatView({
           onToggleSelect={handleToggleSelect}
           onImageClick={handleImageClick}
           highlightedMessageId={highlightedMessageId}
+          onReply={handleReply}
+          onScrollToMessage={handleScrollToMessage}
         />
 
-        {/* Reply preview bar */}
         {replyTo && !isSelecting && !editingMessage && (
-          <div className="px-4 md:px-6 py-2 border-t border-white/20 bg-violet-50/60 backdrop-blur-xl flex items-center gap-3">
-            <div className="w-1 h-8 rounded-full bg-violet-400 shrink-0" />
-            <div className="flex-1 min-w-0">
+          <div className="px-4 md:px-6 py-2 border-t border-white/20 bg-violet-50/60 backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-1 duration-200">
+            <div className="w-1 h-8 rounded-full bg-violet-500 shrink-0" />
+            <button
+              type="button"
+              onClick={() => handleScrollToMessage(replyTo.id)}
+              className="flex-1 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer"
+            >
               <p className="text-xs font-semibold text-violet-600 truncate">
                 {replyTo.sender?.username ?? "Повідомлення"}
               </p>
               <p className="text-sm text-slate-600 truncate">
-                {replyTo.text ?? (replyTo.videoUrl ? "📹 Відеоповідомлення" : replyTo.voiceUrl ? "🎤 Голосове повідомлення" : replyTo.mediaUrl ? "📎 Файл" : "Повідомлення")}
+                {getReplyPreviewText(replyTo)}
               </p>
-            </div>
+            </button>
             <button
               type="button"
-              onClick={() => setReplyTo(null)}
+              onClick={() => dispatch(clearReplyToMessage({ chatId: chat.id }))}
               className="p-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+              aria-label="Скасувати відповідь"
             >
               <X size={16} />
             </button>
           </div>
         )}
 
-        {/* Bottom bar */}
         {isSelecting ? (
           <SelectionToolbar
             selectedCount={selectedIds.length}
@@ -440,6 +459,7 @@ export default function ChatView({
             onSendVideo={sendVideoMessage}
             onSendMedia={(file, caption) => sendMediaFile(file, caption, replyTo?.id)}
             editingMessage={editingMessage}
+            replyToMessage={replyTo}
             onCancelEdit={() => setEditingMessage(null)}
             disabled={sending}
           />

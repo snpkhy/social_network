@@ -1,7 +1,8 @@
 "use client";
 
-import { Pin } from "lucide-react";
+import { Pin, X } from "lucide-react";
 import type { PinnedMessage, Message } from "@/types/chat";
+import { getReplyPreviewText } from "@/lib/messageUtils";
 
 interface PinnedMessageBarProps {
   pinnedMessages: PinnedMessage[];
@@ -12,36 +13,14 @@ interface PinnedMessageBarProps {
 
 export function getMessagePreviewText(message: Message | undefined): string {
   if (!message) return "";
-
-  const text = message.text?.trim() || "";
-
-  if (message.videoUrl) {
-    return text ? `📹 ${text}` : "📹 Відеоповідомлення";
-  }
-
-  if (message.voiceUrl) {
-    return text ? `🎤 ${text}` : "🎤 Голосове повідомлення";
-  }
-
-  if (message.mediaUrl) {
-    const isImage = message.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
-    if (isImage) {
-      return text ? `🖼️ ${text}` : "🖼️ Зображення";
-    }
-    return text ? `📎 ${text}` : "📎 Файл";
-  }
-
-  if (text) {
-    return text;
-  }
-
-  return message.encryptedPayload ? "[Зашифроване повідомлення]" : "Повідомлення";
+  return getReplyPreviewText(message, { includeCaption: true });
 }
 
 export default function PinnedMessageBar({
   pinnedMessages,
   activeIndex,
   onSelectPinned,
+  onUnpin,
 }: PinnedMessageBarProps) {
   if (!pinnedMessages || pinnedMessages.length === 0) {
     return null;
@@ -151,6 +130,22 @@ export default function PinnedMessageBar({
           </p>
         </div>
       </button>
+
+      {onUnpin && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onUnpin(currentPin.messageId);
+          }}
+          className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-violet-100/60 rounded-full transition-colors shrink-0 cursor-pointer"
+          aria-label="Відкріпити повідомлення"
+          title="Відкріпити повідомлення"
+        >
+          <X size={16} />
+        </button>
+      )}
     </div>
   );
 }
+

@@ -26,6 +26,15 @@ coverage
 out/
 build
 dist
+.expo/
+web-build/
+*.tsbuildinfo
+
+# Mobile Native Builds (Expo CNG)
+apps/mobile/ios/
+apps/mobile/android/
+expo-env.d.ts
+
 
 
 # Debug
@@ -37,6 +46,12 @@ yarn-error.log*
 .DS_Store
 *.pem
 *.png
+!apps/mobile/assets/*.png
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
 
 # Agent workspaces (local only)
 .claude/*

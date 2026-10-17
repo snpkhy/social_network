@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Play, Pause, Loader2, VideoOff } from "lucide-react";
-import type { Message, MessageReplyPreview } from "@/types/chat";
+import type { Message } from "@/types/chat";
 import MessageReactions from "./MessageReactions";
 import { useDecryptedMedia } from "@/hooks/useDecryptedMedia";
+import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface VideoMessageBubbleProps {
   message: Message;
@@ -14,13 +15,7 @@ interface VideoMessageBubbleProps {
   onToggleReaction: (messageId: string, emoji: string) => void;
   showSender?: boolean;
   onContextMenu?: (e: React.MouseEvent) => void;
-}
-
-function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("uk-UA", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  onScrollToMessage?: ((messageId: string) => void) | undefined;
 }
 
 function formatDuration(ms: number): string {
@@ -28,16 +23,6 @@ function formatDuration(ms: number): string {
   const m = Math.floor(totalSeconds / 60);
   const s = totalSeconds % 60;
   return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-function getReplyPreviewText(
-  replyTarget?: Message | MessageReplyPreview | null,
-) {
-  if (!replyTarget) return "Повідомлення";
-  if (replyTarget.videoUrl) return "📹 Відеоповідомлення";
-  if (replyTarget.voiceUrl) return "🎤 Голосове повідомлення";
-  if (replyTarget.text?.trim()) return replyTarget.text;
-  return "[Зашифроване повідомлення]";
 }
 
 export default function VideoMessageBubble({
@@ -48,6 +33,7 @@ export default function VideoMessageBubble({
   onToggleReaction,
   showSender = false,
   onContextMenu,
+  onScrollToMessage,
 }: VideoMessageBubbleProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -136,7 +122,14 @@ export default function VideoMessageBubble({
 
         {canShowReplyPreview && (
           <div
-            className={`rounded-xl px-2.5 py-1.5 max-w-[60vw] sm:max-w-[280px] ${
+            onClick={(e) => {
+              e.stopPropagation();
+              const targetId = message.replyToMessageId || replyTarget?.id;
+              if (targetId && onScrollToMessage) {
+                onScrollToMessage(targetId);
+              }
+            }}
+            className={`rounded-xl px-2.5 py-1.5 max-w-[60vw] sm:max-w-[280px] cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all select-none ${
               isSent
                 ? "bg-violet-500/15 border-l-[3px] border-violet-400"
                 : "bg-slate-100/80 border-l-[3px] border-violet-500"
