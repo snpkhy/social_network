@@ -11,8 +11,8 @@
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@types/react": "~19.3.0",
-    "eslint": "^9.39.1",
-    "typescript": "~5.9.2"
+    "eslint": "^9.39.2",
+    "typescript": "~5.9.3"
   },
   "scripts": {
     "start": "expo start",
