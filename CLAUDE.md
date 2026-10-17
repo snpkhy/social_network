@@ -96,7 +96,7 @@ The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR un
 | Job | Tool | Fails when |
 |-----|------|-----------|
 | Secrets | gitleaks (`.gitleaks.toml`) | a secret appears in the PR's commits (full history on `main` / weekly) |
-| Dependencies | `npm audit --omit=dev` | a production advisory at or above `NPM_AUDIT_LEVEL` (currently `critical`; full counts in the job summary) |
+| Dependencies | `npm audit` via audit-ci (`audit-ci.jsonc`) | a high/critical production advisory that isn't in the allowlist (only advisories with no patched release belong there; full counts in the job summary) |
 | Code scan | Semgrep OSS (TypeScript, Node, React, OWASP, JWT rules) | a new ERROR-severity finding (PRs compare against the base commit); warnings are reported only |
 | Dockerfiles | hadolint | an error-level issue in `docker/*.Dockerfile` |
 | Workflows | actionlint + zizmor | a broken workflow, an unpinned action, or an injection/credential risk |

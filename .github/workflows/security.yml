@@ -28,8 +28,7 @@ env:
   HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
   SEMGREP_VERSION: 1.181.0
   ZIZMOR_VERSION: 1.31.1
-  # Raise to "high" once the existing high-severity advisories are fixed.
-  NPM_AUDIT_LEVEL: critical
+  AUDIT_CI_VERSION: 7.1.0
 
 jobs:
   secrets:
@@ -83,10 +82,10 @@ jobs:
               jq -r --arg s "$scope" '.metadata.vulnerabilities | "| \($s) | \(.critical) | \(.high) | \(.moderate) | \(.low) |"' "audit-$scope.json"
             done
             echo
-            echo "CI fails on production advisories at or above **${NPM_AUDIT_LEVEL}**."
+            echo "CI fails on high/critical production advisories, except the allowlist in audit-ci.jsonc."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Fail on production advisories at or above the threshold
-        run: npm audit --omit=dev --package-lock-only --audit-level="$NPM_AUDIT_LEVEL"
+      - name: Fail on high/critical production advisories (allowlist in audit-ci.jsonc)
+        run: npx --yes "audit-ci@${AUDIT_CI_VERSION}" --config audit-ci.jsonc
 
   sast:
     name: Code scan (Semgrep)

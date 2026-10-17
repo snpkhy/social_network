@@ -1,0 +1,16 @@
+{
+  // Used by the Security workflow (dependencies job): npx audit-ci --config audit-ci.jsonc
+  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
+  "high": true,
+  "skip-dev": true,
+  // Advisories with no patched release yet. Remove each entry as soon as a fix ships
+  // (audit-ci warns when an allowlisted advisory no longer applies).
+  "allowlist": [
+    // braces <= 3.0.3 (latest), via micromatch -> Metro (Expo / React Native toolchain)
+    "GHSA-vfj7-8cjw-p6xm",
+    // node-forge <= 1.4.0 (latest), via @expo/code-signing-certificates
+    "GHSA-86w9-cpqp-85rv",
+    // picomatch 4.0.2, pinned exactly by @angular-devkit/core (@nestjs/cli)
+    "GHSA-c2c7-rcm5-vvqj"
+  ]
+}
