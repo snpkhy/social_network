@@ -15,6 +15,8 @@ interface MessageListProps {
   onToggleSelect?: (messageId: string) => void;
   onImageClick?: (messageId: string) => void;
   highlightedMessageId?: string | null;
+  onReply?: (message: Message) => void;
+  onScrollToMessage?: (messageId: string) => void;
 }
 
 export default function MessageList({
@@ -28,6 +30,8 @@ export default function MessageList({
   onToggleSelect,
   onImageClick,
   highlightedMessageId,
+  onReply,
+  onScrollToMessage,
 }: MessageListProps) {
   const isInitialLoad = useRef(true);
   const prevLengthRef = useRef(0);
@@ -103,12 +107,12 @@ export default function MessageList({
             <div
               key={msg.id}
               data-message-id={msg.id}
-              className={`transition-all duration-500 rounded-2xl ${
-                isSameSenderAsPrev ? 'mt-1' : 'mt-4'
+              className={`w-full transition-all duration-500 rounded-2xl py-1.5 px-2 ${
+                isSameSenderAsPrev ? 'mt-1' : 'mt-3'
               } ${index === 0 ? 'mt-auto' : ''} ${
                 isHighlighted
-                  ? 'ring-2 ring-violet-500 ring-offset-2 bg-violet-100/40 p-1 animate-pulse'
-                  : ''
+                  ? 'ring-2 ring-violet-400/80 bg-violet-500/15 shadow-[0_0_20px_rgba(139,92,246,0.2)]'
+                  : 'ring-0 bg-transparent'
               }`}
             >
               <MessageBubble
@@ -128,6 +132,8 @@ export default function MessageList({
                 isFirstInGroup={!isSameSenderAsPrev}
                 isLastInGroup={!isSameSenderAsNext}
                 onImageClick={onImageClick}
+                onReply={onReply}
+                onScrollToMessage={onScrollToMessage}
               />
             </div>
           );

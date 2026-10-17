@@ -43,6 +43,7 @@ interface MessageInputProps {
   onSendMedia?: (file: File, caption?: string) => void;
   onCancelEdit?: () => void;
   editingMessage?: Message | null;
+  replyToMessage?: Message | null;
   disabled?: boolean;
 }
 
@@ -53,6 +54,7 @@ export default function MessageInput({
   onSendMedia,
   onCancelEdit,
   editingMessage = null,
+  replyToMessage = null,
   disabled = false,
 }: MessageInputProps) {
   const [message, setMessage] = useState("");
@@ -206,13 +208,18 @@ export default function MessageInput({
     stopRecording();
   }, [hideRecordingUi, stopRecording]);
 
-  // When editingMessage changes, pre-fill the input
   useEffect(() => {
     if (editingMessage) {
       setMessage(editingMessage.text ?? "");
       setTimeout(() => inputRef.current?.focus(), 0);
     }
   }, [editingMessage]);
+
+  useEffect(() => {
+    if (replyToMessage) {
+      setTimeout(() => inputRef.current?.focus(), 0);
+    }
+  }, [replyToMessage]);
 
   useEffect(() => {
     if (audioBlob && durationMs > 0 && onSendVoice && sentBlobRef.current !== audioBlob) {

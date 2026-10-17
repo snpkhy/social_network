@@ -39,7 +39,7 @@ export class CallsGateway implements OnGatewayInit {
     body: {
       targetUserId: string;
       chatId: string;
-      offer?: any;
+      offer?: unknown;
       callType?: 'audio' | 'video';
     },
     @ConnectedSocket() client: SocketWithUser,
@@ -70,7 +70,7 @@ export class CallsGateway implements OnGatewayInit {
 
   @SubscribeMessage('call:accept')
   async handleCallAccept(
-    @MessageBody() body: { callId: string; callerId: string; answer?: any },
+    @MessageBody() body: { callId: string; callerId: string; answer?: unknown },
     @ConnectedSocket() client: SocketWithUser,
   ) {
     try {
@@ -150,7 +150,7 @@ export class CallsGateway implements OnGatewayInit {
 
   @SubscribeMessage('call:signal')
   async handleWebRTCSignal(
-    @MessageBody() body: { targetUserId: string; signal: any },
+    @MessageBody() body: { targetUserId: string; signal: unknown },
     @ConnectedSocket() client: SocketWithUser,
   ) {
     try {
