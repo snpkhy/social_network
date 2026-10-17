@@ -1,0 +1,105 @@
+# Social Network
+
+Telegram-style messenger MVP: phone-number auth, direct chats with end-to-end encryption, text / photo / file / voice / round-video messages, reactions, replies, pinning, presence, and WebRTC audio/video calls.
+
+This is the root context file. Each app and module has its own `CLAUDE.md` with details — Claude Code loads them automatically when working in that directory. Keep them current (see [Keeping CLAUDE.md files up to date](#keeping-claudemd-files-up-to-date)).
+
+## Monorepo map
+
+npm workspaces + Turborepo (a move to Nx is planned — update commands here when it happens).
+
+| Path | What | Context |
+|------|------|---------|
+| `apps/api` | NestJS 11 REST + Socket.IO API, Prisma 7 + PostgreSQL 16 | [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) |
+| `apps/web` | Next.js 16 (App Router, React 19, React Compiler), Redux Toolkit, socket.io-client | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md) |
+| `apps/mobile` | Expo 58 / React Native 0.88 app (early skeleton) | [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md) |
+| `packages/types` | Shared DTO classes (`class-validator`) used by api and web | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
+| `packages/ui`, `packages/eslint-config`, `packages/typescript-config` | Shared UI stubs and tooling config | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
+| `tests/` | Playwright e2e tests (run against web on :3000) | — |
+| `design-system/socialnetwork/` | Design rules: `MASTER.md` + per-page overrides in `pages/` | — |
+| `docker/`, `docker-compose*.yml` | Dev (hot reload) and prod-like stacks | — |
+| `.claude/skills/` | Project skills for Claude Code (see [AI workflow](#ai-development-workflow)) | — |
+| `.agents/skills/` | Design/branding skills added for other agents | — |
+
+## Commands (from repo root)
+
+```bash
+docker compose -f docker-compose.dev.yml up      # full stack with hot reload: postgres :5432, api :8000, web :3000
+npm run dev                                      # api + web locally (needs postgres + apps/api/.env)
+npm run mobile | mobile:ios | mobile:android     # Expo dev server
+npm run lint && npm run check-types && npm run test
+npx turbo run lint check-types test --filter='...[origin/main]'   # only affected workspaces
+npx playwright test                              # e2e (starts web dev server itself)
+cd apps/api && npx prisma migrate dev --name <change>             # new migration after schema edit
+```
+
+Full setup instructions are in [`README.md`](README.md).
+
+## Architecture in one screen
+
+- **Auth:** phone + password. JWT access (15 min) and refresh (7 days) tokens in httpOnly cookies `auth_token` / `refresh_token`. Web axios client retries once via `POST /auth/refresh` on 401.
+- **Realtime:** one Socket.IO server (three gateways share it). On connect, the socket joins a room named after the **user id**; `joinChat` adds a room named after the **chat id** after a membership check. Server → client events are emitted through `RealtimeService`.
+- **E2EE:** each user has an RSA-OAEP-3072 key pair generated in the browser (private key in `localStorage`). Each chat has an AES-GCM-256 key, wrapped per member and stored server-side as `ChatKeyEnvelope` rows. Text messages are stored only as `encryptedPayload` + `encryptionIv`. Voice and video notes are encrypted client-side before upload. **Photos/files and their captions are not encrypted yet** (`keyVersion: 0`, plaintext caption/filename).
+- **Uploads:** stored on local disk under `apps/api/uploads/{media,voice,video}/<chatId>/` and `uploads/avatars/`, served **publicly** at `/uploads/*`.
+- **Calls:** WebRTC peer-to-peer (Google STUN, no TURN). Signaling over Socket.IO `call:*` events; call history is a `Call` row plus a `Message` with `callId`.
+
+## Conventions
+
+- TypeScript everywhere. Code comments may be in Ukrainian; everything that lands on GitHub (commits, branch names, PR titles and bodies, CodeRabbit) is **English**.
+- Commits: Conventional Commits — see `.claude/skills/commit/SKILL.md`.
+- API: thin controllers, business logic in services, Prisma only in services, DTOs with `class-validator`, auth via guards. Gateways must not use Prisma directly.
+- Web: pages orchestrate, logic lives in hooks/`lib`, server-only code never in client components.
+- Never commit `.env*` (except `.env.example`), `apps/api/uploads/`, or `apps/api/src/generated/`.
+
+## AI development workflow
+
+Claude Code follows this flow on every task in this repo. Skills live in `.claude/skills/`; the Expo plugin is enabled in `.claude/settings.json`.
+
+### 1. Before writing code
+
+- Read the `CLAUDE.md` of the app/module you are about to change (and its parent).
+- If you are on `main`, create a branch `<type>/<short-kebab-description>` first.
+
+### 2. While writing code — apply the matching skill
+
+| Touching | Apply skill |
+|----------|-------------|
+| `apps/web/**` React components, hooks, pages, data fetching | `vercel-react-best-practices` |
+| Component APIs, many boolean props, shared/reusable components | `vercel-composition-patterns` |
+| `apps/api/**` modules, services, controllers, gateways | `nestjs-best-practices` |
+| `apps/mobile/**` | Expo plugin skills (start with `expo-overview`) + `vercel-react-native-skills` |
+| Auth, cookies/JWT, uploads, socket events, raw SQL, access checks, crypto | `project-security-review` on the changed files **before committing** |
+
+### 3. Committing
+
+- Use the `commit` skill: English Conventional Commits, one logical change per commit.
+- **Update the relevant `CLAUDE.md` files in the same commit** as the code change (rules below).
+
+### 4. Before opening a PR
+
+1. Run `code-review-and-quality` on the branch diff and fix Critical / Required findings.
+2. If the branch touches any security-sensitive area from the table above, run `project-security-review` on those files and fix HIGH-confidence findings.
+3. Make sure affected checks pass (`npx turbo run lint check-types test --filter='...[origin/main]'`).
+
+### 5. Opening the PR
+
+- Use the `create-pr` skill (it uses `write-pr-description` and `.github/pull_request_template.md`): English title in Conventional Commit format, English body with concrete **How to test** steps, opened as a **draft**.
+- Mention in the PR body which reviews were run (code review / security review) and what they found.
+
+Claude does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
+
+## Keeping CLAUDE.md files up to date
+
+These files are the team's living architecture docs. They are only useful if they match the code.
+
+**When to update** — in the same commit as the code change, whenever you:
+- add, remove, or rename a module, folder, route, socket event, Redux slice, hook, or Prisma model/field;
+- change a flow (auth, message send/edit/delete, encryption, uploads, calls, presence);
+- add an env variable, script, dependency with architectural impact, or a new convention;
+- discover a gotcha or a known gap that the next person would trip over.
+
+**Where** — the closest `CLAUDE.md` to the change. Cross-cutting changes also update this root file. A new module or folder with real logic gets its own `CLAUDE.md` (copy the shape of a sibling).
+
+**How** — describe the current state, not history ("messages are paginated by cursor", not "we changed pagination"). Keep it short: purpose, key files, flow, rules, gotchas. No secrets.
+
+**Not needed for:** pure styling, copy changes, test-only changes, refactors that don't move responsibilities.
