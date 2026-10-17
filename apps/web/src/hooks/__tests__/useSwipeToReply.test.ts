@@ -196,5 +196,43 @@ describe("useSwipeToReply", () => {
 
     expect(nextStopPropagation).not.toHaveBeenCalled();
   });
+
+  it("ignores mouse pointerdown events to allow desktop text selection", () => {
+    const onReply = vi.fn();
+    const { result } = renderHook(() => useSwipeToReply({ onReply, threshold: 30 }));
+
+    act(() => {
+      result.current.pointerHandlers.onPointerDown({
+        clientX: 200,
+        clientY: 100,
+        button: 0,
+        pointerType: "mouse",
+        pointerId: 1,
+      } as unknown as React.PointerEvent);
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          clientX: 50,
+          clientY: 100,
+          pointerId: 1,
+        }),
+      );
+    });
+
+    expect(result.current.isSwiping).toBe(false);
+    expect(result.current.offset).toBe(0);
+
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointerup", {
+          pointerId: 1,
+        }),
+      );
+    });
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
 });
 

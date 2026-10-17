@@ -113,7 +113,7 @@ export function useSwipeToReply({
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (disabled) return;
-      if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (e.pointerType === "mouse") return;
       if (activePointerIdRef.current !== null) return;
 
       clearSuppressTimer();
