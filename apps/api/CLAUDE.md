@@ -1,0 +1,66 @@
+# apps/api — NestJS backend
+
+NestJS 11 on Express, Prisma 7 (`@prisma/adapter-pg`) + PostgreSQL 16, Socket.IO, JWT (passport-jwt), Twilio Verify. Package name: `api-nest`.
+
+## Layout
+
+```
+src/
+  main.ts              bootstrap: CORS (CLIENT_URL list, credentials), static /uploads, cookie-parser, global ValidationPipe(whitelist, transform)
+  app.module.ts        ConfigModule (global, .env or apps/api/.env), ThrottlerModule ("auth" throttler), feature modules
+  auth/                phone verification, register/login/refresh/logout, guards, socket auth      → auth/CLAUDE.md
+  users/               profile, avatar upload, public encryption key, search                       → users/CLAUDE.md
+  chats/               direct chats, membership checks, unread counts, E2EE key rotation           → chats/CLAUDE.md
+  messages/            history, send (socket), edit/delete (single + bulk), reactions, pinning      → messages/CLAUDE.md
+  realtime/            RealtimeService (server→client emits), UserPresenceService (online/lastSeen) → realtime/CLAUDE.md
+  calls/               WebRTC signaling gateway + call history                                    → calls/CLAUDE.md
+  media-messages/      photo/file upload                                                          → media-messages/CLAUDE.md
+  voice-messages/      voice note upload                                                          → voice-messages/CLAUDE.md
+  video-messages/      round video note upload                                                    → video-messages/CLAUDE.md
+  common/utils/        mime.utils.ts — MIME → extension map shared by upload services
+  generated/prisma/    Prisma client output — generated, never edit or review
+prisma/                schema.prisma + migrations                                                → prisma/CLAUDE.md
+test/                  Jest e2e specs (auth, chats) — jest-e2e.json
+uploads/               runtime file storage (gitignored, Docker volume api_uploads)
+```
+
+## Environment
+
+Read through `ConfigService` (never `process.env` in new code, except gateway decorator options):
+
+| Var | Required | Notes |
+|-----|----------|-------|
+| `DATABASE_URL` | yes | Also read by `prisma.config.ts` |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | yes | ≥ 32 chars |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | yes (`getOrThrow`) | Dummy values work if you don't call `/auth/phone-*` |
+| `CLIENT_URL` | no | Comma-separated CORS origins, default `http://localhost:3000` |
+| `PORT` | no | Default 8000 |
+| `NODE_ENV` | no | `production` → secure cookies, stricter auth throttling |
+
+See `apps/api/.env.example`.
+
+## Request & realtime model
+
+- REST controllers are guarded with `JwtAuthGuard` (reads the `auth_token` cookie or `Authorization` header) and get the user via `@CurrentUser()`.
+- All Socket.IO gateways (`ChatsGateway`, `MessagesGateway`, `CallsGateway`) run on the same default namespace. `SocketAuthService.authenticate(client)` resolves the user from the cookie/handshake token — call it at the start of **every** handler.
+- Rooms: `<userId>` (joined on connect) and `<chatId>` (joined via `joinChat` after `ChatsService.assertMember`).
+- All server → client broadcasts go through `RealtimeService.emit*`. It is usually called by controllers/gateways after the service returns; `ChatsService` (key rotation) and `UserPresenceService` call it directly. No service imports a gateway.
+
+## Rules
+
+- Controllers thin, logic in services, Prisma only in services. Gateways must not use Prisma directly.
+- Every chat-scoped operation must call `ChatsService.assertMember(chatId, userId)` (or an equivalent ownership check) — this is the main IDOR defence.
+- Inputs via DTO classes with `class-validator` (shared ones in `packages/types`). Gateway payloads are currently plain typed objects — validate manually.
+- Raw SQL only via tagged `$queryRaw\`...\`` (parameterized). Never `$queryRawUnsafe` with user input.
+- New upload types: reuse `common/utils/mime.utils.ts`, store under `uploads/<kind>/<chatId>/` with a random filename.
+
+## Testing
+
+- Unit: `npm run test --workspace api-nest` (Jest, `*.spec.ts` next to the code).
+- E2E: `npm run test:e2e --workspace api-nest` (needs a running Postgres + env, see CI).
+- Lint runs `eslint --fix` — it rewrites files.
+
+## Known gaps
+
+- `ioredis` / `@nest-lab/throttler-storage-redis` are installed but unused: throttling and presence are in-memory, so they don't work across multiple API instances.
+- Message history (`GET /messages/:chatId`) returns the whole chat, unpaginated.

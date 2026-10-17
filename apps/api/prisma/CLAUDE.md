@@ -1,0 +1,35 @@
+# Prisma schema & migrations
+
+PostgreSQL 16, Prisma 7 with `prisma.config.ts` (reads `DATABASE_URL`). Client is generated to `apps/api/src/generated/prisma` (binary targets: native + `linux-musl-openssl-3.0.x` for Alpine Docker).
+
+## Models
+
+| Model | Purpose |
+|-------|---------|
+| `User` | Phone (unique, normalized), username (unique), bcrypt hash, avatar, bio, RSA public key + fingerprint, `online` / `lastSeen` |
+| `Chat` | `DIRECT` or `GROUP` (no API for groups yet); `activeKeyVersion` for E2EE rotation |
+| `ChatMember` | User ↔ chat, `lastReadAt` for unread counts. Unique `(chatId, userId)` |
+| `Message` | Encrypted payload (`encryptedPayload`, `encryptionIv`, `encryptionVersion`, `keyVersion`) or media URLs (`mediaUrl`, `voiceUrl`, `videoUrl` + durations); `replyToMessageId`, `editedAt`, `deletedAt` (soft delete), optional `callId` |
+| `MessageReaction` | Unique `(messageId, userId, emoji)` |
+| `ChatKeyEnvelope` | A chat's AES key wrapped for one member at one `keyVersion`. Unique `(chatId, userId, keyVersion)` |
+| `PinnedMessage` | `forUserId = null` → pinned for everyone; set → pinned only for that user |
+| `Call` | `RINGING → ONGOING → COMPLETED` or `MISSED` / `REJECTED`, `duration` in seconds |
+| `Media` | Legacy media registry (`AVATAR`, `IMAGE`, `FILE`, `VOICE`) — not written by current upload flows |
+
+## Workflow
+
+```bash
+cd apps/api
+# 1. edit schema.prisma
+npx prisma migrate dev --name <snake_case_change>   # creates prisma/migrations/<timestamp>_<name>/ and regenerates the client
+npx prisma generate                                  # only regenerate the client
+npx prisma migrate deploy                            # apply migrations (Docker/CI do this on start)
+npx prisma studio                                    # browse data
+```
+
+## Rules
+
+- Every schema change ships with its migration folder in the same PR. Never edit an already-merged migration — add a new one.
+- Don't edit `src/generated/prisma` — regenerate it.
+- Destructive changes (dropping/renaming columns with data) need a two-step migration or a data migration note in the PR.
+- Update the model table above and the affected module `CLAUDE.md` when models or fields change.
