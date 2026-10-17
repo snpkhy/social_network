@@ -246,7 +246,6 @@ function MessageBubble({
     );
   }
 
-  // ---- Media (image or file) bubble ----
   if (message.mediaUrl) {
     const isImage = !!message.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i);
     const fileName = message.text || message.mediaUrl.split("/").pop() || "Файл";
@@ -320,13 +319,12 @@ function MessageBubble({
   const text = message.deletedAt
     ? ""
     : message.text ?? "[Зашифроване повідомлення]";
-  const replySource = replyTarget ?? message.replyToMessageId;
+  const replySource = replyTarget ?? message.replyToMessage;
   const canShowReplyPreview = Boolean(
-    message.replyToMessageId && replySource && (typeof replySource === "string" || !replySource.deletedAt),
+    message.replyToMessageId && replySource && !replySource.deletedAt,
   );
-  const replySourceObj = typeof replySource === "object" ? replySource : undefined;
+  const replySourceObj = replySource;
 
-  // Emoji-only detection (Telegram-style rendering)
   const emojiOnly = !canShowReplyPreview && isEmojiOnlyMessage(text);
   const emojiCount = emojiOnly ? countEmojis(text) : 0;
 
@@ -334,7 +332,6 @@ function MessageBubble({
     ? `rounded-[20px] ${!isFirstInGroup ? "rounded-tr-[4px]" : ""} ${!isLastInGroup ? "rounded-br-[4px]" : "rounded-br-[4px]"}`
     : `rounded-[20px] ${!isFirstInGroup ? "rounded-tl-[4px]" : ""} ${!isLastInGroup ? "rounded-bl-[4px]" : "rounded-bl-[4px]"}`;
 
-  // ── Emoji-only message: no bubble, large emoji ──
   if (emojiOnly) {
     const hasReactions = message.reactions && message.reactions.length > 0;
     const timestampEl = (
@@ -362,8 +359,16 @@ function MessageBubble({
 
             <div
               onContextMenu={handleContextMenu}
-              className={`flex flex-col select-none cursor-pointer transition-all ${isSent ? "items-end" : "items-start"}`}
+              className={`flex flex-col select-none cursor-pointer transition-all ${
+                isSelected ? "ring-2 ring-violet-400 ring-offset-1 rounded-2xl p-1" : ""
+              } ${isSent ? "items-end" : "items-start"}`}
             >
+              {!isSent && showSender && (
+                <p className="text-[11px] font-semibold text-violet-600 mb-0.5">
+                  {message.sender?.username}
+                </p>
+              )}
+
               <span className={`${emojiSizeClass(emojiCount)} transition-transform hover:scale-105 active:scale-95`}>
                 {text}
               </span>
@@ -388,7 +393,6 @@ function MessageBubble({
     );
   }
 
-  // ── Standard text message bubble ──
   return (
     <SwipeToReplyWrapper onReply={handleSwipeReply} disabled={isSelecting}>
       <div
