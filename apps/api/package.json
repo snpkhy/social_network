@@ -38,7 +38,7 @@
     "@repo/types": "*",
     "@types/jsonwebtoken": "^9.0.10",
     "cookie-parser": "^1.4.7",
-    "ioredis": "^5.9.2",
+    "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
