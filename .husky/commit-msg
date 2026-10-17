@@ -1,2 +1,6 @@
 # Conventional Commits in English (commitlint.config.mjs)
+if [ ! -x node_modules/.bin/commitlint ]; then
+  echo "husky: commitlint is not installed — run 'npm install' (dependencies changed since your last install)." >&2
+  exit 1
+fi
 npx --no -- commitlint --edit "$1"

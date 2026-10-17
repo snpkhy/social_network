@@ -1,5 +1,9 @@
 # Format + lint staged files (lint-staged.config.mjs)
-npx lint-staged
+if [ ! -x node_modules/.bin/lint-staged ]; then
+  echo "husky: lint-staged is not installed — run 'npm install' (dependencies changed since your last install)." >&2
+  exit 1
+fi
+npx --no -- lint-staged
 
 # Block committed secrets. Install gitleaks locally: brew install gitleaks
 if command -v gitleaks >/dev/null 2>&1; then
