@@ -26,3 +26,4 @@
 - [ ] Prisma migration added for schema changes
 - [ ] Shared contracts (`packages/types`, API responses, socket events) stay compatible with web and mobile
 - [ ] No secrets, tokens or `.env` values committed
+- [ ] Relevant `CLAUDE.md` files updated (new modules, routes, socket events, models, flows)
