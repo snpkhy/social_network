@@ -17,7 +17,8 @@ const { execFileSync } = require('child_process');
 const BRAND_GUIDELINES = 'docs/brand-guidelines.md';
 const DESIGN_TOKENS_JSON = 'assets/design-tokens.json';
 const DESIGN_TOKENS_CSS = 'assets/design-tokens.css';
-const GENERATE_TOKENS_SCRIPT = '.claude/skills/design-system/scripts/generate-tokens.cjs';
+const GENERATE_TOKENS_SCRIPT = '.agents/skills/design-system/scripts/generate-tokens.cjs';
+
 
 /**
  * Extract color info from brand guidelines markdown
@@ -140,36 +141,51 @@ function updateDesignTokens(tokens, colors) {
   // Update ALL semantic color references
   if (tokens.semantic?.color) {
     const sem = tokens.semantic.color;
-    const p = colors.primary.name;
-    const s = colors.secondary.name;
-    const a = colors.accent.name;
+    const p = colors.primary.base ? colors.primary.name : null;
+    const s = colors.secondary.base ? colors.secondary.name : null;
+    const a = colors.accent.base ? colors.accent.name : null;
 
     // Primary variants
-    sem.primary = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
-    sem['primary-hover'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
-    sem['primary-active'] = { "$value": `{primitive.color.${p}.700}`, "$type": "color" };
-    sem['primary-light'] = { "$value": `{primitive.color.${p}.400}`, "$type": "color" };
-    sem['primary-lighter'] = { "$value": `{primitive.color.${p}.100}`, "$type": "color" };
-    sem['primary-dark'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
+    if (p) {
+      sem.primary = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
+      sem['primary-hover'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
+      sem['primary-active'] = { "$value": `{primitive.color.${p}.700}`, "$type": "color" };
+      sem['primary-light'] = { "$value": `{primitive.color.${p}.400}`, "$type": "color" };
+      sem['primary-lighter'] = { "$value": `{primitive.color.${p}.100}`, "$type": "color" };
+      sem['primary-dark'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
+    }
 
     // Secondary variants
-    sem.secondary = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
-    sem['secondary-hover'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
-    sem['secondary-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
-    sem['secondary-dark'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
+    if (s) {
+      sem.secondary = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
+      sem['secondary-hover'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
+      sem['secondary-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
+      sem['secondary-dark'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
+      sem.info = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
+      sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
+    } else {
+      sem.info = { "$value": "#3B82F6", "$type": "color" };
+      sem['info-light'] = { "$value": "#93C5FD", "$type": "color" };
+    }
 
     // Accent variants
-    sem.accent = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
-    sem['accent-hover'] = { "$value": `{primitive.color.${a}.600}`, "$type": "color" };
-    sem['accent-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
+    if (a) {
+      sem.accent = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
+      sem['accent-hover'] = { "$value": `{primitive.color.${a}.600}`, "$type": "color" };
+      sem['accent-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
+      sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
+      sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
+    } else {
+      delete sem.accent;
+      delete sem['accent-hover'];
+      delete sem['accent-light'];
+      sem.success = { "$value": "#10B981", "$type": "color" };
+      sem['success-light'] = { "$value": "#6EE7B7", "$type": "color" };
+    }
 
-    // Status colors (use accent for success, primary for error/info)
-    sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
-    sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
-    sem.error = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
-    sem['error-light'] = { "$value": `{primitive.color.${p}.300}`, "$type": "color" };
-    sem.info = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
-    sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
+    // Error status colors
+    sem.error = { "$value": "#EF4444", "$type": "color" };
+    sem['error-light'] = { "$value": "#FCA5A5", "$type": "color" };
   }
 
   // Update component references (button uses primary color with opacity)
@@ -225,8 +241,10 @@ function main() {
   }
 
   // Write updated tokens
+  fs.mkdirSync(path.dirname(tokensPath), { recursive: true });
   fs.writeFileSync(tokensPath, JSON.stringify(tokens, null, 2));
   console.log(`✅ Updated: ${DESIGN_TOKENS_JSON}`);
+
 
   // Regenerate CSS
   const generateScript = path.resolve(process.cwd(), GENERATE_TOKENS_SCRIPT);
