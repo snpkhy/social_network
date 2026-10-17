@@ -109,17 +109,17 @@ function generateCSS(tokens) {
   let css = `/* Design Tokens - Auto-generated */
 /* Do not edit directly - modify tokens.json instead */
 
-/* === PRIMITIVES === */
+/* Primitives */
 :root {
 ${Object.entries(primitive).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
 
-/* === SEMANTIC === */
+/* Semantic */
 :root {
 ${Object.entries(semantic).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
 
-/* === COMPONENTS === */
+/* Components */
 :root {
 ${Object.entries(component).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
@@ -127,7 +127,7 @@ ${Object.entries(component).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 
   if (Object.keys(darkSemantic).length > 0) {
     css += `
-/* === DARK MODE === */
+/* Dark mode */
 .dark {
 ${Object.entries(darkSemantic).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
 }
@@ -141,15 +141,15 @@ ${Object.entries(darkSemantic).map(([k, v]) => `  ${k}: ${v};`).join('\n')}
  * Generate Tailwind config output
  */
 function generateTailwind(tokens) {
-  const semantic = flattenTokens(tokens.semantic || {}, tokens, []);
+  const semanticColors = tokens.semantic?.color
+    ? flattenTokens(tokens.semantic.color, tokens, ['color'])
+    : flattenTokens(tokens.semantic || {}, tokens, []);
 
-  // Extract colors for Tailwind
+  // Extract colors for Tailwind, preserving kebab-case without dots
   const colors = {};
-  for (const [key, value] of Object.entries(semantic)) {
-    if (key.includes('color')) {
-      const name = key.replace('--color-', '').replace(/-/g, '.');
-      colors[name] = `var(${key})`;
-    }
+  for (const [key] of Object.entries(semanticColors)) {
+    const name = key.replace(/^--color-/, '').replace(/^--/, '');
+    colors[name] = `var(${key})`;
   }
 
   return `// Tailwind color config - Auto-generated
@@ -160,6 +160,7 @@ module.exports = {
 };
 `;
 }
+
 
 /**
  * Main
