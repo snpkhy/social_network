@@ -46,15 +46,31 @@ Full setup instructions are in [`README.md`](README.md).
 
 ## CI (`.github/workflows/ci.yml`)
 
-Parallel jobs on every PR and push to `main` (a newer push cancels the PR's previous run):
+Parallel jobs on every PR and push to `main` (a newer push cancels the PR's previous run). On PRs, a `Detect changes` job (`scripts/ci-changes.sh`) runs only the jobs the changed files need; pushes to `main` always run everything.
 
 | Job | What it checks |
 |-----|----------------|
+| Detect changes | classifies changed files (see the table below) |
 | PR conventions | PR title and every commit pass commitlint (skipped for Dependabot); agent-context symlinks in sync |
-| Lint, types, unit tests | `turbo run lint check-types test` for all workspaces |
+| Lint, types, unit tests | `turbo run lint check-types test` — only changed workspaces and their dependents on PRs, all on `main` |
 | API e2e + migration drift | `prisma migrate diff` fails if `schema.prisma` changed without a migration, then API e2e tests |
 | Build + Playwright e2e | production build of api + web, Playwright against them |
 | Mobile (Expo doctor) | informational only — Expo patch releases would otherwise turn CI red |
+
+Which jobs a PR runs:
+
+| Changed files | Lint / types / unit | API e2e + drift | Build + Playwright | Mobile |
+|---|---|---|---|---|
+| `apps/api/**` | ✓ | ✓ | ✓ (web e2e uses the real API) | — |
+| `apps/web/**`, `tests/**`, `playwright.config.ts` | ✓ | — | ✓ | — |
+| `apps/mobile/**` | ✓ | — | — | ✓ |
+| `packages/**`, `package*.json`, `turbo.json`, `tsconfig*.json`, `.github/workflows/**`, `scripts/ci-changes.sh`, `docker*`, lint/format configs | ✓ all | ✓ | ✓ | ✓ |
+| anything else (`.claude/`, `.agents/`, `scripts/`, …) | ✓ | — | — | — |
+| only `*.md` / `*.example` | — | — | — | — |
+
+Add the **`ci: full`** label to a PR to run every job anyway (it re-triggers CI when added). Skipped jobs show as "skipped", which GitHub treats as passing for required checks. When a new top-level folder or shared config appears, update `scripts/ci-changes.sh` and this table.
+
+PRs are labeled automatically by `.github/workflows/labeler.yml` (`.github/labeler.yml`): `area: api`, `area: web`, `area: mobile`, `area: shared`, `area: ci`, `area: docs`. These labels are informational; only `ci: full` changes what CI runs.
 
 Workflow rules: pin every action to a full commit SHA with a version comment, set `persist-credentials: false` on `actions/checkout`, pass untrusted values (PR title, branch names) through `env`, never interpolate them into `run:`.
 
