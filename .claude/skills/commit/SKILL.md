@@ -70,8 +70,9 @@ Add a body when the *why* is not obvious from the subject. Wrap at ~72 columns, 
 
 1. `git status` and `git diff` (plus `git diff --staged`) — read the actual changes before writing anything.
 2. Group changes into logical commits. One commit = one reason to change. Unrelated changes (e.g. a bug fix noticed while building a feature) go in separate commits; stage with `git add <paths>` or `git add -p`.
-3. Never commit `.env*` files, secrets, `node_modules`, build output, or generated Prisma client (`apps/api/src/generated/`). If you see one staged, stop and tell the user.
-4. Write the message using a heredoc so the formatting survives:
+3. Never commit `.env*` files (except `.env.example`), secrets, `node_modules`, build output, or generated Prisma client (`apps/api/src/generated/`). If you see one staged, stop and tell the user.
+4. **Update docs in the same commit.** If the change adds/removes/renames a module, route, socket event, slice, hook or Prisma model/field, changes a flow, or adds an env var or convention, update the nearest `CLAUDE.md` (and the root one for cross-cutting changes) per "Keeping CLAUDE.md files up to date" in the root `CLAUDE.md`. Stage it with the code. If you created a new `CLAUDE.md` or a new skill in `.claude/skills/`, run `scripts/sync-agent-context.sh` and stage the symlinks it creates. If the change touches auth, uploads, socket handlers, raw SQL, access checks or crypto, run `project-security-review` on those files before committing.
+5. Write the message using a heredoc so the formatting survives:
    ```bash
    git commit -m "$(cat <<'EOF'
    fix(chat): hide pinned bar after last pin is removed
@@ -81,8 +82,8 @@ Add a body when the *why* is not obvious from the subject. Wrap at ~72 columns, 
    EOF
    )"
    ```
-5. Husky hooks run on every commit: `pre-commit` (lint-staged: ESLint `--fix` + Prettier on staged files, gitleaks secret scan) and `commit-msg` (commitlint with these exact rules). If a hook rejects the commit, fix the cause and commit again — never `--no-verify`, and don't `--amend` commits that are already pushed. Hook auto-fixes are restaged automatically.
-6. Show the user the resulting `git log --oneline -n <count>`.
+6. Husky hooks run on every commit: `pre-commit` (lint-staged: ESLint `--fix` + Prettier on staged files, gitleaks secret scan) and `commit-msg` (commitlint with these exact rules). If a hook rejects the commit, fix the cause and commit again — never `--no-verify`, and don't `--amend` commits that are already pushed. Hook auto-fixes are restaged automatically.
+7. Show the user the resulting `git log --oneline -n <count>`.
 
 ## Good vs bad (from this repo's history)
 

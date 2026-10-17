@@ -54,6 +54,16 @@ npx turbo run lint check-types test --filter='...[origin/main]'
 - If `apps/api/prisma/schema.prisma` changed, confirm a new folder exists in `apps/api/prisma/migrations/`. If not, tell the user — don't generate one silently.
 - If checks fail: fix what is clearly caused by this branch; otherwise report the failure. Never claim checks passed if they did not run or failed. Opening the PR with failing checks needs the user's explicit OK, and the PR stays a draft.
 
+## 5a. Reviews and docs
+
+Do this on your own, before opening the PR (skip only for docs/config-only branches):
+
+1. **Code review:** apply `code-review-and-quality` to `git diff origin/main...HEAD`. Fix Critical and Required findings in new commits; leave Nit/Optional for the user to decide.
+2. **Security review:** if the diff touches auth, cookies/JWT, uploads, socket gateways/events, raw SQL, access/membership checks or crypto (`apps/api/src/auth`, `*-storage.service.ts`, `*.gateway.ts`, `$queryRaw`, `apps/web/src/lib/e2ee.ts`, `audioCrypto.ts`…), apply `project-security-review` to those files and fix HIGH-confidence findings.
+3. **Docs:** check that the nearest `CLAUDE.md` files describe the code as it is after this branch (new routes, events, models, flows, env vars). Update them in a `docs(<scope>): ...` commit if the feature commits missed it.
+
+Mention in the PR body (Notes for reviewers) which reviews ran and anything left open.
+
 ## 6. Title and body
 
 - **Title:** `<type>(<scope>): <subject>` per the `commit` skill — describe the dominant change of the *whole branch* (`git log origin/main..HEAD`, `git diff origin/main...HEAD`), not the last commit.

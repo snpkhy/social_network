@@ -1,0 +1,36 @@
+# messages module
+
+Message history, sending, editing, deleting (single and bulk), reactions and pinning. Message content is always end-to-end encrypted.
+
+## Endpoints (`/messages`, all `JwtAuthGuard`)
+
+| Route | Does |
+|-------|------|
+| `GET :chatId` | Full history (member only, `deletedAt = null`, oldest first, **no pagination**) |
+| `PATCH :messageId` / `PATCH bulk/edit` | Edit own message(s): new encrypted payload, sets `editedAt` |
+| `DELETE :messageId` / `DELETE bulk` | Delete own message(s) |
+| `DELETE :messageId/for-everyone` | Any member of a **DIRECT** chat can delete any message in it (including the other person's) |
+| `POST :messageId/reactions` | Toggle an emoji reaction (max 3 per user per message) |
+| `GET :chatId/pinned` | Pinned messages visible to the user |
+| `POST :chatId/pin` | Pin `{ messageId, forEveryone = true, keepPrevious }` — without `keepPrevious` it replaces existing pins of the same scope |
+| `DELETE :chatId/pin/:messageId` | Unpin |
+
+Bulk operations are capped at 100 messages.
+
+## Socket (`messages.gateway.ts`)
+
+- `sendMessage { chatId, encryptedPayload, encryptionIv, encryptionVersion, keyVersion, replyToMessageId?, tempId? }` → `MessagesService.createMessage` → `RealtimeService.emitNewMessage` to the chat room and every member's user room. Emits `error` to the sender on failure.
+- Other changes are broadcast from the controller: `messageUpdated`, `messageReactionsUpdated`, `pinnedMessagesUpdated` (per user, because self-only pins differ).
+
+## Key logic
+
+- `createMessage` stores only the encryption fields — `text` and `mediaUrl` are forced to `undefined`. Do not add plaintext columns back.
+- `assertReplyTarget` — a reply must point to a message in the same chat.
+- `getOwnedMessage` — edits and normal deletes only by the sender.
+- **Delete is always a soft delete for everyone:** in one transaction, reactions are removed, content/encryption fields are nulled, and `deletedAt` is set. The updated row is broadcast as `messageUpdated`. There is no "delete only for me".
+- **Pinning (`pinned-messages.service.ts`):** `forEveryone = true` → `forUserId = null` (visible to all); `false` → `forUserId = <me>` (only me). Unique on `(chatId, messageId, forUserId)`.
+
+## Rules
+
+- Every handler: `assertMember` (directly or via the service) before touching chat data.
+- Voice/video/media messages are created by their own upload modules, not here.
