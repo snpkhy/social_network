@@ -7,31 +7,49 @@ export function formatTime(dateStr: string): string {
   });
 }
 
+const IMAGE_URL_REGEX = /\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i;
+
+export interface ReplyPreviewOptions {
+  includeCaption?: boolean;
+}
+
 export function getReplyPreviewText(
-  replyTarget?: Message | MessageReplyPreview | null,
+  replyTarget?:
+    | ((Message | MessageReplyPreview) & { encryptedPayload?: string | null })
+    | null,
+  options?: ReplyPreviewOptions,
 ): string {
   if (!replyTarget) {
     return "Повідомлення";
   }
 
+  const text = replyTarget.text?.trim() || "";
+  const withCaption = options?.includeCaption && text;
+
   if (replyTarget.videoUrl) {
-    return "📹 Відеоповідомлення";
+    return withCaption ? `📹 ${text}` : "📹 Відеоповідомлення";
   }
 
   if (replyTarget.voiceUrl) {
-    return "🎤 Голосове повідомлення";
+    return withCaption ? `🎤 ${text}` : "🎤 Голосове повідомлення";
   }
 
   if (replyTarget.mediaUrl) {
-    const isImage = replyTarget.mediaUrl.match(
-      /\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i,
-    );
-    return isImage ? "🖼️ Зображення" : "📎 Файл";
+    const isImage = IMAGE_URL_REGEX.test(replyTarget.mediaUrl);
+    if (isImage) {
+      return withCaption ? `🖼️ ${text}` : "🖼️ Зображення";
+    }
+    return withCaption ? `📎 ${text}` : "📎 Файл";
   }
 
-  if (replyTarget.text?.trim()) {
-    return replyTarget.text;
+  if (text) {
+    return text;
+  }
+
+  if ("encryptedPayload" in replyTarget && !replyTarget.encryptedPayload) {
+    return "Повідомлення";
   }
 
   return "[Зашифроване повідомлення]";
 }
+

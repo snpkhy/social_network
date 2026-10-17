@@ -18,14 +18,15 @@ interface PinConfirmModalProps {
 export default function PinConfirmModal({
   isOpen,
   message,
+  hasExistingPins = false,
   otherMemberName,
   isGroup = false,
   onConfirm,
   onClose,
 }: PinConfirmModalProps) {
   const [forEveryone, setForEveryone] = useState(true);
+  const [keepPrevious, setKeepPrevious] = useState(true);
 
-  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -50,7 +51,6 @@ export default function PinConfirmModal({
       }}
     >
       <div className="relative w-full max-w-sm bg-white/90 backdrop-blur-xl rounded-[28px] p-6 shadow-2xl border border-white/60 flex flex-col gap-4 animate-scale-in">
-        {/* Close button */}
         <button
           type="button"
           onClick={onClose}
@@ -59,7 +59,6 @@ export default function PinConfirmModal({
           <X size={18} />
         </button>
 
-        {/* Header Icon & Title */}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-linear-to-tr from-violet-500 to-rose-400 flex items-center justify-center text-white shadow-md shrink-0">
             <Pin size={20} />
@@ -74,7 +73,6 @@ export default function PinConfirmModal({
           </div>
         </div>
 
-        {/* Message Preview Box */}
         <div className="p-3 bg-violet-50/60 rounded-2xl border border-violet-100/80 flex items-start gap-2.5">
           <div className="w-1 self-stretch rounded-full bg-violet-500 shrink-0" />
           <div className="flex-1 min-w-0">
@@ -87,7 +85,6 @@ export default function PinConfirmModal({
           </div>
         </div>
 
-        {/* Checkbox for pinning for everyone vs self */}
         <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-gray-700 select-none py-1">
           <input
             type="checkbox"
@@ -104,7 +101,18 @@ export default function PinConfirmModal({
           </span>
         </label>
 
-        {/* Action Buttons */}
+        {hasExistingPins && (
+          <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-gray-700 select-none py-1">
+            <input
+              type="checkbox"
+              checked={keepPrevious}
+              onChange={(e) => setKeepPrevious(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-400 accent-violet-600 cursor-pointer"
+            />
+            <span>Зберегти попередні закріплені повідомлення</span>
+          </label>
+        )}
+
         <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
@@ -116,7 +124,7 @@ export default function PinConfirmModal({
           <button
             type="button"
             onClick={() => {
-              onConfirm(true, forEveryone);
+              onConfirm(hasExistingPins ? keepPrevious : true, forEveryone);
               onClose();
             }}
             className="flex-1 py-2.5 px-4 rounded-xl bg-linear-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-semibold hover:brightness-110 active:brightness-95 transition-all shadow-md cursor-pointer"
@@ -128,3 +136,4 @@ export default function PinConfirmModal({
     </div>
   );
 }
+
