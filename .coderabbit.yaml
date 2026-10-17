@@ -1,4 +1,4 @@
-language: "uk"
+language: "en-US"
 
 tone_instructions: >
   Use a concise, direct tone.
@@ -44,13 +44,32 @@ reviews:
     # FRONTEND — Next.js
     - path: "apps/web/**"
       instructions: >
-        This is a Next.js frontend using the pages router.
-        Pages should only orchestrate data and not contain business logic.
-        Avoid business logic inside React components.
-        Server-only logic must not leak into client components.
-        Do not suggest global state managers (Redux, Zustand, etc.)
-        unless there is a clear and justified need.
+        This is a Next.js frontend using the App Router (apps/web/src/app)
+        with React 19 and the React Compiler enabled.
+        Pages and layouts should only orchestrate data; business logic
+        belongs in hooks (src/hooks) or src/lib, not inside components.
+        Separate server components from interactive client components;
+        server-only logic must not leak into client components.
+        Client global state is managed with Redux Toolkit (src/store);
+        do not suggest replacing it with another state manager.
+        Do not suggest manual useMemo/useCallback that the React Compiler
+        already handles.
+        End-to-end encryption happens in the client (src/lib/e2ee.ts):
+        never log keys or decrypted content.
         Avoid tight coupling between frontend and backend contracts.
+
+    # MOBILE — Expo / React Native
+    - path: "apps/mobile/**"
+      instructions: >
+        This is a React Native mobile application using Expo.
+        Use functional components and modern React hooks.
+        Ensure UI performance, avoid unnecessary re-renders in lists,
+        and adhere to platform-specific guidelines (iOS / Android).
+        Install packages with `npx expo install` so versions match the Expo SDK.
+        Never edit the generated ios/ and android/ folders; configure native
+        behavior through app.json and config plugins.
+        Store auth tokens and encryption keys in secure storage, never in
+        AsyncStorage, and keep E2EE compatible with the web client.
 
     # MONOREPO / ARCHITECTURE
     - path: "**"

@@ -54,7 +54,9 @@ __pycache__/
 *$py.class
 
 # Agent workspaces (local only)
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/settings.json
 .agent-context/
 
 # Uploaded media (local storage)
