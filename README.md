@@ -8,7 +8,7 @@ A Telegram-style messenger: phone-number sign-up, direct chats with end-to-end e
 | `apps/web` | Next.js 16 (App Router), React 19, Redux Toolkit | 3000 |
 | `apps/mobile` | Expo 58, React Native 0.88 | Expo dev server |
 
-Monorepo with npm workspaces and Turborepo. Shared code lives in `packages/` (`@repo/types` DTOs, ESLint and TypeScript configs).
+Monorepo with npm workspaces and [Nx](https://nx.dev). Shared code lives in `packages/` (`@repo/types` DTOs, ESLint and TypeScript configs).
 
 ## Prerequisites
 
@@ -84,7 +84,8 @@ Builds production images (`docker/api.Dockerfile`, `docker/web.Dockerfile`). Set
 | `npm run check-types` | TypeScript checks |
 | `npm run test` | Unit tests (Jest in the API, Vitest in web) |
 | `npm run format` | Prettier |
-| `npx turbo run lint check-types test --filter='...[origin/main]'` | Only workspaces changed vs `main` |
+| `npx nx affected -t lint check-types test --base=origin/main` | Only projects changed vs `main` (and their dependents) |
+| `npx nx graph` | Interactive project dependency graph |
 
 ### Tests
 
