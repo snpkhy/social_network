@@ -59,22 +59,24 @@ jobs:
           fi
 
   dependencies:
-    name: Vulnerable dependencies (npm audit)
+    name: Vulnerable dependencies (pnpm audit)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # pnpm version comes from package.json -> packageManager
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Summary of all advisories
         run: |
-          npm audit --package-lock-only --json > audit-all.json || true
-          npm audit --omit=dev --package-lock-only --json > audit-prod.json || true
+          pnpm audit --json > audit-all.json || true
+          pnpm audit --prod --json > audit-prod.json || true
           {
-            echo "### npm audit"
+            echo "### pnpm audit"
             echo
             echo "| Scope | Critical | High | Moderate | Low |"
             echo "|---|---|---|---|---|"
@@ -85,7 +87,7 @@ jobs:
             echo "CI fails on high/critical production advisories, except the allowlist in audit-ci.jsonc."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Fail on high/critical production advisories (allowlist in audit-ci.jsonc)
-        run: npx --yes "audit-ci@${AUDIT_CI_VERSION}" --config audit-ci.jsonc
+        run: pnpm dlx "audit-ci@${AUDIT_CI_VERSION}" --config audit-ci.jsonc
 
   sast:
     name: Code scan (Semgrep)
