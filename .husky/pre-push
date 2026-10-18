@@ -1,7 +1,7 @@
 # Lint, type-check and unit-test only the workspaces changed vs origin/main.
 # Emergency bypass: git push --no-verify (CI runs the same checks anyway).
 git fetch --quiet origin main 2>/dev/null || true
-npx nx affected -t lint check-types test --base=origin/main --head=HEAD --output-style=static
+pnpm exec nx affected -t lint check-types test --base=origin/main --head=HEAD --output-style=static
 
 # Keep AGENTS.md / .agents/skills symlinks in sync (when the script exists).
 if [ -x scripts/sync-agent-context.sh ]; then

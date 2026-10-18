@@ -9,7 +9,7 @@
     "react-native": "0.88.0"
   },
   "devDependencies": {
-    "@repo/eslint-config": "*",
+    "@repo/eslint-config": "workspace:*",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.2",
     "typescript": "~5.9.3"
@@ -24,4 +24,3 @@
   },
   "private": true
 }
-

@@ -30,7 +30,7 @@ else
       apps/web/* | tests/* | playwright.config.ts) web=true ;;
       apps/mobile/*) mobile=true ;;
       # Anything every app depends on, or that defines how CI/builds run.
-      packages/* | package.json | package-lock.json | nx.json | tsconfig*.json | .npmrc \
+      packages/* | package.json | pnpm-lock.yaml | pnpm-workspace.yaml | nx.json | tsconfig*.json | .npmrc \
         | .github/workflows/* | scripts/ci-changes.sh | docker/* | docker-compose*.yml \
         | .prettierrc* | .prettierignore | lint-staged.config.mjs | commitlint.config.mjs)
         shared=true ;;
