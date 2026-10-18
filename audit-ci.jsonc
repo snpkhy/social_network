@@ -9,8 +9,6 @@
     // braces <= 3.0.3 (latest), via micromatch -> Metro (Expo / React Native toolchain)
     "GHSA-vfj7-8cjw-p6xm",
     // node-forge <= 1.4.0 (latest), via @expo/code-signing-certificates
-    "GHSA-86w9-cpqp-85rv",
-    // picomatch 4.0.2, pinned exactly by @angular-devkit/core (@nestjs/cli)
-    "GHSA-c2c7-rcm5-vvqj"
+    "GHSA-86w9-cpqp-85rv"
   ]
 }
