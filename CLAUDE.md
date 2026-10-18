@@ -72,6 +72,8 @@ Add the **`ci: full`** label to a PR to run every job anyway (it re-triggers CI 
 
 PRs are labeled automatically by `.github/workflows/labeler.yml` (`.github/labeler.yml`): `area: api`, `area: web`, `area: mobile`, `area: shared`, `area: ci`, `area: docs`. These labels are informational; only `ci: full` changes what CI runs.
 
+Every job installs the npm version from `package.json` → `packageManager` (npm 11) before `npm ci`. Node 22 ships npm 10, which accepts lockfiles that npm 11 rejects, so without this an out-of-sync `package-lock.json` reaches `main` unnoticed. Merge Dependabot PRs one at a time for the same reason.
+
 Workflow rules: pin every action to a full commit SHA with a version comment, set `persist-credentials: false` on `actions/checkout`, pass untrusted values (PR title, branch names) through `env`, never interpolate them into `run:`.
 
 ## Conventions
