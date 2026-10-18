@@ -55,7 +55,8 @@ updates:
       dev-tooling:
         dependency-type: "development"
         patterns:
-          - "turbo"
+          - "nx"
+          - "@nx/*"
           - "typescript"
           - "prettier"
           - "eslint"

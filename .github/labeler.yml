@@ -28,7 +28,7 @@
             ".husky/**",
             "docker/**",
             "docker-compose*.yml",
-            "turbo.json",
+            "nx.json",
             "scripts/**",
           ]
 
