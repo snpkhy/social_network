@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { RegisterDto, UpdateProfileDto } from '@repo/types';
-import { PrismaService } from 'prisma/prisma.service';
+import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma, User } from 'src/generated/prisma';
 import type { MemoryUploadedFile } from './uploaded-file.type';
 import { AvatarStorageService } from './avatar-storage.service';

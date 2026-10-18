@@ -17,6 +17,7 @@ src/
   media-messages/      photo/file upload                                                          → media-messages/CLAUDE.md
   voice-messages/      voice note upload                                                          → voice-messages/CLAUDE.md
   video-messages/      round video note upload                                                    → video-messages/CLAUDE.md
+  prisma/              PrismaModule (global) + PrismaService (Prisma client with the pg adapter)
   common/utils/        mime.utils.ts — MIME → extension map shared by upload services
   generated/prisma/    Prisma client output — generated, never edit or review
 prisma/                schema.prisma + migrations                                                → prisma/CLAUDE.md
@@ -51,6 +52,7 @@ See `apps/api/.env.example`.
 - Controllers thin, logic in services, Prisma only in services. Gateways must not use Prisma directly.
 - Every chat-scoped operation must call `ChatsService.assertMember(chatId, userId)` (or an equivalent ownership check) — this is the main IDOR defence.
 - Inputs via DTO classes with `class-validator` (shared ones in `packages/types`). Gateway payloads are currently plain typed objects — validate manually.
+- Import Prisma via `src/prisma/prisma.service` / `src/prisma/prisma.module`. Never `prisma/...` — it collides with the `prisma` npm package, and webpack then leaves it as an external `require` that fails at runtime.
 - Raw SQL only via tagged `$queryRaw\`...\`` (parameterized). Never `$queryRawUnsafe` with user input.
 - New upload types: reuse `common/utils/mime.utils.ts`, store under `uploads/<kind>/<chatId>/` with a random filename.
 

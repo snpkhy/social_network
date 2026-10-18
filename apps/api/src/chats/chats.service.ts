@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { PrismaService } from 'prisma/prisma.service';
+import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma';
 import { SyncChatEncryptionDto } from './dto/sync-chat-encryption.dto';
 import { RealtimeService } from 'src/realtime/realtime.service';
