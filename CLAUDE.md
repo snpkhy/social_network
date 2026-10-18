@@ -6,7 +6,7 @@ This is the root context file for every AI agent working in this repo (Claude Co
 
 ## Monorepo map
 
-npm workspaces + Turborepo (a move to Nx is planned — update commands here when it happens).
+npm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents.
 
 | Path | What | Context |
 |------|------|---------|
@@ -29,7 +29,9 @@ docker compose -f docker-compose.dev.yml up      # full stack with hot reload: p
 npm run dev                                      # api + web locally (needs postgres + apps/api/.env)
 npm run mobile | mobile:ios | mobile:android     # Expo dev server
 npm run lint && npm run check-types && npm run test   # lint only reports; api auto-fix: npm run lint:fix --workspace api-nest
-npx turbo run lint check-types test --filter='...[origin/main]'   # only affected workspaces (same as the pre-push hook)
+npx nx affected -t lint check-types test --base=origin/main   # only affected projects (same as the pre-push hook)
+npx nx run web:dev | npx nx run api-nest:test:e2e                 # one target of one project
+npx nx graph                                                      # project dependency graph in the browser
 npx playwright test                              # e2e (starts web dev server itself)
 cd apps/api && npx prisma migrate dev --name <change>             # new migration after schema edit
 ```
@@ -52,7 +54,7 @@ Parallel jobs on every PR and push to `main` (a newer push cancels the PR's prev
 |-----|----------------|
 | Detect changes | classifies changed files (see the table below) |
 | PR conventions | PR title and every commit pass commitlint (skipped for Dependabot); agent-context symlinks in sync |
-| Lint, types, unit tests | `turbo run lint check-types test` — only changed workspaces and their dependents on PRs, all on `main` |
+| Lint, types, unit tests | `nx affected -t lint check-types test` on PRs (changed projects + dependents), `nx run-many` for all on `main` |
 | API e2e + migration drift | `prisma migrate diff` fails if `schema.prisma` changed without a migration, then API e2e tests |
 | Build + Playwright e2e | production build of api + web, Playwright against them |
 | Mobile (Expo doctor) | informational only — Expo patch releases would otherwise turn CI red |
@@ -64,7 +66,7 @@ Which jobs a PR runs:
 | `apps/api/**` | ✓ | ✓ | ✓ (web e2e uses the real API) | — |
 | `apps/web/**`, `tests/**`, `playwright.config.ts` | ✓ | — | ✓ | — |
 | `apps/mobile/**` | ✓ | — | — | ✓ |
-| `packages/**`, `package*.json`, `turbo.json`, `tsconfig*.json`, `.github/workflows/**`, `scripts/ci-changes.sh`, `docker*`, lint/format configs | ✓ all | ✓ | ✓ | ✓ |
+| `packages/**`, `package*.json`, `nx.json`, `tsconfig*.json`, `.github/workflows/**`, `scripts/ci-changes.sh`, `docker*`, lint/format configs | ✓ all | ✓ | ✓ | ✓ |
 | anything else (`.claude/`, `.agents/`, `scripts/`, …) | ✓ | — | — | — |
 | only `*.md` / `*.example` | — | — | — | — |
 
@@ -124,7 +126,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 
 1. Run `code-review-and-quality` on the branch diff and fix Critical / Required findings.
 2. If the branch touches any security-sensitive area from the table above, run `project-security-review` on those files and fix HIGH-confidence findings.
-3. Make sure affected checks pass (`npx turbo run lint check-types test --filter='...[origin/main]'`).
+3. Make sure affected checks pass (`npx nx affected -t lint check-types test --base=origin/main`).
 
 ### 5. Opening the PR
 

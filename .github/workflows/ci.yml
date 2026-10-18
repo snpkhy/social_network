@@ -127,9 +127,9 @@ jobs:
           FULL: "${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci: full') }}"
         run: |
           if [ "$FULL" = "true" ]; then
-            npx turbo run lint check-types test
+            npx nx run-many -t lint check-types test
           else
-            npx turbo run lint check-types test --filter="...[$BASE_SHA]"
+            npx nx affected -t lint check-types test --base="$BASE_SHA" --head=HEAD
           fi
 
   api-e2e:
@@ -187,7 +187,7 @@ jobs:
           exit "$status"
 
       - name: API e2e tests
-        run: npx turbo run test:e2e --filter=api-nest
+        run: npx nx run api-nest:test:e2e
 
   web-e2e:
     name: Build + Playwright e2e
@@ -230,7 +230,7 @@ jobs:
         run: npx prisma migrate deploy
 
       - name: Build apps for production
-        run: npx turbo run build
+        run: npx nx run-many -t build
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps

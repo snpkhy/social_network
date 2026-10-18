@@ -12,7 +12,7 @@ Shared DTO classes with `class-validator` decorators, used by the API (request v
 
 ## `@repo/ui` (`packages/ui`)
 
-Turborepo starter components (`button`, `card`, `code`). Not used by the apps yet; web components live in `apps/web/src/components`.
+Starter components from the original Turborepo template (`button`, `card`, `code`). Not used by the apps yet; web components live in `apps/web/src/components`.
 
 ## `@repo/eslint-config`, `@repo/typescript-config`
 

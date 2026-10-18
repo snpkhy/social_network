@@ -45,10 +45,9 @@ On conflicts, stop and show them to the user; resolve only with their agreement.
 Run checks only for affected workspaces (the Husky `pre-push` hook runs the same command on `git push`, so a failing push means these checks failed):
 
 ```bash
-npx turbo run lint check-types test --filter='...[origin/main]'
+npx nx affected -t lint check-types test --base=origin/main
 ```
 
-(After the move to Nx: `npx nx affected -t lint check-types test --base=origin/main`.)
 
 - `lint` only reports. To auto-fix, run `npm run lint:fix --workspace api-nest` (or `eslint --fix` in the workspace) and commit the result as `style(<scope>): apply lint fixes`.
 - If `apps/api/prisma/schema.prisma` changed, confirm a new folder exists in `apps/api/prisma/migrations/`. If not, tell the user — don't generate one silently.

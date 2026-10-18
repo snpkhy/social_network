@@ -5,7 +5,7 @@
 #   scripts/ci-changes.sh origin/main HEAD
 #
 # Prints key=value lines (and appends them to $GITHUB_OUTPUT when set):
-#   quality   lint / type-check / unit tests (turbo, affected workspaces only)
+#   quality   lint / type-check / unit tests (nx affected)
 #   api_e2e   API e2e + Prisma migration drift
 #   web_e2e   production build + Playwright (web talks to the real API, so API changes count)
 #   mobile    expo-doctor
@@ -30,7 +30,7 @@ else
       apps/web/* | tests/* | playwright.config.ts) web=true ;;
       apps/mobile/*) mobile=true ;;
       # Anything every app depends on, or that defines how CI/builds run.
-      packages/* | package.json | package-lock.json | turbo.json | tsconfig*.json | .npmrc \
+      packages/* | package.json | package-lock.json | nx.json | tsconfig*.json | .npmrc \
         | .github/workflows/* | scripts/ci-changes.sh | docker/* | docker-compose*.yml \
         | .prettierrc* | .prettierignore | lint-staged.config.mjs | commitlint.config.mjs)
         shared=true ;;

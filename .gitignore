@@ -72,3 +72,8 @@ apps/api/uploads/
 #Для антигравити
 GEMINI.md
 docs/ai-context
+
+
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
