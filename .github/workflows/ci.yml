@@ -252,10 +252,16 @@ jobs:
           persist-credentials: false
       - name: Build API image
         run: docker build -f docker/api.Dockerfile -t social-network-api:ci .
-      - name: API image resolves its runtime dependencies
+      - name: API image starts
+        # No database here: Prisma connects lazily, so a successful start proves
+        # that every runtime module resolves inside the image.
         run: |
-          docker run --rm --entrypoint node social-network-api:ci -e "for (const m of ['@nestjs/core', '@prisma/client', 'class-validator', 'bcryptjs', 'dotenv/config', 'socket.io']) require(m); console.log('api deps ok')"
           docker run --rm --entrypoint ./node_modules/.bin/prisma social-network-api:ci --version
+          docker run --rm -e DATABASE_URL -e JWT_SECRET -e JWT_REFRESH_SECRET \
+            -e TWILIO_ACCOUNT_SID -e TWILIO_AUTH_TOKEN -e TWILIO_VERIFY_SERVICE_SID -e CLIENT_URL -e PORT \
+            --entrypoint sh social-network-api:ci -c 'timeout 20 node dist/main.js' > api-start.log 2>&1 || true
+          grep -q "Nest application successfully started" api-start.log || { cat api-start.log; exit 1; }
+          echo "API started inside the image"
       - name: Build web image
         run: docker build -f docker/web.Dockerfile -t social-network-web:ci .
       - name: Build dev image
