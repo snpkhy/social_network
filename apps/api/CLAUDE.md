@@ -56,9 +56,9 @@ See `apps/api/.env.example`.
 
 ## Testing
 
-- Unit: `npm run test --workspace api-nest` (Jest, `*.spec.ts` next to the code).
-- E2E: `npm run test:e2e --workspace api-nest` (needs a running Postgres + env, see CI).
-- Lint runs `eslint --fix` — it rewrites files.
+- Unit: `pnpm --filter api-nest test` (Jest, `*.spec.ts` next to the code).
+- E2E: `pnpm --filter api-nest test:e2e` (needs a running Postgres + env, see CI).
+- `lint` only reports; `pnpm --filter api-nest lint:fix` auto-fixes.
 
 ## Known gaps
 

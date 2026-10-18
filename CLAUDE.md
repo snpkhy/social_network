@@ -6,7 +6,7 @@ This is the root context file for every AI agent working in this repo (Claude Co
 
 ## Monorepo map
 
-npm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents.
+pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents.
 
 | Path | What | Context |
 |------|------|---------|
@@ -26,14 +26,14 @@ npm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pac
 
 ```bash
 docker compose -f docker-compose.dev.yml up      # full stack with hot reload: postgres :5432, api :8000, web :3000
-npm run dev                                      # api + web locally (needs postgres + apps/api/.env)
-npm run mobile | mobile:ios | mobile:android     # Expo dev server
-npm run lint && npm run check-types && npm run test   # lint only reports; api auto-fix: npm run lint:fix --workspace api-nest
-npx nx affected -t lint check-types test --base=origin/main   # only affected projects (same as the pre-push hook)
-npx nx run web:dev | npx nx run api-nest:test:e2e                 # one target of one project
-npx nx graph                                                      # project dependency graph in the browser
-npx playwright test                              # e2e (starts web dev server itself)
-cd apps/api && npx prisma migrate dev --name <change>             # new migration after schema edit
+pnpm dev                                      # api + web locally (needs postgres + apps/api/.env)
+pnpm mobile | mobile:ios | mobile:android     # Expo dev server
+pnpm lint && pnpm check-types && pnpm test   # lint only reports; api auto-fix: pnpm --filter api-nest lint:fix
+pnpm nx affected -t lint check-types test --base=origin/main   # only affected projects (same as the pre-push hook)
+pnpm nx run web:dev | pnpm nx run api-nest:test:e2e                 # one target of one project
+pnpm nx graph                                                      # project dependency graph in the browser
+pnpm exec playwright test                              # e2e (starts web dev server itself)
+cd apps/api && pnpm exec prisma migrate dev --name <change>             # new migration after schema edit
 ```
 
 Full setup instructions are in [`README.md`](README.md).
@@ -74,7 +74,7 @@ Add the **`ci: full`** label to a PR to run every job anyway (it re-triggers CI 
 
 PRs are labeled automatically by `.github/workflows/labeler.yml` (`.github/labeler.yml`): `area: api`, `area: web`, `area: mobile`, `area: shared`, `area: ci`, `area: docs`. These labels are informational; only `ci: full` changes what CI runs.
 
-Every job installs the npm version from `package.json` → `packageManager` (npm 11) before `npm ci`. Node 22 ships npm 10, which accepts lockfiles that npm 11 rejects, so without this an out-of-sync `package-lock.json` reaches `main` unnoticed. Merge Dependabot PRs one at a time for the same reason.
+Every job installs pnpm with `pnpm/action-setup` (version from `package.json` → `packageManager`) and runs `pnpm install --frozen-lockfile`, which fails when `pnpm-lock.yaml` doesn't match the `package.json` files. Merge Dependabot PRs one at a time so each one is rebased onto the previous lockfile.
 
 Workflow rules: pin every action to a full commit SHA with a version comment, set `persist-credentials: false` on `actions/checkout`, pass untrusted values (PR title, branch names) through `env`, never interpolate them into `run:`.
 
@@ -84,11 +84,11 @@ Workflow rules: pin every action to a full commit SHA with a version comment, se
 - Commits: Conventional Commits — see `.claude/skills/commit/SKILL.md`.
 - API: thin controllers, business logic in services, Prisma only in services, DTOs with `class-validator`, auth via guards. Gateways must not use Prisma directly.
 - Web: pages orchestrate, logic lives in hooks/`lib`, server-only code never in client components.
-- Never commit `.env*` (except `.env.example`) or `apps/api/uploads/`. The generated Prisma client in `apps/api/src/generated/prisma` **is** committed — regenerate it with `npx prisma generate` after schema changes, never edit it by hand.
+- Never commit `.env*` (except `.env.example`) or `apps/api/uploads/`. The generated Prisma client in `apps/api/src/generated/prisma` **is** committed — regenerate it with `pnpm exec prisma generate` after schema changes, never edit it by hand.
 
 ## Git hooks (Husky)
 
-Installed by `npm install` (`prepare: husky`). They run for every agent and every human:
+Installed by `pnpm install` (`prepare: husky`). They run for every agent and every human:
 
 | Hook | Runs | Config |
 |------|------|--------|
@@ -126,7 +126,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 
 1. Run `code-review-and-quality` on the branch diff and fix Critical / Required findings.
 2. If the branch touches any security-sensitive area from the table above, run `project-security-review` on those files and fix HIGH-confidence findings.
-3. Make sure affected checks pass (`npx nx affected -t lint check-types test --base=origin/main`).
+3. Make sure affected checks pass (`pnpm nx affected -t lint check-types test --base=origin/main`).
 
 ### 5. Opening the PR
 
@@ -142,7 +142,7 @@ The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR un
 | Job | Tool | Fails when |
 |-----|------|-----------|
 | Secrets | gitleaks (`.gitleaks.toml`) | a secret appears in the PR's commits (full history on `main` / weekly) |
-| Dependencies | `npm audit` via audit-ci (`audit-ci.jsonc`) | a high/critical production advisory that isn't in the allowlist (only advisories with no patched release belong there; full counts in the job summary) |
+| Dependencies | `pnpm audit` via audit-ci (`audit-ci.jsonc`) | a high/critical production advisory that isn't in the allowlist (only advisories with no patched release belong there; full counts in the job summary) |
 | Code scan | Semgrep OSS (TypeScript, Node, React, OWASP, JWT rules) | a new ERROR-severity finding (PRs compare against the base commit); warnings are reported only |
 | Dockerfiles | hadolint | an error-level issue in `docker/*.Dockerfile` |
 | Workflows | actionlint + zizmor | a broken workflow, an unpinned action, or an injection/credential risk |

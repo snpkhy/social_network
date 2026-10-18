@@ -8,11 +8,11 @@ A Telegram-style messenger: phone-number sign-up, direct chats with end-to-end e
 | `apps/web` | Next.js 16 (App Router), React 19, Redux Toolkit | 3000 |
 | `apps/mobile` | Expo 58, React Native 0.88 | Expo dev server |
 
-Monorepo with npm workspaces and [Nx](https://nx.dev). Shared code lives in `packages/` (`@repo/types` DTOs, ESLint and TypeScript configs).
+Monorepo with pnpm workspaces and [Nx](https://nx.dev). Shared code lives in `packages/` (`@repo/types` DTOs, ESLint and TypeScript configs).
 
 ## Prerequisites
 
-- Node.js 22 (same as CI and Docker images) and npm 11
+- Node.js 22 (same as CI and Docker images) and pnpm 12 (`npm install -g pnpm@12` or `brew install pnpm`); pnpm switches to the exact version pinned in `package.json` → `packageManager` automatically
 - Docker Desktop (for PostgreSQL, or for the whole stack)
 - For mobile: the Expo Go app on a phone, or Xcode / Android Studio simulators
 
@@ -33,7 +33,7 @@ Migrations run automatically on API start. After adding or updating dependencies
 ## Running locally without Docker for the apps
 
 ```bash
-npm install
+pnpm install
 
 # 1. Database (Docker just for Postgres)
 docker compose -f docker-compose.dev.yml up -d postgres
@@ -42,10 +42,10 @@ docker compose -f docker-compose.dev.yml up -d postgres
 cp apps/api/.env.example apps/api/.env
 
 # 3. Prisma client + migrations
-cd apps/api && npx prisma generate && npx prisma migrate deploy && cd ../..
+cd apps/api && pnpm exec prisma generate && pnpm exec prisma migrate deploy && cd ../..
 
 # 4. API + web with hot reload
-npm run dev
+pnpm dev
 ```
 
 The web app reads `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
@@ -59,9 +59,9 @@ Open http://localhost:3000, register with any valid phone number, and enter **an
 ## Mobile app
 
 ```bash
-npm run mobile          # Expo dev server — scan the QR code with Expo Go
-npm run mobile:ios      # iOS simulator
-npm run mobile:android  # Android emulator
+pnpm mobile          # Expo dev server — scan the QR code with Expo Go
+pnpm mobile:ios      # iOS simulator
+pnpm mobile:android  # Android emulator
 ```
 
 The mobile app is an early skeleton; see [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md) for the plan and the rules for porting web features.
@@ -78,31 +78,31 @@ Builds production images (`docker/api.Dockerfile`, `docker/web.Dockerfile`). Set
 
 | Command | What it does |
 |---------|--------------|
-| `npm run dev` | API + web in watch mode |
-| `npm run build` | Build all apps |
-| `npm run lint` | ESLint in every workspace (the API lint auto-fixes) |
-| `npm run check-types` | TypeScript checks |
-| `npm run test` | Unit tests (Jest in the API, Vitest in web) |
-| `npm run format` | Prettier |
-| `npx nx affected -t lint check-types test --base=origin/main` | Only projects changed vs `main` (and their dependents) |
-| `npx nx graph` | Interactive project dependency graph |
+| `pnpm dev` | API + web in watch mode |
+| `pnpm build` | Build all apps |
+| `pnpm lint` | ESLint in every workspace (reports only; API auto-fix: `pnpm --filter api-nest lint:fix`) |
+| `pnpm check-types` | TypeScript checks |
+| `pnpm test` | Unit tests (Jest in the API, Vitest in web) |
+| `pnpm format` | Prettier |
+| `pnpm nx affected -t lint check-types test --base=origin/main` | Only projects changed vs `main` (and their dependents) |
+| `pnpm nx graph` | Interactive project dependency graph |
 
 ### Tests
 
 ```bash
-npm run test                                   # unit tests
-npm run test:e2e --workspace api-nest          # API e2e (needs Postgres + apps/api/.env)
-npx playwright install                         # once
-npx playwright test                            # web e2e — starts the web dev server; the API must be running
+pnpm test                                   # unit tests
+pnpm --filter api-nest test:e2e          # API e2e (needs Postgres + apps/api/.env)
+pnpm exec playwright install                         # once
+pnpm exec playwright test                            # web e2e — starts the web dev server; the API must be running
 ```
 
 ### Security checks
 
-CI runs a separate **Security** workflow on every PR and weekly: gitleaks (secrets), `npm audit` (vulnerable dependencies), Semgrep (code patterns), hadolint (Dockerfiles), actionlint + zizmor (workflows). Run the same locally:
+CI runs a separate **Security** workflow on every PR and weekly: gitleaks (secrets), `pnpm audit` (vulnerable dependencies), Semgrep (code patterns), hadolint (Dockerfiles), actionlint + zizmor (workflows). Run the same locally:
 
 ```bash
 gitleaks git --config .gitleaks.toml .                  # brew install gitleaks
-npm audit --omit=dev
+pnpm audit --prod
 ```
 
 Details and thresholds: [`CLAUDE.md` → Security checks in CI](CLAUDE.md#security-checks-in-ci).
@@ -111,8 +111,8 @@ Details and thresholds: [`CLAUDE.md` → Security checks in CI](CLAUDE.md#securi
 
 ```bash
 cd apps/api
-npx prisma migrate dev --name <describe_change>   # after editing prisma/schema.prisma
-npx prisma studio                                 # browse data
+pnpm exec prisma migrate dev --name <describe_change>   # after editing prisma/schema.prisma
+pnpm exec prisma studio                                 # browse data
 ```
 
 ## Project structure
@@ -136,7 +136,7 @@ Every app and most modules have a `CLAUDE.md` (with an identical `AGENTS.md` nex
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) in English — `feat(chat): add message pinning`, `fix(auth): reject expired refresh tokens`. Full rules: [`.claude/skills/commit/SKILL.md`](.claude/skills/commit/SKILL.md).
 - **Pull requests:** English title in the same format, body from the PR template with concrete "How to test" steps. CodeRabbit reviews every non-draft PR; CI runs PR-convention checks, lint, type checks, unit tests, a Prisma migration-drift check, API e2e and Playwright tests in parallel jobs — on PRs only the jobs the changed files need (add the `ci: full` label to run everything). PRs get `area: …` labels automatically.
 - **Docs:** update the nearest `CLAUDE.md` when you change a flow, module, route, socket event or model.
-- **Git hooks** (installed by `npm install`): `pre-commit` lints/formats staged files and scans them for secrets (install [gitleaks](https://github.com/gitleaks/gitleaks): `brew install gitleaks`), `commit-msg` enforces Conventional Commits, `pre-push` runs lint, type checks and unit tests for changed workspaces. Details: [`CLAUDE.md` → Git hooks](CLAUDE.md#git-hooks-husky).
+- **Git hooks** (installed by `pnpm install`): `pre-commit` lints/formats staged files and scans them for secrets (install [gitleaks](https://github.com/gitleaks/gitleaks): `brew install gitleaks`), `commit-msg` enforces Conventional Commits, `pre-push` runs lint, type checks and unit tests for changed workspaces. Details: [`CLAUDE.md` → Git hooks](CLAUDE.md#git-hooks-husky).
 
 ## Working with AI agents
 
