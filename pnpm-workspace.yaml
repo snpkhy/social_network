@@ -19,3 +19,7 @@ packageExtensions:
   eslint-config-next:
     peerDependencies:
       next: "*"
+
+overrides:
+  body-parser: ^2.4.0
+  undici: ^7.30.1

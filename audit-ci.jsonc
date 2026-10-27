@@ -6,9 +6,11 @@
   // Advisories with no patched release yet. Remove each entry as soon as a fix ships
   // (audit-ci warns when an allowlisted advisory no longer applies).
   "allowlist": [
-    // braces <= 3.0.3 (latest), via micromatch -> Metro (Expo / React Native toolchain)
-    "GHSA-vfj7-8cjw-p6xm",
     // node-forge <= 1.4.0 (latest), via @expo/code-signing-certificates
-    "GHSA-86w9-cpqp-85rv"
+    "GHSA-86w9-cpqp-85rv",
+    // zod < 4.6.6 (latest v3 is 3.25.76), via @expo/cli (Expo 58)
+    "GHSA-mrhx-c7xc-m3w5",
+    // multer 2.2.0 - 2.4.0 (fixed in 2.5.0), pinned by @nestjs/platform-express 11.x
+    "GHSA-q7qp-rjg7-q26m"
   ]
 }
