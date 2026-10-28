@@ -158,7 +158,7 @@ Rules: update the plan in the same PR as the work it describes; when a decision 
 
 Active plans:
 
-- [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md) — native iOS/Android app with React Native (Expo); blocked on the E2EE multi-device decision.
+- [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md) — one Expo app for iOS, Android and web (replaces the Next.js UI after a comparison gate); blocked on the E2EE multi-device decision.
 
 ## Security checks in CI
 
