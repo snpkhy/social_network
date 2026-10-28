@@ -31,7 +31,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: "npx nx run web:dev",
+    command: "pnpm exec nx run web:dev",
     cwd: rootDir,
     url: "http://localhost:3000",
     reuseExistingServer: true,

@@ -1,6 +1,6 @@
 # apps/web — Next.js frontend
 
-Next.js 16 App Router, React 19 with the React Compiler (`reactCompiler: true`), Redux Toolkit, axios, socket.io-client, Web Crypto for E2EE, WebRTC for calls. Dev server: `npm run dev --workspace web` → http://localhost:3000 (webpack mode). Built as `output: "standalone"` for Docker.
+Next.js 16 App Router, React 19 with the React Compiler (`reactCompiler: true`), Redux Toolkit, axios, socket.io-client, Web Crypto for E2EE, WebRTC for calls. Dev server: `pnpm --filter web dev` → http://localhost:3000 (webpack mode). Built as `output: "standalone"` for Docker.
 
 ## Layout
 
@@ -47,5 +47,5 @@ Feature folders with real logic have their own `CLAUDE.md`: `components/chat`, `
 
 ## Testing
 
-- Unit/component: Vitest + Testing Library (`npm run test --workspace web`, `__tests__/` next to the code).
-- E2E: Playwright from the repo root (`npx playwright test`, specs in `/tests`); it starts the web dev server itself, the API must be running.
+- Unit/component: Vitest + Testing Library (`pnpm --filter web test`, `__tests__/` next to the code).
+- E2E: Playwright from the repo root (`pnpm exec playwright test`, specs in `/tests`); it starts the web dev server itself, the API must be running.

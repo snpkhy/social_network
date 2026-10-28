@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RealtimeService } from './realtime.service';
 import { UserPresenceService } from './user-presence.service';
-import { PrismaModule } from 'prisma/prisma.module';
+import { PrismaModule } from 'src/prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],

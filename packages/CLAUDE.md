@@ -16,4 +16,4 @@ Starter components from the original Turborepo template (`button`, `card`, `code
 
 ## `@repo/eslint-config`, `@repo/typescript-config`
 
-Shared ESLint flat configs and base `tsconfig`s. Changes here affect lint/type-check in every app — run `npm run lint && npm run check-types` from the root after editing.
+Shared ESLint flat configs and base `tsconfig`s. Changes here affect lint/type-check in every app — run `pnpm lint && pnpm check-types` from the root after editing.

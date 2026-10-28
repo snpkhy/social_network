@@ -21,10 +21,10 @@ PostgreSQL 16, Prisma 7 with `prisma.config.ts` (reads `DATABASE_URL`). Client i
 ```bash
 cd apps/api
 # 1. edit schema.prisma
-npx prisma migrate dev --name <snake_case_change>   # creates prisma/migrations/<timestamp>_<name>/ and regenerates the client
-npx prisma generate                                  # only regenerate the client
-npx prisma migrate deploy                            # apply migrations (Docker/CI do this on start)
-npx prisma studio                                    # browse data
+pnpm exec prisma migrate dev --name <snake_case_change>   # creates prisma/migrations/<timestamp>_<name>/ and regenerates the client
+pnpm exec prisma generate                                  # only regenerate the client
+pnpm exec prisma migrate deploy                            # apply migrations (Docker/CI do this on start)
+pnpm exec prisma studio                                    # browse data
 ```
 
 ## Rules

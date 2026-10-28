@@ -10,9 +10,9 @@ Adapted from [addyosmani/agent-skills `code-review-and-quality`](https://github.
 ## Project Context
 
 - **What to review:** if the user doesn't name a target, review the current branch against `main` — `git diff main...HEAD` plus uncommitted changes (`git diff HEAD`). For a PR number use `gh pr diff <n>`.
-- **Monorepo:** npm workspaces + Nx, TypeScript only. `apps/api` (NestJS + Prisma + Socket.IO), `apps/web` (Next.js App Router + Redux), `apps/mobile` (Expo + React Native — apply `vercel-react-native-skills` and the Expo plugin skills), shared DTOs in `packages/types`, UI in `packages/ui`. Skip `apps/api/src/generated/` (Prisma output).
+- **Monorepo:** pnpm workspaces + Nx, TypeScript only. `apps/api` (NestJS + Prisma + Socket.IO), `apps/web` (Next.js App Router + Redux), `apps/mobile` (Expo + React Native — apply `vercel-react-native-skills` and the Expo plugin skills), shared DTOs in `packages/types`, UI in `packages/ui`. Skip `apps/api/src/generated/` (Prisma output).
 - **Conventions to check against:** neighbouring code in the same module, `packages/eslint-config`, Prettier (root `format` script), `.coderabbit.yaml`. Comments in this codebase are often in Ukrainian — that is intended, not a finding.
-- **Verification commands (root):** `npm run lint`, `npm run check-types`, `npm run test` (Jest in api, Vitest in web, via Nx), `npx playwright test` (e2e in `tests/`).
+- **Verification commands (root):** `pnpm lint`, `pnpm check-types`, `pnpm test` (Jest in api, Vitest in web, via Nx), `pnpm exec playwright test` (e2e in `tests/`).
 - **Security axis:** for anything touching auth, uploads, WebSocket gateways, raw SQL or access control, apply the `project-security-review` skill to those files and include its findings.
 - **Performance axis:** see `references/performance-checklist.md`; for this app watch especially for N+1 Prisma queries in chat/message lists, unpaginated message history, and socket broadcasts to too-wide rooms.
 
@@ -297,7 +297,7 @@ Part of code review is dependency review:
 1. Does the existing stack solve this? (Often it does.)
 2. How large is the dependency? (Check bundle impact.)
 3. Is it actively maintained? (Check last commit, open issues.)
-4. Does it have known vulnerabilities? (`npm audit`)
+4. Does it have known vulnerabilities? (`pnpm audit`)
 5. What's the license? (Must be compatible with the project.)
 
 **Rule:** Prefer standard library and existing utilities over new dependencies. Every dependency is a liability.
@@ -310,7 +310,7 @@ Part of code review is dependency review:
 4. **Mind the transitive graph.** Most installed packages are ones nobody chose directly. Review the lockfile diff, not just `package.json`; a single direct bump can pull in dozens of indirect changes.
 5. **Keep the lockfile honest.** Commit it, review its diff, and never hand-edit it. The lockfile is the thing that actually pins what ships.
 
-For triaging `npm audit` findings and supply-chain risk (typosquatting, compromised maintainers), follow the `project-security-review` skill (`references/supply-chain.md`) — this section covers the upgrade *workflow*, that one covers the security verdict.
+For triaging `pnpm audit` findings and supply-chain risk (typosquatting, compromised maintainers), follow the `project-security-review` skill (`references/supply-chain.md`) — this section covers the upgrade *workflow*, that one covers the security verdict.
 
 ## The Review Checklist
 

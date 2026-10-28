@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'prisma/prisma.service';
+import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
 import { VoiceStorageService } from './voice-storage.service';
 import type { MemoryUploadedFile } from '../users/uploaded-file.type';

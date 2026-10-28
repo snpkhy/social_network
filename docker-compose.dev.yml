@@ -3,14 +3,14 @@
 #
 #   docker compose -f docker-compose.dev.yml up
 #
-# Залежності запечені в dev-образ (npm ci) і копіюються в named volumes
+# Залежності запечені в dev-образ (pnpm install) і копіюються в named volumes
 # при першому старті. ВАЖЛИВО: кожен node_modules (кореневий і вкладені
 # у workspace-пакетах) замаскований volume-ом — хостові macOS-бінарники
 # не потрапляють у контейнер, а контейнер не пише в хостові папки.
 #
 # Додав/оновив залежності? Перезбери образ і онови volumes:
 #   docker compose -f docker-compose.dev.yml up --build
-# (npm install на старті доставить різницю у volumes)
+# (pnpm install на старті доставить різницю у volumes)
 services:
   postgres:
     image: postgres:16-alpine
@@ -34,11 +34,11 @@ services:
       context: .
       dockerfile: docker/dev.Dockerfile
     command: >
-      sh -c "npm install
+      sh -c "pnpm install --frozen-lockfile
       && cd apps/api
-      && npx prisma generate
-      && npx prisma migrate deploy
-      && npm run start:dev"
+      && pnpm exec prisma generate
+      && pnpm exec prisma migrate deploy
+      && pnpm run start:dev"
     ports:
       - "8000:8000"
     environment:
@@ -58,6 +58,7 @@ services:
       - api_mobile_nm:/app/apps/mobile/node_modules
       - api_ui_nm:/app/packages/ui/node_modules
       - api_eslint_nm:/app/packages/eslint-config/node_modules
+      - api_types_nm:/app/packages/types/node_modules
       # dist навмисно БЕЗ volume: nest на старті видаляє його (deleteOutDir),
       # а точку монтування видалити не можна (EBUSY). JS платформонезалежний.
       - api_uploads:/app/apps/api/uploads
@@ -70,8 +71,8 @@ services:
       context: .
       dockerfile: docker/dev.Dockerfile
     command: >
-      sh -c "npm install
-      && npm run dev --workspace web"
+      sh -c "pnpm install --frozen-lockfile
+      && pnpm --filter web dev"
     ports:
       - "3000:3000"
     environment:
@@ -87,6 +88,7 @@ services:
       - web_mobile_nm:/app/apps/mobile/node_modules
       - web_ui_nm:/app/packages/ui/node_modules
       - web_eslint_nm:/app/packages/eslint-config/node_modules
+      - web_types_nm:/app/packages/types/node_modules
       - web_next:/app/apps/web/.next
     depends_on:
       - api
@@ -100,11 +102,12 @@ volumes:
   api_mobile_nm:
   api_ui_nm:
   api_eslint_nm:
+  api_types_nm:
   web_root_nm:
   web_web_nm:
   web_api_nm:
   web_mobile_nm:
   web_ui_nm:
   web_eslint_nm:
+  web_types_nm:
   web_next:
-

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.13.0",
-    "@repo/types": "*",
+    "@repo/types": "workspace:*",
     "@types/three": "^0.186.0",
     "axios": "^1.20.0",
     "emoji-picker-react": "^5.1.0",

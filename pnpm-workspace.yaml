@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 11+ blocks dependency install scripts unless they are allowed here
+# (strictDepBuilds fails the install for any package that isn't listed).
+allowBuilds:
+  "@parcel/watcher": true
+  "@prisma/engines": true
+  fsevents: true
+  nx: true
+  prisma: true
+  unrs-resolver: true
+
+# Fixes for packages that use a dependency without declaring it (npm's flat
+# node_modules hid these; pnpm's isolated layout does not).
+packageExtensions:
+  # dist/parser.js requires next/dist/compiled/babel/eslint-parser
+  eslint-config-next:
+    peerDependencies:
+      next: "*"
+
+overrides:
+  body-parser: ^2.4.0
+  undici: ^7.30.1

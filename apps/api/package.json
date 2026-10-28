@@ -35,9 +35,14 @@
     "@nestjs/websockets": "^11.1.12",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@repo/types": "*",
+    "@prisma/client-runtime-utils": "^7.10.1",
+    "@repo/types": "workspace:*",
     "@types/jsonwebtoken": "^9.0.10",
+    "bcryptjs": "^3.0.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.1",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "passport": "^0.7.0",
@@ -65,7 +70,7 @@
     "globals": "^17.13.0",
     "jest": "^30.5.2",
     "prettier": "^3.9.10",
-    "prisma": "^7.10.0",
+    "prisma": "^7.10.1",
     "source-map-support": "^0.5.21",
     "supertest": "^7.3.1",
     "ts-jest": "^29.4.15",
@@ -73,7 +78,8 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.71.2"
+    "typescript-eslint": "^8.71.2",
+    "webpack-node-externals": "^3.0.0"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -92,7 +98,6 @@
     "coverageDirectory": "../coverage",
     "moduleNameMapper": {
       "^src/(.*)$": "<rootDir>/$1",
-      "^prisma/(.*)$": "<rootDir>/../prisma/$1",
       "^@repo/types$": "<rootDir>/../../../packages/types/src/auth.ts",
       "^@repo/types/(.*)$": "<rootDir>/../../../packages/types/src/$1"
     },

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { VideoMessagesController } from './video-messages.controller';
 import { VideoMessagesService } from './video-messages.service';
 import { VideoStorageService } from './video-storage.service';
-import { PrismaModule } from 'prisma/prisma.module';
+import { PrismaModule } from 'src/prisma/prisma.module';
 import { ChatsModule } from 'src/chats/chats.module';
 import { RealtimeModule } from 'src/realtime/realtime.module';
 

@@ -5,7 +5,7 @@ packages/types/src/*.d.ts
 **/dist/
 **/.next/
 **/coverage/
-package-lock.json
+pnpm-lock.yaml
 
 # Third-party skills, kept byte-for-byte with upstream
 .claude/skills/
