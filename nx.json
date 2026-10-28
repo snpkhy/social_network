@@ -1,9 +1,24 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*"],
+    "production": [
+      "default",
+      "{projectRoot}/.env*",
+      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)",
+      "!{projectRoot}/**/__tests__/**",
+      "!{projectRoot}/test/**",
+      "!{projectRoot}/src/test/**",
+      "!{projectRoot}/eslint.config.*",
+      "!{projectRoot}/lint-staged.config.*",
+      "!{projectRoot}/vitest.config.*",
+      "!{projectRoot}/**/*.md"
+    ]
+  },
   "targetDefaults": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["{projectRoot}/**/*", "{projectRoot}/.env*"],
+      "inputs": ["production", "^production"],
       "outputs": [
         "{projectRoot}/dist/**",
         "{projectRoot}/.next/**",
@@ -13,15 +28,18 @@
     },
     "lint": {
       "dependsOn": ["^lint"],
-      "cache": true
+      "cache": true,
+      "inputs": ["default", "^default"]
     },
     "check-types": {
       "dependsOn": ["^check-types"],
-      "cache": true
+      "cache": true,
+      "inputs": ["default", "^production"]
     },
     "test": {
       "dependsOn": ["^test"],
-      "cache": true
+      "cache": true,
+      "inputs": ["default", "^production"]
     },
     "test:e2e": {
       "dependsOn": ["^test:e2e"],

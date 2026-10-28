@@ -6,7 +6,7 @@ This is the root context file for every AI agent working in this repo (Claude Co
 
 ## Monorepo map
 
-npm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents.
+npm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents. Cache keys come from `nx.json`: `build` hashes the project's and its dependencies' `production` files (sources without tests, lint configs and docs) — web's build also hashes `NEXT_PUBLIC_API_URL` (`apps/web/package.json` → `nx`); `lint` hashes all project files plus its dependencies (e.g. the shared ESLint config); `check-types` and `test` hash the project plus its dependencies' `production` files. When a task starts reading a new file or env var, add it to these inputs or the cache can serve stale results.
 
 | Path | What | Context |
 |------|------|---------|
