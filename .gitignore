@@ -77,3 +77,4 @@ docs/ai-context
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+.nx/polygraph

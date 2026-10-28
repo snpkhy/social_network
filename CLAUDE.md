@@ -6,7 +6,7 @@ This is the root context file for every AI agent working in this repo (Claude Co
 
 ## Monorepo map
 
-pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents.
+pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `package.json` scripts as targets (no Nx plugins yet), caches lint / check-types / test / build locally in `.nx/cache`, and `nx affected` runs only projects changed vs a base commit plus their dependents. Cache keys come from `nx.json`: `build` hashes the project's and its dependencies' `production` files (sources without tests, lint configs and docs) — web's build also hashes `NEXT_PUBLIC_API_URL` (`apps/web/package.json` → `nx`); `lint` hashes all project files plus its dependencies (e.g. the shared ESLint config); `check-types` and `test` hash the project plus its dependencies' `production` files. When a task starts reading a new file or env var, add it to these inputs or the cache can serve stale results.
 
 | Path | What | Context |
 |------|------|---------|
@@ -156,8 +156,9 @@ These complement, not replace, `project-security-review`: CI catches known patte
 | Context files | `CLAUDE.md` (nested ones load automatically) | `AGENTS.md` (root → current folder) | `AGENTS.md` |
 | Project skills | `.claude/skills/` | `.agents/skills/` | `.agents/skills/` |
 | Expo skills | Plugin enabled in `.claude/settings.json` | `codex plugin add expo@openai-curated` | `npx skills add expo/skills --skill '*' -g` |
+| Nx skills + MCP | `nx@nx-claude-plugins` plugin in `.claude/settings.json` | `.codex/config.toml` + `.agents/skills/nx-*` | `.agents/skills/nx-*` |
 
-Every `AGENTS.md` is a symlink to the `CLAUDE.md` in the same folder (except `apps/mobile/AGENTS.md`, which is a real file that `apps/mobile/CLAUDE.md` imports). Every skill in `.agents/skills/` that also exists in `.claude/skills/` is a symlink to it. On Windows, clone with `git config --global core.symlinks true` (needs Developer Mode), otherwise symlinks check out as plain text files.
+The Nx entries come from `npx nx configure-ai-agents --agents claude codex` (re-run it, or `--check`, after Nx upgrades; it maintains the block between the `nx configuration` markers at the end of this file). Every `AGENTS.md` is a symlink to the `CLAUDE.md` in the same folder (except `apps/mobile/AGENTS.md`, which is a real file that `apps/mobile/CLAUDE.md` imports). Every skill in `.agents/skills/` that also exists in `.claude/skills/` is a symlink to it. On Windows, clone with `git config --global core.symlinks true` (needs Developer Mode), otherwise symlinks check out as plain text files.
 
 **Not every agent loads nested context files automatically.** Before changing code in a folder, read its `AGENTS.md` / `CLAUDE.md` (and the parent ones):
 
@@ -182,3 +183,27 @@ These files are the team's living architecture docs. They are only useful if the
 **How** — describe the current state, not history ("messages are paginated by cursor", not "we changed pagination"). Keep it short: purpose, key files, flow, rules, gotchas. No secrets.
 
 **Not needed for:** pure styling, copy changes, test-only changes, refactors that don't move responsibilities.
+
+<!-- nx configuration start-->
+<!-- Leave the start & end comments to automatically receive updates. -->
+
+## General Guidelines for working with Nx
+
+- For navigating/exploring the workspace, invoke the `nx-workspace` skill first - it has patterns for querying projects, targets, and dependencies
+- When running tasks (for example build, lint, test, e2e, etc.), always prefer running the task through `nx` (i.e. `nx run`, `nx run-many`, `nx affected`) instead of using the underlying tooling directly
+- Prefix nx commands with the workspace's package manager (e.g., `pnpm nx build`, `npm exec nx test`) - avoids using globally installed CLI
+- You have access to the Nx MCP server and its tools, use them to help the user
+- For Nx plugin best practices, check `node_modules/@nx/<plugin>/PLUGIN.md`. Not all plugins have this file - proceed without it if unavailable.
+- NEVER guess CLI flags - always check nx_docs or `--help` first when unsure
+
+## Scaffolding & Generators
+
+- For scaffolding tasks (creating apps, libs, project structure, setup), ALWAYS invoke the `nx-generate` skill FIRST before exploring or calling MCP tools
+
+## When to use nx_docs
+
+- USE for: advanced config options, unfamiliar flags, migration guides, plugin configuration, edge cases
+- DON'T USE for: basic generator syntax (`nx g @nx/react:app`), standard commands, things you already know
+- The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
+
+<!-- nx configuration end-->
