@@ -1,6 +1,6 @@
 # Plan: one Expo app for iOS, Android and web
 
-Status: **draft** — Q1 (§7) blocks A6, S5 and M5; contracts in §4 await approval. Created 2026-10-28.
+Status: **draft** — contracts in §4 (including the details of §4.6) await approval. Created 2026-10-28.
 Team: 2–3 developers, relay model (whoever picks up a task reads this plan first).
 Design: **no separate design** — the app copies the current web UI, both its phone and desktop layouts (see §1).
 Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/web/src/lib/CLAUDE.md`](../../apps/web/src/lib/CLAUDE.md), [`apps/api/src/auth/CLAUDE.md`](../../apps/api/src/auth/CLAUDE.md).
@@ -30,6 +30,8 @@ Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/
 | Types | yes | `apps/web/src/types/chat.ts`; DTOs in `packages/types` (class-validator classes — the app imports them with `import type` only) |
 | API client | needs adapters | `apps/web/src/lib/api.ts` (cookies, `FormData` with `Blob`) |
 | E2EE | needs adapters | `apps/web/src/lib/e2ee.ts` (`localStorage`, `window.crypto`), `lib/audioCrypto.ts` (`Blob`, object URLs) — uses only `generateKey`, `importKey`/`exportKey` (`jwk`, `spki`, `raw`), `encrypt`/`decrypt` (RSA-OAEP, AES-GCM), `digest` |
+| Guard against overwriting a user's public key | **no** | `PUT /users/me/encryption-key` → `UsersService.updateEncryptionKey` overwrites unconditionally → A6 |
+| Backup of the identity key | **no** | new, §4.6 |
 | Media decrypt/upload | needs adapters | `hooks/useDecryptedMedia.ts`, `hooks/useMessageMutations.ts` (object URLs) |
 | Chat list + presence logic | inside a page | `apps/web/src/app/(main)/home/page.tsx` (541 lines, 6 socket subscriptions) → extract in S6 |
 | Call signaling | mixed with UI | `apps/web/src/components/call/CallProvider.tsx` (502 lines); `react-native-webrtc` mirrors the browser WebRTC API → S7 |
@@ -72,7 +74,8 @@ Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/
    | WebRTC | browser API | `react-native-webrtc` |
 
 5. **The Expo web build is served from the same origin as today's web when it switches** (W4). E2EE identities live in `localStorage`, which is per origin: a new origin would make every web user a "new device" and lose their history.
-6. **API URL from env, never hard-coded.** Android emulator → `http://10.0.2.2:8000`; real devices → a staging URL with HTTPS (iOS blocks plain HTTP by default); web → as today.
+6. **E2EE: one identity key pair per user, restored on new devices from a PIN-encrypted server backup**; the server refuses to overwrite an existing public key (§4.6).
+7. **API URL from env, never hard-coded.** Android emulator → `http://10.0.2.2:8000`; real devices → a staging URL with HTTPS (iOS blocks plain HTTP by default); web → as today.
 
 ## 4. Contracts (APPROVE BEFORE STARTING THE TASK)
 
@@ -101,7 +104,63 @@ New Prisma model `Session` (`id`, `userId`, `tokenHash`, `platform`, `deviceName
 
 `POST /devices/push-token { token, platform }`, `DELETE /devices/push-token`. Notification payloads never contain plaintext (E2EE): "New message from <name>", "Incoming call from <name>".
 
-### 4.6. E2EE with several devices — *blocked by Q1*
+### 4.6. E2EE with several devices: one identity + PIN-encrypted backup (A6, S5, S8) — *decided (Q1), details to approve*
+
+**Idea.** Every user keeps exactly one RSA-OAEP-3072 identity key pair, as today. The private key is also stored on the server inside a backup that can only be opened with **both** the user's PIN and a server secret. A new device enters the PIN, gets the same private key and reads every chat and the whole history. Chat keys and `ChatKeyEnvelope` stay as they are: one envelope per chat, user and key version.
+
+**What changes compared with today**
+
+- A device without the identity no longer generates a new key pair when the server already has one — it restores from the backup. Today `ensureUserEncryptionIdentity` (`e2ee.ts:61-79`) generates and uploads a new key.
+- `PUT /users/me/encryption-key` stops overwriting: it accepts a key only when the user has none (first device, or after a reset), and checks that `fingerprint = SHA-256(publicKey)`. Today `UsersService.updateEncryptionKey` overwrites unconditionally. This stops "devices lock each other out" on the server, not only in well-behaved clients.
+- Creating the first key always includes setting a PIN. Existing users are asked for a PIN on the device that holds their key.
+
+**Crypto (format version 1)**
+
+| Value | How | Stored |
+|---|---|---|
+| `pin` | chosen by the user: at least 6 digits; a longer passphrase is allowed and recommended | nowhere |
+| `salt` | 16 random bytes per backup | server, public |
+| `stretched` | PBKDF2-HMAC-SHA256(`pin`, `salt`, 600 000 iterations) → 32 bytes; WebCrypto on web, the P3 crypto library on phones | nowhere |
+| `authKey` | HKDF-SHA256(`stretched`, info `sn/key-backup/v1/auth`) | sent only to restore |
+| `wrapKey` | HKDF-SHA256(`stretched`, info `sn/key-backup/v1/wrap`) | nowhere |
+| `serverShare` | HMAC-SHA256(`KEY_BACKUP_SECRET`, `share/v1/<userId>`) — computed on demand | nowhere; given to a client only after a correct PIN or a proof that it holds the identity key |
+| `authVerifier` | HMAC-SHA256(`KEY_BACKUP_SECRET`, `verifier/v1/` ‖ `authKey`) | server |
+| `backupKey` | HKDF-SHA256(`wrapKey` ‖ `serverShare`, info `sn/key-backup/v1/key`) → AES-GCM-256 | nowhere |
+| `ciphertext` | AES-GCM(`backupKey`, 12-byte `iv`, JSON `{ algorithm, privateKeyJwk, publicKeySpki, fingerprint }`, additional data = `userId`) | server |
+
+Why the server secret: a PIN is short. `KEY_BACKUP_SECRET` lives in env, not in the database, so a database dump alone is not enough to test PINs offline against `authVerifier` or `ciphertext` — every guess has to go through the API and its attempt limit.
+
+**Prisma model `UserKeyBackup`** (one per user): `userId` (unique, cascade on user delete), `formatVersion`, `kdf` (`PBKDF2-SHA256`), `kdfIterations`, `salt`, `authVerifier`, `secretVersion`, `iv`, `ciphertext`, `publicKeyFingerprint` (equals `User.encryptionKeyFingerprint`), `failedAttempts`, `lockedUntil`, `createdAt`, `updatedAt`.
+New env var `KEY_BACKUP_SECRET` (≥ 32 random bytes), versioned through `secretVersion` so it can be rotated without breaking existing backups.
+
+**Endpoints** (`/users/me/key-backup`, all behind `JwtAuthGuard`)
+
+| Route | Does |
+|---|---|
+| `GET /` | `{ exists, kdf, kdfIterations, salt, publicKeyFingerprint, failedAttempts, lockedUntil }` — public parameters only |
+| `POST /challenge` | Proof of possession for creating or replacing a backup: the server encrypts `nonce ‖ serverShare` (32 + 32 bytes) with the user's public key (RSA-OAEP, SHA-256) → `{ challengeId, encryptedChallenge }`. Valid 5 minutes, single use. Only the holder of the private key can read it |
+| `PUT /` | Create or replace the backup: `{ challengeId, nonce, kdf, kdfIterations, salt, authKey, iv, ciphertext, publicKeyFingerprint }`. Needs a valid challenge; the fingerprint must match the user's current key. Stores `authVerifier`, never `authKey` |
+| `POST /restore` | `{ authKey }` → on success `{ serverShare, iv, ciphertext }` and the attempt counter resets; on failure the counter grows (limits below) |
+| `POST /reset` | Forgot the PIN and no device holds the key: `{ verificationToken }` from SMS verification (A3) → deletes the backup and clears the user's public key, so the device can create a new identity. Old history becomes unreadable |
+
+**Attempt limits** — counted in the database (not the in-memory throttler), so they hold across restarts and API instances: 5 wrong PINs in a row → locked for 1 hour; 10 wrong PINs in a row → the backup stays locked until a reset. The PIN screen shows how many attempts are left. The usual IP throttling applies to `/restore` on top.
+
+**Client flows**
+
+1. **First device** (the server has no public key): generate the identity → upload the public key → **create a PIN** (mandatory) → `POST /challenge` → derive keys → `PUT /`.
+2. **New device** (the server has a key; the device has none or a different one): `GET /` → PIN screen → `POST /restore` → decrypt → store locally (web: `localStorage`, same `social-network:e2ee:identity:v1:<userId>` format; phones: SecureStore, see P5). A different key the device had before is kept as a *legacy* key and tried for older envelopes, so messages that device could already read stay readable.
+3. **Existing users without a backup** (migration): the device whose key matches the server asks for a PIN after every login until one is set. Other devices show "Open the app where you used it before and set a PIN there — or reset keys (history will be lost)".
+4. **Change PIN**: any device holding the identity → `POST /challenge` → new salt → `PUT /`. The old PIN is not needed — holding the key is the proof. This also covers "forgot the PIN but still logged in somewhere".
+5. **Forgot PIN, no device holds the key**: SMS verification → `POST /reset` → flow 1 with a new identity. Chats re-key through the existing `key_mismatch` path in `ensureChatKey` (`e2ee.ts:212-224`).
+
+**What it protects and what it does not**
+
+- A stolen session or token alone cannot read the backup (needs the PIN), replace it (needs the private key) or reset it (needs SMS).
+- A database leak alone does not allow offline PIN guessing (needs `KEY_BACKUP_SECRET`).
+- Someone with full server access (database **and** env) can guess a 6-digit PIN offline in minutes. Against the operator, protection is only as strong as the PIN — weaker than Signal or WhatsApp, which keep the equivalent secret in secure hardware. The UI recommends a longer passphrase; the upgrade path is moving `KEY_BACKUP_SECRET` into a KMS/HSM and switching the KDF to Argon2id (`kdf` and `formatVersion` allow it without breaking old backups).
+- `authKey`, `serverShare`, `nonce`, `ciphertext` and PINs are never logged (rule from `apps/web/src/lib/CLAUDE.md`).
+
+**To approve before A6:** PIN rules (6 digits minimum or a passphrase), attempt limits and whether 10 failures lock the backup until a reset, the migration prompt for existing users.
 
 ## 5. Relay: tasks, dependencies, batches
 
@@ -118,9 +177,9 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| P1 | Decide Q1 (E2EE multi-device), then write the design into §4.6 | this plan | — | — | 4–6 |
+| P1 ✅ | Decide Q1 → one identity per user + PIN-encrypted backup (2026-10-28); design in §4.6 | this plan | — | — | — |
 | P2 ✅ | Decide Q2 → one Expo app for iOS, Android and web (2026-10-28) | this plan | — | — | — |
-| P3 | **[independent]** Spike: WebCrypto in React Native (e.g. `react-native-quick-crypto`). Pass when a payload encrypted in the browser decrypts on the emulator and back, with RSA-OAEP-3072 envelopes and AES-GCM-256 payloads | throwaway branch in `apps/mobile` | `apps/web/src/lib/e2ee.ts` | — | 4–6 |
+| P3 | **[independent]** Spike: WebCrypto in React Native (e.g. `react-native-quick-crypto`). Pass when a payload encrypted in the browser decrypts on the emulator and back, with RSA-OAEP-3072 envelopes and AES-GCM-256 payloads. Also check PBKDF2-SHA256, HKDF and HMAC for §4.6 and measure 600 000 PBKDF2 iterations on the emulator and a real phone (target ≤ 1 s) | throwaway branch in `apps/mobile` | `apps/web/src/lib/e2ee.ts` | — | 4–6 |
 | P4 | **[independent]** Spike: NativeWind with Tailwind v4 on Expo 58 — port the web auth card **and** one responsive layout (`hidden md:block` sidebar + content); compare screenshots at 375px and 1280px against Next.js on the Android emulator and in the browser; check that `expo export -p web` builds | throwaway branch in `apps/mobile` | `apps/web/src/components/auth/*`, `app/(main)/home/page.tsx` | — | 4–6 |
 | P5 | Spike: does the RSA private key fit `expo-secure-store` limits; fallback = store a wrapping key in SecureStore and the wrapped private key in a file | throwaway | — | P3 | 1–2 |
 | P6 | **[independent]** Accounts: Expo (EAS), Apple Developer Program ($99/yr), Google Play Console ($25 once), Firebase project (FCM) + APNs key; at least one real iPhone for testing | — | — | — | — |
@@ -135,7 +194,7 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 | A3 | Register requires a verified phone (§4.3); today's web register flow calls `phone-start` / `phone-verify` | `apps/api/src/auth/*`, `apps/web/src/app/auth/register`, `apps/web/src/components/auth/*` | `phone-verification.service.ts` | §4.3 approved | 4–6 |
 | A4 | Cursor pagination of message history (§4.4); today's web loads older pages on scroll | `apps/api/src/messages/*`, `apps/web/src/hooks/useMessageHistory.ts` | — | §4.4 approved | 4–6 |
 | A5 | Push tokens + sending through Expo Push on `newMessage` / `call:incoming` (§4.5) | new `apps/api/src/notifications/`, `realtime/` | `RealtimeService.emit*` | §4.5 approved, P6 | 6–8 |
-| A6 | E2EE multi-device, server side | `apps/api/src/{users,chats}/*`, `prisma/` | — | P1 | TBD |
+| A6 | Key backup, server side (§4.6): `UserKeyBackup` model + migration, `/users/me/key-backup` endpoints, attempt limits in the database, `KEY_BACKUP_SECRET` (+ `.env.example`, `apps/api/CLAUDE.md`), `PUT /users/me/encryption-key` refuses to overwrite and checks the fingerprint; unit + e2e tests; `project-security-review` | `apps/api/prisma/schema.prisma`, `apps/api/src/users/*`, `apps/api/.env.example` | `ChatsService.syncChatEncryption` (validation + transaction) | A0, A3, §4.6 approved | 10–14 |
 | A7 | TURN server (coturn) + ICE servers delivered to clients via env/endpoint | `docker/`, `apps/api/src/calls/*` | — | — | 4–6 |
 | A8 | Move country detection to the API (`GET /location/country`); today's web switches to it | `apps/api`, `apps/web/src/app/api/location/country`, `apps/web/src/lib/phone/detectCountry.ts` | the Next.js route handler | — | 1–2 |
 
@@ -147,9 +206,10 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 | S2 | Move `types/chat.ts` and the pure utilities (+ their tests); today's web imports them from the package | see §2 | — | S1 | 2–3 |
 | S3 | Move the Redux slices + a store factory | `apps/web/src/store/*` | — | S1 | 2–3 |
 | S4 | API client factory: auth adapter (cookies / Bearer + token store with refresh) and upload adapter (§3.4) | `apps/web/src/lib/api.ts` | — | S1, A1 | 4–6 |
-| S5 | E2EE core with adapters (key store, crypto provider); media crypto on `Uint8Array`. The web adapter keeps the current `localStorage` key format | `apps/web/src/lib/{e2ee,audioCrypto}.ts` | — | S1, P3, P5, P1 | 6–8 |
+| S5 | E2EE core with adapters (key store, crypto provider); media crypto on `Uint8Array`; key-backup crypto and flows from §4.6 (create, restore, change, legacy key); no new identity when the server already has a key. The web adapter keeps the current `localStorage` key format | `apps/web/src/lib/{e2ee,audioCrypto}.ts` | — | S1, P3, P5, A6 | 8–12 |
 | S6 | Extract chat list / presence / key-sync logic from `home/page.tsx` into hooks (`useChatList`, `usePresence`) and move them with the chat hooks into the package | `apps/web/src/app/(main)/home/page.tsx`, `apps/web/src/hooks/*` | — | S2–S5 | 6–8 |
 | S7 | Call signaling state machine out of `CallProvider.tsx` into the package (browser WebRTC / `react-native-webrtc` adapters) | `apps/web/src/components/call/CallProvider.tsx` | — | S1 | 6–8 |
+| S8 | PIN screens in today's Next.js web (§4.6 flows 1–5): create with the first key, restore in a new browser, change and reset in settings, migration prompt for existing users. **Must reach production before the phone apps do**, otherwise existing users have no backup to restore on their phones | `apps/web/src/components/{auth,settings}/*`, `components/auth/AuthProvider.tsx` | multi-step register screens | S5, A6 | 8–10 |
 
 ### Phase 3 — App MVP: text chats (phone and desktop layouts, all three platforms)
 
@@ -158,10 +218,10 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 | M1 | App shell: expo-router, NativeWind theme from web (colors, radii, breakpoints, Geist, Lucide), Redux provider, API URL from env, auth guard for protected routes | `apps/mobile/*` | `apps/web/src/app/layout.tsx`, `apps/web/src/proxy.ts` | P4, S1 | 4–6 |
 | C1 | CI for the app: type-check, lint, unit tests and `expo export -p web` on every PR that touches `apps/mobile` or `packages/client-core` | `.github/workflows/ci.yml`, `scripts/ci-changes.sh`, root `CLAUDE.md` CI table | the existing `mobile` job | M1 | 2–3 |
 | M2 | EAS / dev build setup: app name, icons, bundle ids, `eas.json` profiles | `apps/mobile/app.json`, `eas.json` | — | M1, P6 | 3–4 |
-| M3 | Auth screens: phone → code → password → profile | `apps/mobile/app/(auth)/*` | `apps/web/src/app/auth/*`, `components/auth/*` | M1, A1, A3, A8, S4 | 6–8 |
+| M3 | Auth screens: phone → code → password → profile, plus PIN create / restore (§4.6 flows 1–2) | `apps/mobile/app/(auth)/*` | `apps/web/src/app/auth/*`, `components/auth/*`, S8 screens | M1, A1, A3, A8, S4, S5 | 8–10 |
 | M4 | Main layout + chat list: sidebar from `md`, stack below it; search, new direct chat, presence, unread counts | `apps/mobile/app/(main)/*` | `apps/web/src/app/(main)/home/page.tsx`, `components/home/*`, `useSidebarCollapse.ts` | M3, S6 | 8–10 |
 | M5 | Chat screen: E2EE text, paginated history, optimistic send, replies, edit/delete, reactions, pins, long-press menu, swipe-to-reply | `apps/mobile/app/(main)/chat/*` | `apps/web/src/components/chat/*` | M4, S5, A4, **A6** | 10–14 |
-| M6 | Settings screens | `apps/mobile/app/(main)/settings/*` | `apps/web/src/app/(main)/settings/page.tsx`, `components/settings/*` | M4 | 4–6 |
+| M6 | Settings screens, including change PIN and reset keys | `apps/mobile/app/(main)/settings/*` | `apps/web/src/app/(main)/settings/page.tsx`, `components/settings/*`, S8 screens | M4 | 4–6 |
 
 ### Phase 4 — Media
 
@@ -205,16 +265,18 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 
 ## 6. Risks
 
-1. **E2EE breaks with two devices (blocker).** The server keeps one public key per user; every device overwrites it on login (`apps/web/src/lib/e2ee.ts:68-79`) and re-keys a chat when it cannot unwrap the current key (`e2ee.ts:212-224`). Web and phone of the same user would keep locking each other out. No chat work in the app (M5+) before Q1 is implemented (A6).
-2. **Crypto compatibility across platforms.** Algorithms and key formats must match exactly — spike P3 before S5. Changing formats is a breaking change for every existing chat (`lib/CLAUDE.md`).
-3. **Expo web on desktop is weaker than a web-first app** out of the box: hover, context menus, text selection, keyboard and long-list performance need work (W1, W3). The W3 gate decides; the exit is keeping Next.js.
-4. **Losing web users' E2EE keys on the switch** if the Expo web build moves to another origin or the `localStorage` key format changes → same origin and same key format (decision §3.5, tasks S5, W4).
-5. **Every screen is tested on three platforms and two layouts** — slower per task than a phone-only app; C1 keeps at least the web build green automatically.
-6. **iOS without a Mac:** no simulator on Windows → EAS cloud builds + a real iPhone + Apple Developer account (P6).
-7. **Calls on mobile networks need TURN** (A7); background incoming calls (M12) are the largest native effort — can move to v2 (Q3).
-8. **Glass effects on Android are expensive** — keep a solid translucent fallback. The dev-server emulator has no GPU (`swiftshader`), so it is slower than real devices.
-9. **Shared package resolution:** Next.js and Metro (native and web) must all resolve `@repo/client-core` through `package.json` `exports`. `@repo/types` resolves through tsconfig aliases and carries class-validator decorators — the app imports its DTOs with `import type` only.
-10. **Android emulator acceleration on the Windows dev server uses the AEHD driver, whose support ends 2026-12-31** → switch to WHPX (Windows Hypervisor Platform, needs a reboot) before then.
+1. **E2EE breaks with two devices until §4.6 ships.** Today every device overwrites the user's public key on login (`apps/web/src/lib/e2ee.ts:68-79`) and re-keys a chat when it cannot unwrap the current key (`e2ee.ts:212-224`), so web and phone of the same user would lock each other out. Fix decided (Q1, §4.6); no chat work in the app (M5+) before A6, S5 and S8 are done.
+2. **PIN strength against the server operator.** With database and env access, a 6-digit PIN can be guessed offline (§4.6). Mitigations: recommend a passphrase in the UI; later KMS/HSM for `KEY_BACKUP_SECRET` and Argon2id.
+3. **Users whose keys already diverged across browsers** may have history that no single key can read. The legacy-key rule in §4.6 flow 2 keeps what each browser could read; the rest cannot be recovered.
+4. **Crypto compatibility across platforms.** Algorithms and key formats must match exactly — spike P3 before S5. Changing formats is a breaking change for every existing chat (`lib/CLAUDE.md`).
+5. **Expo web on desktop is weaker than a web-first app** out of the box: hover, context menus, text selection, keyboard and long-list performance need work (W1, W3). The W3 gate decides; the exit is keeping Next.js.
+6. **Losing web users' E2EE keys on the switch** if the Expo web build moves to another origin or the `localStorage` key format changes → same origin and same key format (decision §3.5, tasks S5, W4).
+7. **Every screen is tested on three platforms and two layouts** — slower per task than a phone-only app; C1 keeps at least the web build green automatically.
+8. **iOS without a Mac:** no simulator on Windows → EAS cloud builds + a real iPhone + Apple Developer account (P6).
+9. **Calls on mobile networks need TURN** (A7); background incoming calls (M12) are the largest native effort — can move to v2 (Q3).
+10. **Glass effects on Android are expensive** — keep a solid translucent fallback. The dev-server emulator has no GPU (`swiftshader`), so it is slower than real devices.
+11. **Shared package resolution:** Next.js and Metro (native and web) must all resolve `@repo/client-core` through `package.json` `exports`. `@repo/types` resolves through tsconfig aliases and carries class-validator decorators — the app imports its DTOs with `import type` only.
+12. **Android emulator acceleration on the Windows dev server uses the AEHD driver, whose support ends 2026-12-31** → switch to WHPX (Windows Hypervisor Platform, needs a reboot) before then.
 
 ## 7. Decisions and open questions
 
@@ -224,22 +286,22 @@ Decided:
 2. Design = the current web UI, no separate design → **yes** (2026-10-28).
 3. Development: Android emulator on the dev server (`Pixel_7_API_36`, Android 16) running Expo Go → **set up** (2026-10-28); iOS through EAS + a real device.
 4. **Q2 → one Expo app for iOS, Android and web**; screens built with both the phone and the desktop layout from the start; the Next.js app stays in production until the W3 comparison, then switches (W4) or stays if Expo web is worse → **yes** (2026-10-28). Reasons: 2–3 active developers; web components are ~9.8k of ~15k lines, so a second UI would double the biggest part; Next.js is used as an SPA (8 files import `next/*`, one route handler, no SSR or server actions).
+5. **Q1 → one identity key pair per user + PIN-encrypted backup on the server** (design §4.6) → **yes** (2026-10-28). Every device reads the whole history; the server stops accepting a second public key. Rejected: one key pair per device (Signal-style) — stronger, but a much larger change in the API and all clients, and a new device sees old history only if another device is online to re-wrap the keys.
 
 Open:
 
-1. **Q1. E2EE with several devices** — *to decide, blocks A6, S5, M5.*
-   - **(a) One key pair per user + encrypted key backup** (recommended). The private key is encrypted with a key derived from a user PIN (slow KDF) and stored on the server; a new device enters the PIN and restores the same identity → full history on every device. Small model change. Weak spot: security depends on the PIN → slow KDF + server-side attempt limit.
-   - **(b) One key pair per device** (Signal-style). New `Device` model, chat keys wrapped per device. Stronger, but a bigger change in the API and all clients; a new device sees old history only after an online device re-wraps the keys for it.
+1. ~~Q1~~ → decided, see Decided #5.
 2. ~~Q2~~ → decided, see Decided #4.
 3. **Q3. Calls in v1 or v2?** M11–M12 are the most expensive tasks. — *to decide*
 4. **Q4. Minimum iOS / Android versions; dark mode?** Today's web has no dark mode; phone users expect one. — *to decide*
 5. **Q5. Staging environment** with a domain and HTTPS for real devices and the Expo web build — where and who? — *to decide, blocks W2*
-6. **Q6. Contracts §4.1–4.5** — *to approve*
+6. **Q6. Contracts §4.1–4.6**, including the "to approve" list at the end of §4.6 (PIN rules, attempt limits, migration prompt) — *to approve*
 7. **Q7. Rename `apps/mobile`** (it now builds the web too), e.g. to `apps/app`? Cheapest before M1. — *to decide*
 
 ## 8. Log
 
 Newest first. Date — who — task: done / next / blocked.
 
+- 2026-10-28 — Vitalii + Claude — P1 ✅: Q1 decided — one identity per user + PIN-encrypted backup; design in §4.6 (crypto, `UserKeyBackup`, endpoints, attempt limits, client flows, limits of the protection). New task S8 (PIN screens in today's web, must ship before the phone apps). Next: approve §4 contracts (Q6), start P3 / P4 / A0. Blocked: —.
 - 2026-10-28 — Vitalii + Claude — P2 ✅: Q2 decided — one Expo app for iOS, Android and web, both layouts from the start, staged web switch (Phase 6). Next: Q1, then P3 / P4. Blocked: Q1.
 - 2026-10-28 — Vitalii + Claude — plan created. Done: project review; local environment (Node 22, pnpm 12, PostgreSQL 16, API + web running); Android SDK + emulator with the Expo skeleton running in Expo Go. Next: answer Q1 and Q2, start P3 / P4. Blocked: Q1.
