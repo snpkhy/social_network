@@ -148,8 +148,8 @@ The repo ships one shared setup for Claude Code, Codex, Antigravity and Cursor:
 
 | Agent | Extra setup |
 |-------|-------------|
-| Claude Code | Nothing — accept the Expo plugin prompt when you open the repo. Commands: `/commit`, `/create-pr`, `/code-review-and-quality`, `/project-security-review <path>` |
-| Codex | `codex plugin add expo@openai-curated` for Expo skills |
+| Claude Code | Nothing — accept the Expo and Nx plugin prompts when you open the repo. Commands: `/commit`, `/create-pr`, `/code-review-and-quality`, `/project-security-review <path>` |
+| Codex | `codex plugin add expo@openai-curated` for Expo skills; Nx skills and MCP come with the repo (`.codex/`, `.agents/skills/nx-*`) |
 | Antigravity / Cursor | `npx skills add expo/skills --skill '*' -g` for Expo skills. Keep shared rules in `AGENTS.md`, not in a local `GEMINI.md` (Antigravity gives `GEMINI.md` priority) |
 
 On Windows, enable symlinks before cloning: `git config --global core.symlinks true` (requires Developer Mode). After adding a new `CLAUDE.md` or skill, run `scripts/sync-agent-context.sh`.
