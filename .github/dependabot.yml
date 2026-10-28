@@ -95,6 +95,14 @@ updates:
       # Node types must track the `engines`/Docker Node major, not latest.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # ESLint 10 removed context.getFilename(), breaking eslint-plugin-react and react-hooks.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/*"
+        update-types: ["version-update:semver-major"]
+      # Nest 12 ESM in @nestjs/testing breaks CommonJS Jest runner in apps/api.
+      - dependency-name: "@nestjs/*"
+        update-types: ["version-update:semver-major"]
 
   # ---------------------------------------------------------------------------
   # GitHub Actions — .github/workflows/ci.yml
