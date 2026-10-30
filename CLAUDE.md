@@ -158,7 +158,7 @@ Rules: update the plan in the same PR as the work it describes; when a decision 
 
 Active plans:
 
-- [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md) — one Expo app for iOS, Android and web (replaces the Next.js UI after a comparison gate); E2EE across devices via a PIN-encrypted key backup; contracts in §4 await approval.
+- [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md) — one Expo app for iOS, Android and web (replaces the Next.js UI after a comparison gate); E2EE across devices via a PIN-encrypted key backup; contracts in §4 approved, MVP scope.
 
 ## Security checks in CI
 

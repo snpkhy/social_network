@@ -1,6 +1,6 @@
 # Plan: one Expo app for iOS, Android and web
 
-Status: **draft** — contracts in §4 (including the details of §4.6) await approval. Created 2026-10-28.
+Status: **active** — contracts in §4 approved 2026-10-30; scope is the MVP (background incoming calls M12 move to v2). Created 2026-10-28.
 Team: 2–3 developers, relay model (whoever picks up a task reads this plan first).
 Design: **no separate design** — the app copies the current web UI, both its phone and desktop layouts (see §1).
 Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/web/src/lib/CLAUDE.md`](../../apps/web/src/lib/CLAUDE.md), [`apps/api/src/auth/CLAUDE.md`](../../apps/api/src/auth/CLAUDE.md).
@@ -83,11 +83,11 @@ Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/
 8. **Media formats every platform can play.** Voice notes are AAC in MP4 (`audio/mp4`), round videos H.264 + AAC in MP4. Phones record these natively; web prefers them in `MediaRecorder` where supported (Safari, Chrome 126+) and falls back to WebM elsewhere (S9). Media is end-to-end encrypted, so the server can never transcode: a WebM note (old ones, or Firefox) shows "can't play on this device" on iOS.
 9. **Chat encryption wire formats are frozen.** Text: AES-GCM, base64 IV, additional data `social-network:e2ee:<chatId>:<keyVersion>:v1` (`e2ee.ts`). Voice/video: AES-GCM, hex IV, no additional data (`audioCrypto.ts`). S5 moves both into the package **without unifying them** — changing either breaks every existing message or note.
 
-## 4. Contracts (APPROVE BEFORE STARTING THE TASK)
+## 4. Contracts (approved 2026-10-30)
 
-All proposals — change them here before implementing, then mark the section as approved.
+All sections are approved. A change found during implementation is made here first, in the same PR, and named in the PR body.
 
-### 4.1. Auth for native clients (A1) — *proposal*
+### 4.1. Auth for native clients (A1) — *approved 2026-10-30*
 
 - `POST /auth/login`, `POST /auth/register` with header `X-Client: mobile` → body contains `{ accessToken, refreshToken, accessTokenExpiresAt }` and **no cookies are set**. The native networking stacks (iOS `NSHTTPCookieStorage`, Android OkHttp) keep `Set-Cookie` in a system cookie jar and send it back on every request, so a cookie would shadow the token kept in SecureStore and, after rotation (A2), a stale cookie would trip reuse detection and revoke the session. Web clients (Next.js and Expo web) keep using only cookies.
 - Token precedence on the server: explicit token first, cookie second. `JwtStrategy`: `Authorization: Bearer` → `auth_token` cookie. `SocketAuthService`: `handshake.auth.token` → `Authorization` → cookie. Web never sends an explicit token, so it is unaffected.
@@ -95,29 +95,29 @@ All proposals — change them here before implementing, then mark the section as
 - `POST /auth/logout` with `{ refreshToken }` revokes that session (needs A2).
 - Socket.IO: `io(API_URL, { auth: { token: accessToken } })` on phones — already supported; on `connect_error` with 401 → refresh → reconnect. Web keeps the cookie handshake.
 
-### 4.2. Server-side sessions (A2) — *proposal*
+### 4.2. Server-side sessions (A2) — *approved 2026-10-30*
 
 New Prisma model `Session` (`id`, `userId`, `tokenHash`, `platform`, `deviceName`, `createdAt`, `lastUsedAt`, `revokedAt`). Refresh rotates the token; reuse of a rotated token revokes the whole session. Fixes the known gap "refresh tokens are stateless, logout only clears cookies".
 
-### 4.3. Phone verification on register (A3) — *proposal*
+### 4.3. Phone verification on register (A3) — *approved 2026-10-30*
 
 `POST /auth/phone-verify { phone, code, purpose }` returns a signed `verificationToken` with claims `{ phone, purpose, jti }` (`purpose` = `register` or `key_backup_reset`), valid 10 minutes, **single use** (`jti` stored when used). `POST /auth/register` requires a `register` token whose phone matches; `POST /users/me/key-backup/reset` requires a `key_backup_reset` token whose phone equals the logged-in user's phone (§4.6). The verification step calls the API instead of accepting any 6 digits.
 
 Development and CI: a `DevPhoneVerificationService` bound to the existing `PHONE_VERIFICATION_SERVICE` token accepts a fixed code and sends no SMS. It is selected only by `PHONE_VERIFICATION_PROVIDER=dev` (set in `.env.example` and in the CI jobs that start the API — CI does not set `NODE_ENV`), and the API refuses to start with it when `NODE_ENV=production`. Without it, every developer, the API e2e tests and Playwright would need a paid Twilio account to register (`.env.example` and CI have dummy Twilio values).
 
-### 4.4. Message history pagination (A4) — *proposal*
+### 4.4. Message history pagination (A4) — *approved 2026-10-30*
 
 - `GET /messages/:chatId?before=<cursor>&limit=50` → `{ items, nextCursor }`, newest page first. The cursor is the pair `(createdAt, id)` (opaque string to clients), ordered by `createdAt desc, id desc`, with index `@@index([chatId, createdAt, id])` — a plain timestamp skips or repeats messages created in the same millisecond.
 - `GET /messages/:chatId?around=<messageId>&limit=50` → the page around one message, with cursors both ways. Today web has the whole chat in memory, so tapping the pinned bar or a reply preview always finds the message; with pages it must load the window around the target first.
 - Today's web `useMessageHistory`, `PinnedMessageBar` and reply jumps switch to it in the same PR.
 
-### 4.5. Push tokens (A5) — *proposal*
+### 4.5. Push tokens (A5) — *approved 2026-10-30*
 
 - `POST /devices/push-token { token, platform }`, `DELETE /devices/push-token`. Each token belongs to a `Session` (§4.2, `sessionId`, cascade on delete) and is deleted when the session is revoked or logs out — otherwise a shared or remotely logged-out phone keeps receiving another account's notifications.
 - Notification payloads never contain plaintext (E2EE): "New message from <name>", "Incoming call from <name>".
 - Messages and ordinary call notifications go through Expo Push. **Background incoming calls (M12) cannot**: Expo Push does not send iOS PushKit VoIP pushes (`apns-push-type: voip`), which CallKit needs. M12 adds direct APNs HTTP/2 with a VoIP key (iOS) and high-priority FCM data messages (Android).
 
-### 4.6. E2EE with several devices: one identity + PIN-encrypted backup (A6, S5, S8) — *decided (Q1), details to approve*
+### 4.6. E2EE with several devices: one identity + PIN-encrypted backup (A6, S5, S8) — *approved 2026-10-30*
 
 **Idea.** Every user keeps exactly one RSA-OAEP-3072 identity key pair, as today. The private key is also stored on the server inside a backup that can only be opened with **both** the user's PIN and a server secret. A new device enters the PIN, gets the same private key and reads every chat and the whole history. Chat keys keep today's model — one `ChatKeyEnvelope` per chat, user and key version — with two fixes below (every version reachable, envelopes tied to the recipient's key).
 
@@ -185,7 +185,7 @@ New env var `KEY_BACKUP_SECRET` (≥ 32 random bytes), versioned through `secret
 - Someone with full server access (database **and** env) can guess a 6-digit PIN offline in minutes. Against the operator, protection is only as strong as the PIN — weaker than Signal or WhatsApp, which keep the equivalent secret in secure hardware. The UI recommends a longer passphrase; the upgrade path is moving `KEY_BACKUP_SECRET` into a KMS/HSM and switching the KDF to Argon2id (`kdf` and `formatVersion` allow it without breaking old backups).
 - `authKey`, `serverShare`, `nonce`, `ciphertext` and PINs are never logged (rule from `apps/web/src/lib/CLAUDE.md`).
 
-**To approve before A6:** PIN rules (6 digits minimum or a passphrase), attempt limits and whether 10 failures lock the backup until a reset, the migration prompt for existing users, the envelope endpoint and `409 chat_rekey_required` on send.
+**Approved 2026-10-30:** PIN of at least 6 digits, a longer passphrase allowed and recommended; 5 wrong PINs → locked for 1 hour, 10 → locked until an SMS reset; existing users without a backup are asked for a PIN after every login until they set one (not a dismissible banner); a reset loses the old history; the envelope endpoint and `409 chat_rekey_required` on send.
 
 ## 5. Relay: tasks, dependencies, batches
 
@@ -204,7 +204,7 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 - **Rows without code get no PR**: decisions, spikes (P3–P5 run on throwaway branches), accounts (P6), store listings (R1) and the W3 comparison. Their result goes into §8 Log in the next PR; W3's fixes are small PRs of their own.
 - **A dependency on a split task** (e.g. `A6`) means all its parts; a dependency on one part names it (`A6a`).
 - **Contract changes land together with their client.** When the API changes a response or starts requiring something, today's web switches in the same PR (A3b, A4a, A6a) — never "API now, web later".
-- Count: about **46 PRs** — Phase 1: 14, Phase 2: 10, Phase 3: 8, Phase 4: 3, Phase 5: 5, Phase 6: 4 (+ W3 fixes), Phase 7: 1, Docs: 1.
+- Count: about **45 PRs in the MVP** — Phase 1: 14, Phase 2: 10, Phase 3: 9, Phase 4: 3, Phase 5: 3 (+ 2 in v2), Phase 6: 4 (+ W3 fixes), Phase 7: 1, Docs: 1.
 
 ### Phase 0 — Decisions, spikes, accounts
 
@@ -256,7 +256,8 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| M1 | App shell: expo-router, NativeWind theme from web (colors, radii, breakpoints, Geist, Lucide), Redux provider, API URL from env, auth guard for protected routes. Rule from here on: every pressable gets a semantic `role` (`button`, `link`, …) — on web `Pressable` renders a `div` otherwise, and the Playwright tests (`getByRole('button')`) would not find it in W2 | `apps/mobile/*` | `apps/web/src/app/layout.tsx`, `apps/web/src/proxy.ts` | P4, S1 | 4–6 |
+| M0 | **[independent]** Rename `apps/mobile` to `apps/client` (Q7): workspace and Nx project name, `scripts/ci-changes.sh`, `.github/labeler.yml`, `.github/workflows/ci.yml`, root scripts (`pnpm mobile*`), CLAUDE.md tables and links, `scripts/sync-agent-context.sh` symlinks, this plan | `apps/mobile` → `apps/client`, configs above | — | — | 1–2 |
+| M1 | App shell: expo-router, NativeWind theme from web (colors, radii, breakpoints, Geist, Lucide), Redux provider, API URL from env, auth guard for protected routes. Rule from here on: every pressable gets a semantic `role` (`button`, `link`, …) — on web `Pressable` renders a `div` otherwise, and the Playwright tests (`getByRole('button')`) would not find it in W2 | `apps/mobile/*` | `apps/web/src/app/layout.tsx`, `apps/web/src/proxy.ts` | M0, P4, S1 | 4–6 |
 | C1 | CI for the app: type-check, lint, unit tests and `expo export -p web` on every PR that touches `apps/mobile` or `packages/client-core`. *Same PR as M1* | `.github/workflows/ci.yml`, `scripts/ci-changes.sh`, root `CLAUDE.md` CI table | the existing `mobile` job | M1 | 2–3 |
 | M2 | EAS / dev build setup: app name, icons, bundle ids, `eas.json` profiles | `apps/mobile/app.json`, `eas.json` | — | M1, P6 | 3–4 |
 | M3a | Auth screens: phone → code → password → profile; tokens in the native token store | `apps/mobile/app/(auth)/*` | `apps/web/src/app/auth/*`, `components/auth/*` | M1, A1, A3b, A8, S4 | 5–6 |
@@ -274,15 +275,15 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 | M8 | Round video notes: record H.264/MP4, encrypt, upload, play (`expo-camera`, `expo-video`; browser code in `.web.ts`); same WebM rule as M7 | `apps/mobile` | `useVideoRecorder.ts`, `VideoRecorderOverlay.tsx` | M5a, S5a, S9, A9 | 8–10 |
 | M9 | Photos and files: pick, upload, view | `apps/mobile` | `sendMediaFile`, `MessageBubble.tsx` | M5a, A9 | 4–6 |
 
-### Phase 5 — Push and calls
+### Phase 5 — Push and calls (M12 in v2)
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
 | M10 | Push notifications on phones: permission, token registration, open the chat from a notification | `apps/mobile` | — | A5, M5a | 4–6 |
 | M11a | Audio calls in the foreground: signaling, `react-native-webrtc` on phones, browser WebRTC on web; call screen copied from web | `apps/mobile` | `CallProvider.tsx`, `LiquidGlassBackground.tsx` (web) | S7, A7, M2 | 6–8 |
 | M11b | Video calls: camera, switching cameras, video layout | `apps/mobile` | `VideoCallModal.tsx` | M11a | 5–7 |
-| M12a | VoIP push sender in the API: direct APNs HTTP/2 PushKit pushes with a VoIP key (Expo Push cannot send them) and high-priority FCM data messages, for `call:incoming` only | `apps/api/src/notifications/` | A5 sender | A5, P6 | 5–7 |
-| M12b | Incoming calls while the phone app is in the background: CallKit (iOS) / ConnectionService (Android); every VoIP push must report a call at once, or iOS kills the app | `apps/mobile` | — | M11a, M12a | 8–12 |
+| M12a | **v2 — not in the MVP (Q3).** VoIP push sender in the API: direct APNs HTTP/2 PushKit pushes with a VoIP key (Expo Push cannot send them) and high-priority FCM data messages, for `call:incoming` only | `apps/api/src/notifications/` | A5 sender | A5, P6 | 5–7 |
+| M12b | **v2 — not in the MVP (Q3).** Incoming calls while the phone app is in the background: CallKit (iOS) / ConnectionService (Android); every VoIP push must report a call at once, or iOS kills the app | `apps/mobile` | — | M11a, M12a | 8–12 |
 
 ### Phase 6 — Web switch (after M1–M11 reach parity)
 
@@ -318,7 +319,7 @@ Estimates are rough and get refined when a task is picked up. Every app task (M*
 6. **Losing web users' E2EE keys on the switch** if the Expo web build moves to another origin or the `localStorage` key format changes → same origin and same key format (decision §3.5, tasks S5, W4).
 7. **Every screen is tested on three platforms and two layouts** — slower per task than a phone-only app; C1 keeps at least the web build green automatically.
 8. **iOS without a Mac:** no simulator on Windows → EAS cloud builds + a real iPhone + Apple Developer account (P6).
-9. **Calls on mobile networks need TURN** (A7); background incoming calls (M12) are the largest native effort — can move to v2 (Q3).
+9. **Calls on mobile networks need TURN** (A7); background incoming calls (M12) are the largest native effort — moved to v2 (Q3).
 10. **Glass effects on Android are expensive** — keep a solid translucent fallback. The dev-server emulator has no GPU (`swiftshader`), so it is slower than real devices.
 11. **Shared package resolution:** Next.js and Metro (native and web) must all resolve `@repo/client-core` through `package.json` `exports`. `@repo/types` resolves through tsconfig aliases and carries class-validator decorators — the app imports its DTOs with `import type` only.
 12. **Android emulator acceleration on the Windows dev server uses the AEHD driver, whose support ends 2026-12-31** → switch to WHPX (Windows Hypervisor Platform, needs a reboot) before then.
@@ -336,22 +337,24 @@ Decided:
 4. **Q2 → one Expo app for iOS, Android and web**; screens built with both the phone and the desktop layout from the start; the Next.js app stays in production until the W3 comparison, then switches (W4) or stays if Expo web is worse → **yes** (2026-10-28). Reasons: 2–3 active developers; web components are ~9.8k of ~15k lines, so a second UI would double the biggest part; Next.js is used as an SPA (8 files import `next/*`, one route handler, no SSR or server actions).
 5. **Q1 → one identity key pair per user + PIN-encrypted backup on the server** (design §4.6) → **yes** (2026-10-28). Every device reads the whole history; the server stops accepting a second public key. Rejected: one key pair per device (Signal-style) — stronger, but a much larger change in the API and all clients, and a new device sees old history only if another device is online to re-wrap the keys.
 
+6. **Scope = MVP** → **yes** (2026-10-30). Everything in §5 except M12a/b, which move to v2.
+7. **Q6 → contracts §4.1–4.6 approved as written** (2026-10-30), including SMS verification on every register (each one costs a Twilio SMS; without it there is no key reset) and the §4.6 PIN rules, attempt limits and migration prompt.
+8. **Q3 → foreground calls (M11a/b) in the MVP, background incoming calls (M12a/b) in v2** (2026-10-30). Without M11 the app is behind today's web and the W3 switch is impossible; M12 needs its own APNs VoIP infrastructure. Rejected: all calls in v2 (review of PR #206).
+9. **Q4 → minimum OS versions = the Expo SDK 58 minimums; no dark mode in the MVP** (2026-10-30) — today's web has none and the app copies it.
+10. **Q7 → rename `apps/mobile` to `apps/client`** before M1 (task M0, 2026-10-30).
+11. **A0 → the generated Prisma client stays committed**, as the root `CLAUDE.md` says (2026-10-30); A0 removes the opposite rule from `.claude/skills/commit/SKILL.md`.
+
 Open:
 
-1. ~~Q1~~ → decided, see Decided #5.
-2. ~~Q2~~ → decided, see Decided #4.
-3. **Q3. Calls in v1 or v2?** M11–M12 are the most expensive tasks, and M12 also needs a separate VoIP push sender (§4.5). Review of PR #206 (Max) recommends both in v2. — *to decide*
-4. **Q4. Minimum iOS / Android versions; dark mode?** Today's web has no dark mode; phone users expect one. — *to decide*
-5. **Q5. Staging environment** with a domain and HTTPS for real devices and the Expo web build — where and who? — *to decide, blocks W2*
-6. **Q6. Contracts §4.1–4.6**, including the "to approve" list at the end of §4.6 (PIN rules, attempt limits, migration prompt) — *to approve*
-7. **Q7. Rename `apps/mobile`** (it now builds the web too), e.g. to `apps/app` or `apps/client`? Cheapest before M1; also update `scripts/ci-changes.sh`, `.github/labeler.yml` and the CI table. Review of PR #206 recommends renaming now. — *to decide*
+1. **Q5. Staging environment** with a domain and HTTPS — where and who? Needed before Phase 3, not only for W2: iOS refuses plain HTTP, so the app cannot be tested on a real iPhone (M2, M3a onward) without it. — *to decide, blocks real-device testing and W2*
+2. **P6 accounts** — someone has to buy and set up Apple Developer ($99/yr; verification can take days), Google Play ($25), Expo, Firebase. — *to do, blocks M2*
 
 ## 8. Log
 
 Newest first. Date — who — task: done / next / blocked.
 
+- 2026-10-30 — Vitalii + Claude — decisions: §4 approved (Q6), MVP scope with M12 in v2 (Q3), Expo SDK 58 minimum OS versions and no dark mode (Q4), rename to `apps/client` as new task M0 (Q7), generated Prisma client stays committed (A0). Next: merge this plan PR, then A0, A9, S9, A8, D1, M0 and spikes P3 / P4. Blocked: Q5 (staging) for real-device testing.
 - 2026-10-30 — Vitalii + Claude — §5 split into PRs: one row = one PR, PR rules added (~1 day per PR, `main` keeps working, contract changes land with their client), ~46 PRs. Split by merge order or size: A3a/b, A4a/b, A6a/b/c (A6c — no key overwrite — waits for S8b in production), S5a/b, S8a/b, M3a/b, M5a/b, M11a/b, M12a/b; S3 goes with S2, C1 with M1. Next: approve §4 (Q6). Blocked: —.
-
 - 2026-10-30 — Vitalii + Claude — plan revised after Max's review of PR #206 (every point checked against the code). §4.1: no cookies for `X-Client: mobile`, explicit token before cookie. §4.3: `purpose` / `phone` / `jti` verification token, dev SMS provider. §4.4: `(createdAt, id)` cursor, `around`. §4.5: push tokens per session, VoIP pushes outside Expo Push. §4.6: envelope endpoint for every key version, `recipientKeyFingerprint` + `409 chat_rekey_required`, atomic first key + backup, explicit HKDF salt and byte layout, challenges in PostgreSQL (not Redis — not in the stack), atomic attempt counter. New A9 (relative upload URLs), S9 (MP4 recording); §3.7–3.9, risks 13–15. Next: approve §4 (Q6), Q3, Q7. Blocked: —.
 
 - 2026-10-28 — Vitalii + Claude — P1 ✅: Q1 decided — one identity per user + PIN-encrypted backup; design in §4.6 (crypto, `UserKeyBackup`, endpoints, attempt limits, client flows, limits of the protection). New task S8 (PIN screens in today's web, must ship before the phone apps). Next: approve §4 contracts (Q6), start P3 / P4 / A0. Blocked: —.
