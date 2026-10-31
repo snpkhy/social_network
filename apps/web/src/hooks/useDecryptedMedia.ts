@@ -15,6 +15,8 @@ interface UseDecryptedMediaOptions {
 
 interface UseDecryptedMediaReturn {
   mediaUrl: string | null;
+  /** Container sniffed after decryption; null for plaintext / optimistic blobs. */
+  mimeType: string | null;
   isLoading: boolean;
   error: Error | null;
 }
@@ -32,6 +34,7 @@ export function useDecryptedMedia(
   { chatId, keyVersion, currentUserId, fallbackMimeType = "audio/webm" }: UseDecryptedMediaOptions,
 ): UseDecryptedMediaReturn {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mimeType, setMimeType] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -43,12 +46,14 @@ export function useDecryptedMedia(
       // Якщо немає URL, нічого не робимо
       if (!encryptedUrl) {
         setMediaUrl(null);
+        setMimeType(null);
         return;
       }
 
       // Незашифроване медіа: старі повідомлення або локальний optimistic blob
       if (!ivHex || !keyVersion || keyVersion <= 0 || !currentUserId) {
         setMediaUrl(encryptedUrl);
+        setMimeType(null);
         setError(null);
         return;
       }
@@ -58,7 +63,7 @@ export function useDecryptedMedia(
 
       try {
         const key = await resolveChatKey(chatId, keyVersion, currentUserId);
-        const { url, revokeUrl } = await decryptMediaMessage(
+        const { url, mimeType: sniffedMimeType, revokeUrl } = await decryptMediaMessage(
           encryptedUrl,
           key,
           ivHex,
@@ -67,6 +72,7 @@ export function useDecryptedMedia(
 
         if (isMounted) {
           setMediaUrl(url);
+          setMimeType(sniffedMimeType);
           revokeObjectUrl = revokeUrl;
         } else {
           // Якщо компонент розмонтувався доки йшло дешифрування, одразу звільняємо пам'ять
@@ -75,6 +81,7 @@ export function useDecryptedMedia(
       } catch (err) {
         if (isMounted) {
           setMediaUrl(null);
+          setMimeType(null);
           setError(
             err instanceof Error ? err : new Error("Failed to decrypt media"),
           );
@@ -97,5 +104,5 @@ export function useDecryptedMedia(
     };
   }, [encryptedUrl, ivHex, chatId, keyVersion, currentUserId, fallbackMimeType]);
 
-  return { mediaUrl, isLoading, error };
+  return { mediaUrl, mimeType, isLoading, error };
 }

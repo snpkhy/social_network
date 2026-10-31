@@ -5,6 +5,7 @@ import { Play, Pause, Loader2 } from "lucide-react";
 import type { Message } from "@/types/chat";
 import MessageReactions from "./MessageReactions";
 import { useDecryptedMedia } from "@/hooks/useDecryptedMedia";
+import { useMediaPlayability } from "@/hooks/useMediaPlayability";
 import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface VoiceMessageBubbleProps {
@@ -41,7 +42,7 @@ export default function VoiceMessageBubble({
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const [durationMs, setDurationMs] = useState(message.voiceDurationMs ?? 0);
 
-  const { mediaUrl: audioUrl, isLoading, error } = useDecryptedMedia(
+  const { mediaUrl: audioUrl, mimeType, isLoading, error } = useDecryptedMedia(
     message.voiceUrl,
     message.encryptionIv,
     {
@@ -51,6 +52,9 @@ export default function VoiceMessageBubble({
       fallbackMimeType: "audio/webm",
     },
   );
+
+  const { cannotPlay, handleMediaError, play } = useMediaPlayability(audioUrl, mimeType);
+  const isUnavailable = isLoading || !!error || cannotPlay;
 
   const replySource = replyTarget ?? message.replyToMessage;
   const canShowReplyPreview = Boolean(
@@ -100,12 +104,12 @@ export default function VoiceMessageBubble({
 
   const togglePlay = () => {
     const audio = audioRef.current;
-    if (!audio || isLoading || error) return;
+    if (!audio || isUnavailable) return;
 
     if (isPlaying) {
       audio.pause();
     } else {
-      audio.play().catch(console.error);
+      play(audio);
     }
   };
 
@@ -117,8 +121,7 @@ export default function VoiceMessageBubble({
       !progressEl ||
       !Number.isFinite(durationMs) ||
       durationMs <= 0 ||
-      isLoading ||
-      error
+      isUnavailable
     ) {
       return;
     }
@@ -206,7 +209,8 @@ export default function VoiceMessageBubble({
           <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               onClick={togglePlay}
-              disabled={isLoading || !!error}
+              disabled={isUnavailable}
+              aria-label={isPlaying ? "Пауза" : "Відтворити голосове повідомлення"}
               className={`flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed ${
                 isSent
                   ? "bg-white/20 hover:bg-white/30 text-white"
@@ -230,7 +234,7 @@ export default function VoiceMessageBubble({
               {/* Custom Waveform Progress */}
               <div
                 ref={progressRef}
-                className={`flex items-end gap-[2px] h-5 w-full ${isLoading || !!error ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+                className={`flex items-end gap-[2px] h-5 w-full ${isUnavailable ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                 onClick={handleSeek}
               >
                 {waveform.map((heightPerc, i) => {
@@ -271,8 +275,22 @@ export default function VoiceMessageBubble({
             </p>
           )}
 
+          {cannotPlay && (
+            <p
+              role="status"
+              className={`text-[10px] mt-1 font-medium px-1 ${isSent ? "text-white/85" : "text-slate-500"}`}
+            >
+              Не відтворюється на цьому пристрої
+            </p>
+          )}
+
           {audioUrl && (
-            <audio ref={audioRef} src={audioUrl} preload="metadata" />
+            <audio
+              ref={audioRef}
+              src={audioUrl}
+              preload="metadata"
+              onError={handleMediaError}
+            />
           )}
 
           {/* Reactions inside the bubble flow */}
