@@ -59,6 +59,7 @@ services:
       - api_ui_nm:/app/packages/ui/node_modules
       - api_eslint_nm:/app/packages/eslint-config/node_modules
       - api_types_nm:/app/packages/types/node_modules
+      - api_client_core_nm:/app/packages/client-core/node_modules
       # dist навмисно БЕЗ volume: nest на старті видаляє його (deleteOutDir),
       # а точку монтування видалити не можна (EBUSY). JS платформонезалежний.
       - api_uploads:/app/apps/api/uploads
@@ -89,6 +90,7 @@ services:
       - web_ui_nm:/app/packages/ui/node_modules
       - web_eslint_nm:/app/packages/eslint-config/node_modules
       - web_types_nm:/app/packages/types/node_modules
+      - web_client_core_nm:/app/packages/client-core/node_modules
       - web_next:/app/apps/web/.next
     depends_on:
       - api
@@ -103,6 +105,7 @@ volumes:
   api_ui_nm:
   api_eslint_nm:
   api_types_nm:
+  api_client_core_nm:
   web_root_nm:
   web_web_nm:
   web_api_nm:
@@ -110,4 +113,5 @@ volumes:
   web_ui_nm:
   web_eslint_nm:
   web_types_nm:
+  web_client_core_nm:
   web_next:
