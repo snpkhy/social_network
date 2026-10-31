@@ -42,7 +42,7 @@ Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/
 | Voice/video recording | browser-only | `hooks/useVoiceRecorder.ts`, `hooks/useVideoRecorder.ts` (`MediaRecorder`) → native rewrite (M7, M8); the browser code stays as the `.web.ts` variant |
 | Gestures, emoji picker | browser-only | `useSwipeToReply`, `useEmojiPicker` → native variants |
 | Auth redirect for protected routes | Next.js only | `apps/web/src/proxy.ts` (cookie presence check) → expo-router auth guard (M1) |
-| Country detection for the phone input | Next.js route | `apps/web/src/app/api/location/country` → moves to the API (A8) |
+| Country detection for the phone input | yes | API `GET /location/country` (`apps/api/src/location`), web `lib/phone/detectCountry.ts` |
 | App | skeleton | `apps/mobile` — blank Expo template, single `App.tsx` |
 
 ## 3. Architecture decisions
@@ -249,7 +249,7 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 | A6b | Key backup, server side (§4.6): `UserKeyBackup` + `KeyBackupChallenge` models + migration, `/users/me/key-backup` endpoints incl. `/reset` (atomic first key + backup, `timingSafeEqual`, atomic attempt counter), `KEY_BACKUP_SECRET_V1` + the versioned-secret loader (+ `.env.example`, `apps/api/CLAUDE.md`); unit + e2e tests; `project-security-review` | `apps/api/prisma/`, `apps/api/src/users/*`, `apps/api/.env.example` | `ChatsService.syncChatEncryption` (validation + transaction) | A0, A3a, §4.6 approved | 8–10 |
 | A6c | `PUT /users/me/encryption-key` refuses to overwrite an existing key and checks the fingerprint. **Merge only after S8b is in production** — before that, today's web in a new browser has no way to restore and would be locked out of encryption | `apps/api/src/users/*` | — | S8b in production | 1 |
 | A7 | TURN server (coturn) + ICE servers delivered to clients via env/endpoint | `docker/`, `apps/api/src/calls/*` | — | — | 4–6 |
-| A8 | Move country detection to the API (`GET /location/country`); today's web switches to it | `apps/api`, `apps/web/src/app/api/location/country`, `apps/web/src/lib/phone/detectCountry.ts` | the Next.js route handler | — | 1–2 |
+| A8 ✅ | Move country detection to the API (`GET /location/country`); today's web switches to it | `apps/api`, `apps/web/src/app/api/location/country`, `apps/web/src/lib/phone/detectCountry.ts` | the Next.js route handler | — | 1–2 |
 | A9 | **[independent]** Store upload paths relative to the API (`/uploads/...`) instead of absolute `APP_URL` URLs (§3.7); data migration rewrites existing `avatarUrl` / `voiceUrl` / `videoUrl` / `mediaUrl`; today's web resolves them against `NEXT_PUBLIC_API_URL` | `apps/api/src/{users,voice-messages,video-messages,media-messages}/*-storage.service.ts`, `apps/api/prisma/`, `apps/web` (one `resolveUploadUrl` helper) | — | — | 2–4 |
 
 ### Phase 2 — Shared core package (today's web keeps working after every task)
@@ -370,6 +370,8 @@ Open:
 ## 8. Log
 
 Newest first. Date — who — task: done / next / blocked.
+
+- 2026-10-31 — Vitalii + Claude — A8 ✅: country detection moved from the Next.js route handler to the API (`GET /location/country`, new `location` module, same caching and fallbacks, plus the connection address when there are no proxy headers); web calls it through `api.getDetectedCountry`; the route handler is removed. Next: —. Blocked: —.
 
 - 2026-10-31 — Vitalii + Claude — review of PR #206 by snpkhy. §4.6: `serverShare` bound to the backup's salt, salt sent with `POST /challenge` and kept in `KeyBackupChallenge`, versioned `KEY_BACKUP_SECRET_V*` env vars (§7 Decided 13). Risk 1 now names A6a / A6b, not all of A6. C1 moved to tier 3 with M1; A0 row no longer asks to settle the Prisma rule. Next: merge this PR, then A0, A9, S9, A8, D1, M0 and spikes P3 / P4. Blocked: —.
 - 2026-10-30 — Vitalii + Claude — second review of PR #206 by Max, checked against the code. §4.6: `rekeyRequired` flag, fingerprints checked on sync, `409 chat_rekey_required` on every encrypted write incl. voice/video and edits, `messageSendFailed` instead of the gateway's generic error; nullable `recipientKeyFingerprint` without backfill (§7 Decided 12). §5: M4 needs only M3a, M5a needs A6a + M3b instead of all of A6; additive migrations rule; review tiers. Next: merge this PR, then A0, A9, S9, A8, D1, M0 and spikes P3 / P4. Blocked: —.

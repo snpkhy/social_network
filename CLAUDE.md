@@ -188,7 +188,7 @@ The Nx entries come from `npx nx configure-ai-agents --agents claude codex` (re-
 **Not every agent loads nested context files automatically.** Before changing code in a folder, read its `AGENTS.md` / `CLAUDE.md` (and the parent ones):
 
 - `apps/api/` — API overview, env, rules; `apps/api/prisma/` — models and migrations
-- `apps/api/src/{auth,users,chats,messages,realtime,calls,media-messages,voice-messages,video-messages}/` — one per module
+- `apps/api/src/{auth,users,chats,messages,realtime,calls,media-messages,voice-messages,video-messages,location}/` — one per module
 - `apps/web/` — web overview; `apps/web/src/{lib,store,hooks}/`; `apps/web/src/components/{chat,call,auth}/`
 - `apps/mobile/` — Expo app and porting rules
 - `packages/` — shared packages

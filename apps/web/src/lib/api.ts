@@ -336,5 +336,14 @@ export const api = {
   async unpinMessage(chatId: string, messageId: string) {
     return $api.delete(`/messages/${chatId}/pin/${messageId}`).then((res) => res.data);
   },
+
+  async getDetectedCountry(refresh: boolean, signal?: AbortSignal) {
+    return $api
+      .get<{ countryCode?: string; detected?: boolean }>("/location/country", {
+        ...(refresh ? { params: { refresh: 1 } } : {}),
+        ...(signal ? { signal } : {}),
+      })
+      .then((res) => res.data);
+  },
 };
 

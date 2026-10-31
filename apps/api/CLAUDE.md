@@ -15,6 +15,7 @@ src/
   realtime/            RealtimeService (server→client emits), UserPresenceService (online/lastSeen) → realtime/CLAUDE.md
   calls/               WebRTC signaling gateway + call history                                    → calls/CLAUDE.md
   media-messages/      photo/file upload                                                          → media-messages/CLAUDE.md
+  location/            public country guess for the phone input (`GET /location/country`)         → location/CLAUDE.md
   voice-messages/      voice note upload                                                          → voice-messages/CLAUDE.md
   video-messages/      round video note upload                                                    → video-messages/CLAUDE.md
   prisma/              PrismaModule (global) + PrismaService (Prisma client with the pg adapter)
