@@ -3,19 +3,9 @@
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
   "high": true,
   "skip-dev": true,
-  // Advisories with no patched release yet. Remove each entry as soon as a fix ships
-  // (audit-ci warns when an allowlisted advisory no longer applies).
-  "allowlist": [
-    // node-forge <= 1.4.0, via @expo/cli and @expo/code-signing-certificates (dev CLI only)
-    "GHSA-86w9-cpqp-85rv",
-    "GHSA-5x38-2vff-x55p",
-    "GHSA-7wch-p9px-956x",
-    "GHSA-8hrf-8g6f-7xwp",
-    "GHSA-hqq3-7jhf-c5jx",
-    "GHSA-jc66-7q78-782g",
-    // zod < 4.6.6 (latest v3 is 3.25.76), via @expo/cli (Expo 58)
-    "GHSA-mrhx-c7xc-m3w5",
-    // multer 2.2.0 - 2.4.0 (fixed in 2.5.0), pinned by @nestjs/platform-express 11.x
-    "GHSA-q7qp-rjg7-q26m"
-  ]
+  // Advisories with no patched release yet, each with a reason comment. Remove each
+  // entry as soon as a fix ships (audit-ci warns when an allowlisted advisory no
+  // longer applies). Patchable advisories are fixed with an upgrade or an
+  // `overrides` entry in pnpm-workspace.yaml instead.
+  "allowlist": []
 }
