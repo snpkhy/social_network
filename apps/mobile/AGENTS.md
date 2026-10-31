@@ -46,7 +46,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Project status
 
-Early skeleton: Expo SDK 58, React Native 0.88, React 19.3, single `App.tsx` entry (`registerRootComponent`), no navigation, no API or socket connection yet. The goal is feature parity with `apps/web` (auth, chats, E2EE messages, voice/video notes, calls).
+Early skeleton: Expo SDK 58, React Native 0.88, React 19.3, single `App.tsx` entry (`registerRootComponent`), no navigation, no API or socket connection yet. The goal is feature parity with `apps/web` (auth, chats, E2EE messages, voice/video notes, calls) in **one app for iOS, Android and web**: screens copy the web UI with both its phone and desktop layouts, and the web build later replaces the Next.js UI. Plan, decisions and tasks: [`docs/plans/mobile-app.md`](../../docs/plans/mobile-app.md).
 
 ## Commands
 

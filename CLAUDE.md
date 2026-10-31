@@ -17,6 +17,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 | `packages/ui`, `packages/eslint-config`, `packages/typescript-config` | Shared UI stubs and tooling config | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `tests/` | Playwright e2e tests (run against web on :3000) | — |
 | `design-system/socialnetwork/` | Design rules: `MASTER.md` + per-page overrides in `pages/` | — |
+| `docs/plans/` | Plans for work that spans several PRs | [Plans](#plans-for-multi-pr-work) |
 | `docker/`, `docker-compose*.yml` | Dev (hot reload) and prod-like stacks | — |
 | `.claude/skills/` | Project skills — source of truth (see [AI workflow](#ai-development-workflow)) | — |
 | `.agents/skills/` | Skills for Codex / Antigravity / Cursor: symlinks to `.claude/skills/*` plus design/branding skills | — |
@@ -106,6 +107,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 
 - Read the `CLAUDE.md` of the app/module you are about to change (and its parent).
 - If you are on `main`, create a branch `<type>/<short-kebab-description>` first.
+- If the task belongs to a plan in `docs/plans/`, read the plan and take a task whose dependencies are done. Work that will need several PRs and has no plan yet gets one first, and its open questions are answered before code is written (see [Plans](#plans-for-multi-pr-work)).
 
 ### 2. While writing code — apply the matching skill
 
@@ -121,6 +123,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 
 - Use the `commit` skill: English Conventional Commits, one logical change per commit.
 - **Update the relevant `CLAUDE.md` files in the same commit** as the code change (rules below).
+- For a plan task, mark it ✅ in the plan and add a line to the plan's Log in the same PR.
 
 ### 4. Before opening a PR
 
@@ -132,8 +135,30 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 
 - Use the `create-pr` skill (it uses `write-pr-description` and `.github/pull_request_template.md`): English title in Conventional Commit format, English body with concrete **How to test** steps, opened as a **draft**.
 - Mention in the PR body which reviews were run (code review / security review) and what they found.
+- For a plan task, name it in the PR body: `Plan: mobile-app A1`.
 
 The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
+
+## Plans for multi-PR work
+
+A feature, migration or new app that needs several PRs gets a plan in `docs/plans/<topic>.md` before code is written. The plan is the shared source of truth for scope, decisions and task status, so any developer or agent can pick up where the previous one stopped. Plans are in English, like everything else that lands on GitHub.
+
+Sections, in this order (see `docs/plans/mobile-app.md`):
+
+1. **Goal** — the agreed scope.
+2. **What already exists** — table "needed → exists? → where", so tasks reuse code instead of rewriting it.
+3. **Architecture decisions.**
+4. **Contracts** — API endpoints, socket events, DTO and model changes; approved before the tasks that implement them start.
+5. **Tasks** — handoff protocol, then tables per phase: ID, task, files, pattern to copy, dependencies, estimate, ✅ when merged. Mark tasks that can be taken out of order as **[independent]**.
+6. **Risks.**
+7. **Decisions and open questions** — decided items with the date; open ones marked *to decide* and naming the tasks they block.
+8. **Log** — newest first, one entry per PR: date, who, task, done / next / blocked.
+
+Rules: update the plan in the same PR as the work it describes; when a decision changes, edit §3 and §7 instead of appending contradictions; when all tasks are done, set the status line to **done** and keep the file for history.
+
+Active plans:
+
+- [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md) — one Expo app for iOS, Android and web (replaces the Next.js UI after a comparison gate); E2EE across devices via a PIN-encrypted key backup; contracts in §4 approved, MVP scope.
 
 ## Security checks in CI
 
