@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import type { MemoryUploadedFile } from '../users/uploaded-file.type';
@@ -17,8 +16,6 @@ export class VoiceStorageService {
     ['application/octet-stream', '.bin'], // E2EE-encrypted blob
   ]);
 
-  constructor(private readonly configService: ConfigService) {}
-
   async storeVoiceMessage(
     chatId: string,
     file: MemoryUploadedFile,
@@ -31,7 +28,7 @@ export class VoiceStorageService {
     const filename = `${randomUUID()}-${Date.now()}${extension}`;
     await writeFile(join(directory, filename), file.buffer);
 
-    return `${this.getBaseUrl()}/uploads/voice/${chatId}/${filename}`;
+    return `/uploads/voice/${chatId}/${filename}`;
   }
 
   private getExtension(mimeType: string): string {
@@ -47,17 +44,5 @@ export class VoiceStorageService {
     }
 
     return extension;
-  }
-
-  private getBaseUrl(): string {
-    const configuredUrl = this.configService
-      .get<string>('APP_URL')
-      ?.replace(/\/$/, '');
-    if (configuredUrl) {
-      return configuredUrl;
-    }
-
-    const port = this.configService.get<string>('PORT') ?? '8000';
-    return `http://localhost:${port}`;
   }
 }

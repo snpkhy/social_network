@@ -8,6 +8,7 @@ import AudioCallModal from "@/components/call/AudioCallModal";
 import VideoCallModal from "@/components/call/VideoCallModal";
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 import { formatDuration } from "@/lib/duration";
 
 function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
@@ -32,7 +33,7 @@ function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
           className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold shadow-inner border border-purple-950/20 overflow-hidden ${colorClass}`}
         >
           {peer.avatarUrl?.trim() ? (
-            <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+            <img src={resolveUploadUrl(peer.avatarUrl.trim())} alt="" className="w-full h-full object-cover" />
           ) : (
             initials
           )}

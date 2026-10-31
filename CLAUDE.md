@@ -44,7 +44,7 @@ Full setup instructions are in [`README.md`](README.md).
 - **Auth:** phone + password. JWT access (15 min) and refresh (7 days) tokens in httpOnly cookies `auth_token` / `refresh_token`. Web axios client retries once via `POST /auth/refresh` on 401.
 - **Realtime:** one Socket.IO server (three gateways share it). On connect, the socket joins a room named after the **user id**; `joinChat` adds a room named after the **chat id** after a membership check. Server → client events are emitted through `RealtimeService`.
 - **E2EE:** each user has an RSA-OAEP-3072 key pair generated in the browser (private key in `localStorage`). Each chat has an AES-GCM-256 key, wrapped per member and stored server-side as `ChatKeyEnvelope` rows. Text messages are stored only as `encryptedPayload` + `encryptionIv`. Voice and video notes are encrypted client-side before upload. **Photos/files and their captions are not encrypted yet** (`keyVersion: 0`, plaintext caption/filename).
-- **Uploads:** stored on local disk under `apps/api/uploads/{media,voice,video}/<chatId>/` and `uploads/avatars/`, served **publicly** at `/uploads/*`.
+- **Uploads:** stored on local disk under `apps/api/uploads/{media,voice,video}/<chatId>/` and `uploads/avatars/`, served **publicly** at `/uploads/*`. The database stores paths relative to the API (`/uploads/...`); clients resolve them against their own API URL (web: `resolveUploadUrl` in `apps/web/src/lib/uploads.ts`).
 - **Calls:** WebRTC peer-to-peer (Google STUN, no TURN). Signaling over Socket.IO `call:*` events; call history is a `Call` row plus a `Message` with `callId`.
 
 ## CI (`.github/workflows/ci.yml`)

@@ -5,6 +5,7 @@ import { Mic, MicOff, Phone, PhoneOff, Video as VideoIcon, VideoOff, Volume2 } f
 import { useCall } from "@/components/call/CallProvider";
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 import { formatDuration } from "@/lib/duration";
 
 export default function VideoCallModal() {
@@ -79,7 +80,7 @@ export default function VideoCallModal() {
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/50">
               <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl font-semibold border border-white/20 overflow-hidden ${colorClass}`}>
                 {peer.avatarUrl?.trim() ? (
-                  <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+                  <img src={resolveUploadUrl(peer.avatarUrl.trim())} alt="" className="w-full h-full object-cover" />
                 ) : (
                   initials
                 )}
@@ -190,7 +191,7 @@ export default function VideoCallModal() {
             className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center text-3xl font-semibold shadow-inner border-[2px] border-purple-950/30 overflow-hidden ${colorClass}`}
           >
             {peer.avatarUrl?.trim() ? (
-              <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+              <img src={resolveUploadUrl(peer.avatarUrl.trim())} alt="" className="w-full h-full object-cover" />
             ) : (
               initials
             )}
