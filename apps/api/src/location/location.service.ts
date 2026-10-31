@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { IncomingHttpHeaders } from 'node:http';
+import { isIP } from 'node:net';
 
 export const DEFAULT_COUNTRY_CODE = 'UA';
 
 const SUCCESS_TTL_MS = 24 * 60 * 60 * 1000;
 const FAILURE_TTL_MS = 5 * 60 * 1000;
-const LOOKUP_TIMEOUT_MS = 3000;
+// Два зовнішні запити поспіль мають вкластися в 3 с, які чекає веб-клієнт.
+const LOOKUP_TIMEOUT_MS = 1400;
+// Кеш у пам'яті процесу API: обмежений, щоб потік фейкових IP не з'їв пам'ять.
+const MAX_CACHE_ENTRIES = 10_000;
 const SUCCESS_MAX_AGE_SECONDS = 60 * 60 * 24;
 const FAILURE_MAX_AGE_SECONDS = 60 * 5;
 
@@ -32,26 +36,30 @@ export type CountryDetectionResult = {
 const firstHeader = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
+// `XX` — так Cloudflare позначає невідому країну.
 function normalizeCountryCode(code: string | null | undefined): string | null {
   const normalized = code?.trim().toUpperCase();
-  return normalized && /^[A-Z]{2}$/.test(normalized) ? normalized : null;
+  return normalized && /^[A-Z]{2}$/.test(normalized) && normalized !== 'XX'
+    ? normalized
+    : null;
 }
 
+// Лише справжня IP-адреса стає ключем кешу чи частиною URL зовнішнього запиту.
 function normalizeIp(ip: string | null | undefined): string | null {
   const trimmed = ip?.trim();
   if (!trimmed) {
     return null;
   }
-  return trimmed.startsWith('::ffff:')
+  const unmapped = trimmed.startsWith('::ffff:')
     ? trimmed.slice('::ffff:'.length)
     : trimmed;
+  return isIP(unmapped) ? unmapped : null;
 }
 
-export function isPrivateIp(ip: string): boolean {
+function isPrivateIp(ip: string): boolean {
   const normalized = ip.toLowerCase();
 
   if (
-    normalized === 'localhost' ||
     normalized === '::1' ||
     normalized === '::' ||
     normalized.startsWith('fc') ||
@@ -81,6 +89,31 @@ export function isPrivateIp(ip: string): boolean {
     (first === 172 && second >= 16 && second <= 31) ||
     (first === 192 && second === 168)
   );
+}
+
+// Map зберігає порядок вставки: при переповненні спершу прибираємо прострочене,
+// далі найстаріші записи.
+function remember<T extends { expiresAt: number }>(
+  cache: Map<string, T>,
+  key: string,
+  value: T,
+): void {
+  cache.delete(key);
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const now = Date.now();
+    for (const [cachedKey, entry] of cache) {
+      if (entry.expiresAt <= now) {
+        cache.delete(cachedKey);
+      }
+    }
+    for (const cachedKey of cache.keys()) {
+      if (cache.size < MAX_CACHE_ENTRIES) {
+        break;
+      }
+      cache.delete(cachedKey);
+    }
+  }
+  cache.set(key, value);
 }
 
 @Injectable()
@@ -138,7 +171,7 @@ export class LocationService {
     try {
       const detectedCountry = await lookupPromise;
       if (detectedCountry) {
-        this.successByKey.set(cacheKey, {
+        remember(this.successByKey, cacheKey, {
           countryCode: detectedCountry,
           expiresAt: now + SUCCESS_TTL_MS,
         });
@@ -149,7 +182,7 @@ export class LocationService {
       // Збій зовнішнього сервісу — падаємо на країну за замовчуванням.
     }
 
-    this.failureByKey.set(cacheKey, { expiresAt: now + FAILURE_TTL_MS });
+    remember(this.failureByKey, cacheKey, { expiresAt: now + FAILURE_TTL_MS });
     return this.failure();
   }
 

@@ -125,4 +125,82 @@ describe('LocationService', () => {
     // ipapi + ipinfo for the first request only.
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('ignores values that are not IP addresses', async () => {
+    await expect(
+      service.detectCountry({
+        headers: {
+          'x-forwarded-for': ':' + 'ab'.repeat(4000),
+          host: 'example.com',
+        },
+        refresh: false,
+      }),
+    ).resolves.toMatchObject({ detected: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('treats the Cloudflare unknown-country code as no header', async () => {
+    fetchMock.mockResolvedValue(ok({ country_code: 'SE' }));
+
+    await expect(
+      service.detectCountry({
+        headers: { 'cf-ipcountry': 'XX', 'x-forwarded-for': '8.8.8.8' },
+        refresh: false,
+      }),
+    ).resolves.toMatchObject({ countryCode: 'SE', detected: true });
+  });
+
+  it('prefers x-forwarded-for over x-real-ip and the connection address', async () => {
+    fetchMock.mockResolvedValue(ok({ country_code: 'US' }));
+
+    await service.detectCountry({
+      headers: { 'x-forwarded-for': '8.8.8.8', 'x-real-ip': '1.1.1.1' },
+      remoteAddress: '93.184.216.34',
+      refresh: false,
+    });
+    await service.detectCountry({
+      headers: { 'x-real-ip': '1.1.1.1' },
+      remoteAddress: '93.184.216.34',
+      refresh: false,
+    });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'https://ipapi.co/8.8.8.8/json/',
+      expect.any(Object),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'https://ipapi.co/1.1.1.1/json/',
+      expect.any(Object),
+    );
+  });
+
+  it('shares one lookup between parallel requests for the same IP', async () => {
+    fetchMock.mockResolvedValue(ok({ country_code: 'US' }));
+    const request = {
+      headers: { 'x-forwarded-for': '8.8.8.8' },
+      refresh: false,
+    };
+
+    await Promise.all([
+      service.detectCountry(request),
+      service.detectCountry(request),
+    ]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('looks up again on refresh', async () => {
+    fetchMock.mockResolvedValue(ok({ country_code: 'US' }));
+    const request = {
+      headers: { 'x-forwarded-for': '8.8.8.8' },
+      refresh: false,
+    };
+
+    await service.detectCountry(request);
+    await service.detectCountry({ ...request, refresh: true });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

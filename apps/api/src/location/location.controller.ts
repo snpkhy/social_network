@@ -1,6 +1,7 @@
-import { Controller, Get, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { LocationService } from './location.service';
+import { LocationRateLimitGuard } from './location-rate-limit.guard';
 
 // Публічний маршрут: екран входу питає країну ще до автентифікації.
 @Controller('location')
@@ -8,6 +9,7 @@ export class LocationController {
   constructor(private readonly locationService: LocationService) {}
 
   @Get('country')
+  @UseGuards(LocationRateLimitGuard)
   async getCountry(
     @Req() req: Request,
     @Query('refresh') refresh: string | undefined,
