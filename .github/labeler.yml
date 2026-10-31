@@ -12,9 +12,9 @@
       - any-glob-to-any-file:
           ["apps/web/**", "tests/**", "playwright.config.ts"]
 
-"area: mobile":
+"area: client":
   - changed-files:
-      - any-glob-to-any-file: ["apps/mobile/**"]
+      - any-glob-to-any-file: ["apps/client/**"]
 
 "area: shared":
   - changed-files:

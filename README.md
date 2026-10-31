@@ -6,7 +6,7 @@ A Telegram-style messenger: phone-number sign-up, direct chats with end-to-end e
 |-----|-------|------|
 | `apps/api` | NestJS 11, Prisma 7, PostgreSQL 16, Socket.IO | 8000 |
 | `apps/web` | Next.js 16 (App Router), React 19, Redux Toolkit | 3000 |
-| `apps/mobile` | Expo 58, React Native 0.88 | Expo dev server |
+| `apps/client` | Expo 58, React Native 0.88 | Expo dev server |
 
 Monorepo with pnpm workspaces and [Nx](https://nx.dev). Shared code lives in `packages/` (`@repo/types` DTOs, ESLint and TypeScript configs).
 
@@ -56,15 +56,15 @@ Open http://localhost:3000, register with any valid phone number, and enter **an
 
 > Each browser generates its own encryption keys. Messages sent before you logged in on a new browser can't be decrypted there.
 
-## Mobile app
+## Expo app (`apps/client`)
 
 ```bash
-pnpm mobile          # Expo dev server — scan the QR code with Expo Go
-pnpm mobile:ios      # iOS simulator
-pnpm mobile:android  # Android emulator
+pnpm client          # Expo dev server — scan the QR code with Expo Go
+pnpm client:ios      # iOS simulator
+pnpm client:android  # Android emulator
 ```
 
-The mobile app is an early skeleton; see [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md) for the plan and the rules for porting web features.
+The Expo app (iOS, Android and web) is an early skeleton; see [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) for the plan and the rules for porting web features.
 
 ## Production-like stack
 
@@ -121,7 +121,7 @@ pnpm exec prisma studio                                 # browse data
 apps/
   api/        NestJS API — modules: auth, users, chats, messages, realtime, calls, media/voice/video uploads
   web/        Next.js app — app/, components/, hooks/, lib/ (API client, E2EE), store/ (Redux)
-  mobile/     Expo app
+  client/     Expo app (iOS, Android, web)
 packages/     @repo/types, @repo/ui, eslint-config, typescript-config
 tests/        Playwright e2e
 docker/       Dockerfiles

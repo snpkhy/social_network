@@ -8,9 +8,9 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "test": "nx run-many -t test",
     "check-types": "nx run-many -t check-types",
-    "mobile": "pnpm --filter mobile start",
-    "mobile:ios": "pnpm --filter mobile ios",
-    "mobile:android": "pnpm --filter mobile android",
+    "client": "pnpm --filter client start",
+    "client:ios": "pnpm --filter client ios",
+    "client:android": "pnpm --filter client android",
     "prepare": "husky"
   },
   "devDependencies": {

@@ -12,7 +12,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 |------|------|---------|
 | `apps/api` | NestJS 11 REST + Socket.IO API, Prisma 7 + PostgreSQL 16 | [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) |
 | `apps/web` | Next.js 16 (App Router, React 19, React Compiler), Redux Toolkit, socket.io-client | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md) |
-| `apps/mobile` | Expo 58 / React Native 0.88 app (early skeleton) | [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md) |
+| `apps/client` | Expo 58 / React Native 0.88 app (early skeleton) | [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) |
 | `packages/types` | Shared DTO classes (`class-validator`) used by api and web | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `packages/ui`, `packages/eslint-config`, `packages/typescript-config` | Shared UI stubs and tooling config | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `tests/` | Playwright e2e tests (run against web on :3000) | — |
@@ -28,7 +28,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 ```bash
 docker compose -f docker-compose.dev.yml up      # full stack with hot reload: postgres :5432, api :8000, web :3000
 pnpm dev                                      # api + web locally (needs postgres + apps/api/.env)
-pnpm mobile | mobile:ios | mobile:android     # Expo dev server
+pnpm client | client:ios | client:android     # Expo dev server (apps/client)
 pnpm lint && pnpm check-types && pnpm test   # lint only reports; api auto-fix: pnpm --filter api-nest lint:fix
 pnpm nx affected -t lint check-types test --base=origin/main   # only affected projects (same as the pre-push hook)
 pnpm nx run web:dev | pnpm nx run api-nest:test:e2e                 # one target of one project
@@ -58,22 +58,22 @@ Parallel jobs on every PR and push to `main` (a newer push cancels the PR's prev
 | Lint, types, unit tests | `nx affected -t lint check-types test` on PRs (changed projects + dependents), `nx run-many` for all on `main` |
 | API e2e + migration drift | `prisma migrate diff` fails if `schema.prisma` changed without a migration, then API e2e tests |
 | Build + Playwright e2e | production build of api + web, Playwright against them |
-| Mobile (Expo doctor) | informational only — Expo patch releases would otherwise turn CI red |
+| Client (Expo doctor) | informational only — Expo patch releases would otherwise turn CI red |
 
 Which jobs a PR runs:
 
-| Changed files | Lint / types / unit | API e2e + drift | Build + Playwright | Mobile |
+| Changed files | Lint / types / unit | API e2e + drift | Build + Playwright | Client |
 |---|---|---|---|---|
 | `apps/api/**` | ✓ | ✓ | ✓ (web e2e uses the real API) | — |
 | `apps/web/**`, `tests/**`, `playwright.config.ts` | ✓ | — | ✓ | — |
-| `apps/mobile/**` | ✓ | — | — | ✓ |
+| `apps/client/**` | ✓ | — | — | ✓ |
 | `packages/**`, `package*.json`, `nx.json`, `tsconfig*.json`, `.github/workflows/**`, `scripts/ci-changes.sh`, `docker*`, lint/format configs | ✓ all | ✓ | ✓ | ✓ |
 | anything else (`.claude/`, `.agents/`, `scripts/`, …) | ✓ | — | — | — |
 | only `*.md` / `*.example` | — | — | — | — |
 
 Add the **`ci: full`** label to a PR to run every job anyway (it re-triggers CI when added). Skipped jobs show as "skipped", which GitHub treats as passing for required checks. When a new top-level folder or shared config appears, update `scripts/ci-changes.sh` and this table.
 
-PRs are labeled automatically by `.github/workflows/labeler.yml` (`.github/labeler.yml`): `area: api`, `area: web`, `area: mobile`, `area: shared`, `area: ci`, `area: docs`. These labels are informational; only `ci: full` changes what CI runs.
+PRs are labeled automatically by `.github/workflows/labeler.yml` (`.github/labeler.yml`): `area: api`, `area: web`, `area: client`, `area: shared`, `area: ci`, `area: docs`. These labels are informational; only `ci: full` changes what CI runs.
 
 Every job installs pnpm with `pnpm/action-setup` (version from `package.json` → `packageManager`) and runs `pnpm install --frozen-lockfile`, which fails when `pnpm-lock.yaml` doesn't match the `package.json` files. Merge Dependabot PRs one at a time so each one is rebased onto the previous lockfile.
 
@@ -116,7 +116,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 | `apps/web/**` React components, hooks, pages, data fetching | `vercel-react-best-practices` |
 | Component APIs, many boolean props, shared/reusable components | `vercel-composition-patterns` |
 | `apps/api/**` modules, services, controllers, gateways | `nestjs-best-practices` |
-| `apps/mobile/**` | Expo plugin skills (start with `expo-overview`) + `vercel-react-native-skills` |
+| `apps/client/**` | Expo plugin skills (start with `expo-overview`) + `vercel-react-native-skills` |
 | Auth, cookies/JWT, uploads, socket events, raw SQL, access checks, crypto | `project-security-review` on the changed files **before committing** |
 
 ### 3. Committing
@@ -183,14 +183,14 @@ These complement, not replace, `project-security-review`: CI catches known patte
 | Expo skills | Plugin enabled in `.claude/settings.json` | `codex plugin add expo@openai-curated` | `npx skills add expo/skills --skill '*' -g` |
 | Nx skills + MCP | `nx@nx-claude-plugins` plugin in `.claude/settings.json` | `.codex/config.toml` + `.agents/skills/nx-*` | `.agents/skills/nx-*` |
 
-The Nx entries come from `npx nx configure-ai-agents --agents claude codex` (re-run it, or `--check`, after Nx upgrades; it maintains the block between the `nx configuration` markers at the end of this file). Every `AGENTS.md` is a symlink to the `CLAUDE.md` in the same folder (except `apps/mobile/AGENTS.md`, which is a real file that `apps/mobile/CLAUDE.md` imports). Every skill in `.agents/skills/` that also exists in `.claude/skills/` is a symlink to it. On Windows, clone with `git config --global core.symlinks true` (needs Developer Mode), otherwise symlinks check out as plain text files.
+The Nx entries come from `npx nx configure-ai-agents --agents claude codex` (re-run it, or `--check`, after Nx upgrades; it maintains the block between the `nx configuration` markers at the end of this file). Every `AGENTS.md` is a symlink to the `CLAUDE.md` in the same folder (except `apps/client/AGENTS.md`, which is a real file that `apps/client/CLAUDE.md` imports). Every skill in `.agents/skills/` that also exists in `.claude/skills/` is a symlink to it. On Windows, clone with `git config --global core.symlinks true` (needs Developer Mode), otherwise symlinks check out as plain text files.
 
 **Not every agent loads nested context files automatically.** Before changing code in a folder, read its `AGENTS.md` / `CLAUDE.md` (and the parent ones):
 
 - `apps/api/` — API overview, env, rules; `apps/api/prisma/` — models and migrations
 - `apps/api/src/{auth,users,chats,messages,realtime,calls,media-messages,voice-messages,video-messages}/` — one per module
 - `apps/web/` — web overview; `apps/web/src/{lib,store,hooks}/`; `apps/web/src/components/{chat,call,auth}/`
-- `apps/mobile/` — Expo app and porting rules
+- `apps/client/` — Expo app and porting rules
 - `packages/` — shared packages
 
 ## Keeping CLAUDE.md files up to date

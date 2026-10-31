@@ -50,7 +50,7 @@ Early skeleton: Expo SDK 58, React Native 0.88, React 19.3, single `App.tsx` ent
 
 ## Commands
 
-From the repo root: `pnpm mobile` (Expo dev server), `pnpm mobile:ios`, `pnpm mobile:android`.
+From the repo root: `pnpm client` (Expo dev server), `pnpm client:ios`, `pnpm client:android`.
 In this folder: `npx expo install <pkg>` (Expo picks pnpm from the lockfile), `pnpm lint`, `pnpm check-types`.
 
 ## Skills

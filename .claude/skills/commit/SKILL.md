@@ -43,7 +43,7 @@ Edge cases:
 Optional but preferred. One lowercase word or kebab-case. Choose the **narrowest** scope that covers the whole commit:
 
 - **Feature/domain** (preferred when the change is about one feature): `auth`, `chat`, `messages`, `calls`, `users`, `media`, `voice-messages`, `video-messages`, `realtime`, `pinning`, ...
-- **App/package** (when the change is app-wide or not feature-specific): `api`, `web`, `mobile`, `types`, `ui`, `e2e`
+- **App/package** (when the change is app-wide or not feature-specific): `api`, `web`, `client`, `types`, `ui`, `e2e`
 - **Infra:** `deps`, `deps-dev`, `ci`, `docker`, `prisma`
 
 If a commit truly spans several unrelated scopes, it is probably two commits — or omit the scope.
