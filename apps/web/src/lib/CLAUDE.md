@@ -2,7 +2,7 @@
 
 ## `api.ts`
 
-- `$api` axios instance: `baseURL = NEXT_PUBLIC_API_URL`, `withCredentials: true`.
+- `$api` axios instance: `baseURL = API_URL` (from `apiUrl.ts`), `withCredentials: true`.
 - Response interceptor: on 401 (except for `/auth/refresh` itself) it refreshes once, queues parallel failed requests, then retries them. A failed refresh rejects them all.
 - `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Add new endpoints here, typed with `@repo/types` or `types/chat.ts`.
 
@@ -22,6 +22,11 @@
 ## `audioCrypto.ts`
 
 `encryptMediaMessage(blob, key)` / `decryptMediaMessage(...)` — AES-GCM for voice/video blobs (IV as hex). Used by `useMessageMutations` (encrypt before upload) and `useDecryptedMedia` (fetch → decrypt → object URL).
+
+## `apiUrl.ts` and `uploads.ts` — API URL and upload links
+
+- `API_URL` — `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) without a trailing slash; `api.ts` uses it.
+- `resolveUploadUrl(url)` — the API stores upload fields (`avatarUrl`, `mediaUrl`, `voiceUrl`, `videoUrl`) as paths relative to itself (`/uploads/...`); this prefixes them with `API_URL`. Everything else (absolute URLs from rows written before the migration, external avatars, `blob:` previews) is returned unchanged. Call it wherever one of these fields becomes an `src`, `href` or `fetch` URL — today: avatar `<img>`s, `MediaBubble`, the photo viewer in `ChatView`, `Profile`, `useDecryptedMedia`. Never render such a field raw: a relative path would load from the web origin.
 
 ## Other utilities
 

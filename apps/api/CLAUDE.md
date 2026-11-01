@@ -55,6 +55,7 @@ See `apps/api/.env.example`.
 - Import Prisma via `src/prisma/prisma.service` / `src/prisma/prisma.module`. Never `prisma/...` — it collides with the `prisma` npm package, and webpack then leaves it as an external `require` that fails at runtime.
 - Raw SQL only via tagged `$queryRaw\`...\`` (parameterized). Never `$queryRawUnsafe` with user input.
 - New upload types: reuse `common/utils/mime.utils.ts`, store under `uploads/<kind>/<chatId>/` with a random filename.
+- Upload services return the file's path relative to the API (`/uploads/<kind>/...`), never an absolute URL — the API does not know which host a client reaches it by (web, Android emulator, phone). Clients resolve the path against their own API URL. Rows written before migration `20261031120000_relative_upload_urls` may still hold absolute URLs; clients accept both.
 
 ## Testing
 

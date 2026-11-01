@@ -24,6 +24,7 @@ import {
   clearSelection,
 } from "@/store/selectionSlice";
 import { getReplyPreviewText } from "@/lib/messageUtils";
+import { resolveUploadUrl } from "@/lib/uploads";
 import type { RootState } from "@/store/store";
 
 interface ChatViewProps {
@@ -105,7 +106,7 @@ export default function ChatView({
       .filter((msg) => msg.mediaUrl && !msg.deletedAt && !!msg.mediaUrl.match(/\.(jpe?g|png|gif|webp|svg|heic|heif)(#|\?|$)/i))
       .map((msg) => ({
         messageId: msg.id,
-        url: msg.mediaUrl!,
+        url: resolveUploadUrl(msg.mediaUrl!),
         senderName: msg.senderId === currentUserId ? "Ви" : (msg.sender?.username ?? "Користувач"),
         createdAt: msg.createdAt,
         caption: msg.text ?? null,

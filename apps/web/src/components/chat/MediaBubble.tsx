@@ -1,4 +1,5 @@
 import { FileText, Download } from "lucide-react";
+import { resolveUploadUrl } from "@/lib/uploads";
 
 interface MediaImageBubbleProps {
   mediaUrl: string;
@@ -28,7 +29,7 @@ export default function MediaImageBubble({
     <div onClick={handleClick} className="w-full flex flex-col">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={mediaUrl}
+        src={resolveUploadUrl(mediaUrl)}
         alt="media"
         className="block max-w-full max-h-72 w-full object-cover select-none"
       />
@@ -60,7 +61,7 @@ export function MediaFileBubble({
 }: MediaFileBubbleProps) {
   return (
     <a
-      href={mediaUrl}
+      href={resolveUploadUrl(mediaUrl)}
       download={fileName}
       className={`flex items-center gap-3 px-3.5 py-2.5 ${
         isSent ? "text-white" : "text-gray-800"

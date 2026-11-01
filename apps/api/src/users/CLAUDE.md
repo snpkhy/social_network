@@ -15,7 +15,7 @@ User accounts, profile, avatar and public encryption keys. `UsersService` is als
 ## Key files
 
 - `password.service.ts` — bcrypt hash/compare.
-- `avatar-storage.service.ts` — JPEG/PNG/GIF/WebP only, saved to `uploads/avatars/<userId>-<timestamp><ext>` (guessable by design — avatars are public); returns a public URL.
+- `avatar-storage.service.ts` — JPEG/PNG/GIF/WebP only, saved to `uploads/avatars/<userId>-<timestamp><ext>` (guessable by design — avatars are public); returns the path relative to the API (`/uploads/avatars/...`).
 
 ## Rules
 

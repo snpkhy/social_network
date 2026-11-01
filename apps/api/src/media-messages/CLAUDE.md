@@ -9,7 +9,7 @@ Photo and file messages.
 ## Flow
 
 1. `MediaMessagesService.createMediaMessage` → `assertMember`, then the reply target (if any) must be a message of the same chat (400 otherwise), like `assertReplyTarget` for text messages.
-2. `MediaStorageService.storeMedia` validates the MIME type against `common/utils/mime.utils.ts` and writes `uploads/media/<chatId>/<uuid>-<timestamp><ext>`; returns a public URL.
+2. `MediaStorageService.storeMedia` validates the MIME type against `common/utils/mime.utils.ts` and writes `uploads/media/<chatId>/<uuid>-<timestamp><ext>`; returns the path relative to the API (`/uploads/media/...`).
 3. Creates a `Message` with `mediaUrl`, `keyVersion: 0`. `text` = caption, or the original filename for non-images, or `null` for images without a caption.
 4. Controller broadcasts `newMessage` (with `tempId` so the client can replace its optimistic message).
 
