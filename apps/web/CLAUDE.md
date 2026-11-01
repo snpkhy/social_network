@@ -14,7 +14,6 @@ src/
     (main)/home/page.tsx    main messenger screen: chat list + ChatView; subscribes to newChat, userOnline/Offline, chatKeyUpdated, newMessage, messageUpdated
     (main)/settings/page.tsx  settings sections
     (main)/demo/            UI playground
-    api/location/country    route handler: country detection for the phone input
   proxy.ts                  Next.js proxy (middleware): redirects /home and /settings to /auth/login when no auth cookies
   components/               UI by feature: chat, call, auth, settings, home, context-window, modal, online, main, ui
   hooks/                    chat/message/socket/recording logic                → hooks/CLAUDE.md
