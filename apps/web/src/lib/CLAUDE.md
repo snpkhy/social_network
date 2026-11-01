@@ -14,10 +14,11 @@
 - New browser/incognito → new key pair → **older messages can't be decrypted there** (expected "new device" behaviour, no key backup yet).
 
 **Chat keys:**
-- `ensureChatKey(chat, userId)` — if `chat.activeKeyVersion > 0`, resolve that key; otherwise generate an AES-GCM-256 key, wrap it with every member's public key and call `POST /chats/:id/encryption/sync` with `keyVersion = activeKeyVersion + 1`. Fails with `EncryptionSetupError` if a member has no public key yet.
-- `resolveChatKey(chatOrId, keyVersion, currentUserId)` — unwraps the member's `ChatKeyEnvelope` for that version with the private key; cached in memory.
+- `ensureChatKey(chat, userId, { forceRekey? })` — uses the active key version unless the chat has none or the API set `rekeyRequired` (a member cannot open it — no envelope, or one wrapped for a key they replaced). Otherwise it generates an AES-GCM-256 key, wraps it with every member's public key, states each member's `encryptionKeyFingerprint` as `recipientKeyFingerprint`, and calls `POST /chats/:id/encryption/sync` with `keyVersion = activeKeyVersion + 1`. A sync refused with 409 (member changed keys) or 400 (another member re-keyed first) reloads the chat and, unless the new version is already complete, re-keys once more. `forceRekey` (after a `409 chat_rekey_required` on a write) reloads the chat from the API first. Fails with `EncryptionSetupError` if a member has no public key yet.
+- `resolveChatKey(chatOrId, keyVersion, currentUserId)` — unwraps the caller's envelope for that version with the private key; cached in memory per `(chatId, keyVersion)` as a promise, so a page of history unwraps each version once. Chat responses carry only the newest envelope (`myChatKey`); older versions come from `GET /chats/:id/key-envelopes`, loaded once per chat per page load and again only for a version newer than that load.
+- `isChatRekeyRequiredError(error)` — true for the API's REST `409 { code: "chat_rekey_required" }`; callers re-encrypt with `forceRekey` and retry once.
 - `encryptMessagePayload` / `decryptMessagePayload` — AES-GCM with a random IV per message; `encryptionVersion = 1`.
-- `chatKeyUpdated` socket events update the cached envelopes (`updateCachedChatKeyEnvelope`).
+- `primeChatEncryption` caches chat metadata from React state but never moves a chat back to an older key version than this tab already knows. `chatKeyUpdated` socket events update the cache (`updateCachedChatKeyEnvelope`, including `rekeyRequired`).
 
 ## `audioCrypto.ts`
 

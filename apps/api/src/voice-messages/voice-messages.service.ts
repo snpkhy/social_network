@@ -52,6 +52,11 @@ export class VoiceMessagesService {
     keyVersion?: number,
   ) {
     await this.chatsService.assertMember(chatId, senderId);
+    // Encrypted notes must use a key every member can still open (photos and
+    // files, keyVersion 0, are not encrypted and not checked).
+    if (keyVersion && keyVersion > 0) {
+      await this.chatsService.assertChatKeyCurrent(chatId, keyVersion);
+    }
 
     const voiceUrl = await this.voiceStorageService.storeVoiceMessage(
       chatId,

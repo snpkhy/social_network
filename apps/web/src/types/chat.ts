@@ -18,6 +18,7 @@ export interface ChatKeyEnvelope {
   keyVersion: number;
   wrappedKey: string;
   algorithm: string;
+  recipientKeyFingerprint?: string | null;
   createdByUserId: string;
   createdAt: string;
   updatedAt: string;
@@ -76,7 +77,16 @@ export interface Chat {
   createdAt?: string;
   unreadCount?: number;
   activeKeyVersion?: number;
+  /** Set by the API: some member cannot open the active key version — create a new one before encrypting. */
+  rekeyRequired?: boolean;
   myChatKey?: ChatKeyEnvelope | null;
+}
+
+/** One of the caller's envelopes from `GET /chats/:chatId/key-envelopes`. */
+export interface MyChatKeyEnvelope {
+  keyVersion: number;
+  wrappedKey: string;
+  recipientKeyFingerprint: string | null;
 }
 
 export interface PinnedMessage {

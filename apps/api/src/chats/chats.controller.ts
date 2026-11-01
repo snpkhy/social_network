@@ -34,6 +34,14 @@ export class ChatsController {
     return this.chatsService.getChatById(chatId, user.id);
   }
 
+  @Get(':chatId/key-envelopes')
+  getMyChatKeyEnvelopes(
+    @Param('chatId') chatId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.chatsService.getMyChatKeyEnvelopes(chatId, user.id);
+  }
+
   @Post(':chatId/read')
   markAsRead(
     @Param('chatId') chatId: string,

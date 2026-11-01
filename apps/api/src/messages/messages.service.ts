@@ -107,6 +107,10 @@ export class MessagesService {
     const replyToMessageId = payload.replyToMessageId?.trim() || undefined;
 
     await this.assertReplyTarget(chatId, replyToMessageId);
+    await this.chatsService.assertChatKeyCurrent(
+      chatId,
+      encryptionPayload.keyVersion,
+    );
 
     return this.prisma.message.create({
       data: {
@@ -136,6 +140,10 @@ export class MessagesService {
     }
 
     const encryptionPayload = this.normalizeEncryptedPayload(payload);
+    await this.chatsService.assertChatKeyCurrent(
+      message.chatId,
+      encryptionPayload.keyVersion,
+    );
 
     return this.prisma.message.update({
       where: { id: messageId },
@@ -206,6 +214,19 @@ export class MessagesService {
         ...encryptionPayload,
       };
     });
+
+    const chatIdByMessageId = new Map(
+      messages.map((message) => [message.id, message.chatId]),
+    );
+    const checkedKeys = new Set<string>();
+    for (const item of normalizedItems) {
+      const chatId = chatIdByMessageId.get(item.messageId) as string;
+      const checkKey = `${chatId}:${item.keyVersion}`;
+      if (!checkedKeys.has(checkKey)) {
+        checkedKeys.add(checkKey);
+        await this.chatsService.assertChatKeyCurrent(chatId, item.keyVersion);
+      }
+    }
 
     await this.prisma.$transaction(
       normalizedItems.map((item) =>

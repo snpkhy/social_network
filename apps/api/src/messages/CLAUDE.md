@@ -19,13 +19,14 @@ Bulk operations are capped at 100 messages.
 
 ## Socket (`messages.gateway.ts`)
 
-- `sendMessage { chatId, encryptedPayload, encryptionIv, encryptionVersion, keyVersion, replyToMessageId?, tempId? }` → `MessagesService.createMessage` → `RealtimeService.emitNewMessage` to the chat room and every member's user room. Emits `error` to the sender on failure.
+- `sendMessage { chatId, encryptedPayload, encryptionIv, encryptionVersion, keyVersion, replyToMessageId?, tempId? }` → `MessagesService.createMessage` → `RealtimeService.emitNewMessage` to the chat room and every member's user room; the stored message is the ack. On failure it emits `messageSendFailed { chatId, tempId, code }` to the sending socket only: `code` = `chat_rekey_required` (stale chat key — the client re-keys and resends once) or `send_failed` (anything else, logged).
 - Other changes are broadcast from the controller: `messageUpdated`, `messageReactionsUpdated`, `pinnedMessagesUpdated` (per user, because self-only pins differ).
 
 ## Key logic
 
 - `createMessage` stores only the encryption fields — `text` and `mediaUrl` are forced to `undefined`. Do not add plaintext columns back.
 - `assertReplyTarget` — a reply must point to a message in the same chat.
+- Send, edit and bulk edit call `ChatsService.assertChatKeyCurrent(chatId, keyVersion)` before writing — `409 chat_rekey_required` when some member cannot open that key version (see `chats/CLAUDE.md`).
 - `getOwnedMessage` — edits and normal deletes only by the sender.
 - **Delete is always a soft delete for everyone:** in one transaction, reactions are removed, content/encryption fields are nulled, and `deletedAt` is set. The updated row is broadcast as `messageUpdated`. There is no "delete only for me".
 - **Pinning (`pinned-messages.service.ts`):** `forEveryone = true` → `forUserId = null` (visible to all); `false` → `forUserId = <me>` (only me). Unique on `(chatId, messageId, forUserId)`.

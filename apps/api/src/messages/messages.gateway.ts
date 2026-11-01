@@ -12,6 +12,10 @@ import { SocketAuthService } from 'src/auth/socket-auth.service';
 import type { SocketWithUser } from 'src/auth/auth.types';
 import { ChatsService } from 'src/chats/chats.service';
 import { RealtimeService } from 'src/realtime/realtime.service';
+import {
+  CHAT_REKEY_REQUIRED,
+  ChatRekeyRequiredException,
+} from 'src/chats/chat-rekey-required.exception';
 
 @WebSocketGateway({
   cors: {
@@ -50,6 +54,7 @@ export class MessagesGateway implements OnGatewayInit {
     @ConnectedSocket() client: SocketWithUser,
   ) {
     if (!body.chatId) return;
+    const tempId = typeof body.tempId === 'string' ? body.tempId : undefined;
 
     try {
       const user = await this.socketAuthService.authenticate(client);
@@ -71,11 +76,26 @@ export class MessagesGateway implements OnGatewayInit {
 
       return message;
     } catch (error) {
+      // Stale chat key is an expected state, not a server error: the client
+      // re-keys and resends once.
+      if (error instanceof ChatRekeyRequiredException) {
+        client.emit('messageSendFailed', {
+          chatId: body.chatId,
+          tempId,
+          code: CHAT_REKEY_REQUIRED,
+        });
+        return;
+      }
+
       this.logger.error(
         'Failed to send message',
         error instanceof Error ? error.stack : undefined,
       );
-      client.emit('error', { message: 'Failed to send message' });
+      client.emit('messageSendFailed', {
+        chatId: body.chatId,
+        tempId,
+        code: 'send_failed',
+      });
     }
   }
 }

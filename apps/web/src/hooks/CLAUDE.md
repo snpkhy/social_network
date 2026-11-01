@@ -7,7 +7,7 @@
 | `useChatMessages` | Composes history + subscriptions + mutations for the open chat |
 | `useMessageHistory` | Loads `GET /messages/:chatId` and decrypts into `chatsSlice` |
 | `useMessageSubscriptions` | `joinChat`, listens to `newMessage`, `messageUpdated`, `messageReactionsUpdated` for the open chat and decrypts |
-| `useMessageMutations` | Send (socket `sendMessage` with `tempId` for optimistic UI), edit, delete, reactions, voice/video upload (encrypted via `encryptMediaForChat`), photo/file upload (not encrypted) |
+| `useMessageMutations` | Send (socket `sendMessage` with `tempId` for optimistic UI), edit, delete, reactions, voice/video upload (encrypted via `encryptMediaForChat`), photo/file upload (not encrypted). On `chat_rekey_required` (socket `messageSendFailed`, or REST 409 for edits and voice/video) it re-keys and resends once; a second failure or `send_failed` removes the optimistic message and sets `sendError` |
 | `usePinnedMessages` | Loads pins and listens to `pinnedMessagesUpdated` |
 | `useDecryptedMedia` | Fetches an encrypted voice/video file and returns a playable object URL |
 | `useVoiceRecorder` / `useVideoRecorder` | `MediaRecorder` lifecycle, hold-to-record, pause/cancel races |

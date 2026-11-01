@@ -7,6 +7,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { Prisma } from 'src/generated/prisma';
 import { SyncChatEncryptionDto } from './dto/sync-chat-encryption.dto';
 import { RealtimeService } from 'src/realtime/realtime.service';
+import { ChatRekeyRequiredException } from './chat-rekey-required.exception';
 
 type UnreadCountRow = {
   chatId: string;
@@ -17,9 +18,26 @@ type SerializedChatKeyEnvelope = {
   keyVersion: number;
   wrappedKey: string;
   algorithm: string;
+  recipientKeyFingerprint: string | null;
   createdByUserId: string;
   createdAt: Date;
   updatedAt: Date;
+};
+
+type MemberKeyState = {
+  userId: string;
+  user: { encryptionKeyFingerprint: string | null };
+};
+
+type EnvelopeKeyState = {
+  userId: string;
+  recipientKeyFingerprint: string | null;
+};
+
+type ChatKeyState = {
+  id: string;
+  activeKeyVersion: number;
+  members: MemberKeyState[];
 };
 
 @Injectable()
@@ -69,6 +87,7 @@ export class ChatsService {
     keyVersion: true,
     wrappedKey: true,
     algorithm: true,
+    recipientKeyFingerprint: true,
     createdByUserId: true,
     createdAt: true,
     updatedAt: true,
@@ -106,7 +125,7 @@ export class ChatsService {
 
     if (existingChat) {
       return {
-        chat: this.serializeChat(existingChat, 0),
+        chat: await this.serializeChatWithKeyState(existingChat, 0),
         created: false,
       };
     }
@@ -122,7 +141,7 @@ export class ChatsService {
     });
 
     return {
-      chat: this.serializeChat(newChat, 0),
+      chat: await this.serializeChatWithKeyState(newChat, 0),
       created: true,
     };
   }
@@ -168,6 +187,9 @@ export class ChatsService {
     const unreadByChatId = new Map(
       unreadRows.map((row) => [row.chatId, Number(row.unreadCount)]),
     );
+    const rekeyRequiredByChatId = await this.getRekeyRequiredByChatId(
+      chats as unknown as ChatKeyState[],
+    );
 
     return [...chats]
       .sort((left, right) => {
@@ -179,7 +201,11 @@ export class ChatsService {
         return rightTimestamp - leftTimestamp;
       })
       .map((chat) =>
-        this.serializeChat(chat, unreadByChatId.get(chat.id) ?? 0),
+        this.serializeChat(
+          chat,
+          unreadByChatId.get(chat.id) ?? 0,
+          rekeyRequiredByChatId.get(chat.id) ?? true,
+        ),
       );
   }
 
@@ -233,7 +259,61 @@ export class ChatsService {
       throw new ForbiddenException('Access denied');
     }
 
-    return this.serializeChat(chat, 0);
+    return this.serializeChatWithKeyState(chat, 0);
+  }
+
+  /** All of the caller's envelopes for the chat, oldest version first. */
+  async getMyChatKeyEnvelopes(chatId: string, userId: string) {
+    await this.assertMember(chatId, userId);
+
+    return this.prisma.chatKeyEnvelope.findMany({
+      where: { chatId, userId },
+      orderBy: { keyVersion: 'asc' },
+      select: {
+        keyVersion: true,
+        wrappedKey: true,
+        recipientKeyFingerprint: true,
+      },
+    });
+  }
+
+  /**
+   * Backstop for encrypted writes: every current member must have an envelope
+   * for `keyVersion`, wrapped for their current key. `null` fingerprints
+   * (envelopes from before they were tracked) are accepted, so older clients
+   * keep sending until they reload.
+   */
+  async assertChatKeyCurrent(chatId: string, keyVersion: number) {
+    const [members, envelopes] = await Promise.all([
+      this.prisma.chatMember.findMany({
+        where: { chatId },
+        select: {
+          userId: true,
+          user: { select: { encryptionKeyFingerprint: true } },
+        },
+      }),
+      this.prisma.chatKeyEnvelope.findMany({
+        where: { chatId, keyVersion },
+        select: { userId: true, recipientKeyFingerprint: true },
+      }),
+    ]);
+
+    const envelopeByUserId = new Map(
+      envelopes.map((envelope) => [envelope.userId, envelope]),
+    );
+    const stale = members.some((member) => {
+      const envelope = envelopeByUserId.get(member.userId);
+      return (
+        !envelope ||
+        (envelope.recipientKeyFingerprint !== null &&
+          envelope.recipientKeyFingerprint !==
+            member.user.encryptionKeyFingerprint)
+      );
+    });
+
+    if (stale) {
+      throw new ChatRekeyRequiredException();
+    }
   }
 
   async syncChatEncryption(
@@ -254,6 +334,7 @@ export class ChatsService {
         members: {
           select: {
             userId: true,
+            user: { select: { encryptionKeyFingerprint: true } },
           },
         },
       },
@@ -282,13 +363,38 @@ export class ChatsService {
       );
     }
 
+    // The member changed keys after the client loaded their public key.
+    const currentFingerprintByUserId = new Map(
+      chat.members.map((member) => [
+        member.userId,
+        member.user.encryptionKeyFingerprint,
+      ]),
+    );
+    if (
+      dto.wrappedKeys.some(
+        (item) =>
+          item.recipientKeyFingerprint !== undefined &&
+          item.recipientKeyFingerprint !==
+            currentFingerprintByUserId.get(item.userId),
+      )
+    ) {
+      throw new ChatRekeyRequiredException();
+    }
+
     await this.prisma.$transaction(async (tx) => {
-      await tx.chat.update({
-        where: { id: chatId },
+      // Conditional on the version read above: two members re-keying at the
+      // same time must not both pass (the second would hit the unique index).
+      const updated = await tx.chat.updateMany({
+        where: { id: chatId, activeKeyVersion: chat.activeKeyVersion },
         data: {
           activeKeyVersion: dto.keyVersion,
         },
       });
+      if (updated.count === 0) {
+        throw new BadRequestException(
+          `Expected key version ${expectedKeyVersion}`,
+        );
+      }
 
       await tx.chatKeyEnvelope.createMany({
         data: dto.wrappedKeys.map((item) => ({
@@ -298,6 +404,7 @@ export class ChatsService {
           keyVersion: dto.keyVersion,
           wrappedKey: item.wrappedKey,
           algorithm: dto.algorithm,
+          recipientKeyFingerprint: item.recipientKeyFingerprint ?? null,
         })),
       });
     });
@@ -318,6 +425,11 @@ export class ChatsService {
         userId: envelope.userId,
         chatId,
         activeKeyVersion: dto.keyVersion,
+        // Every stated fingerprint matched above, so only envelopes sent
+        // without one (older web tabs) leave the new version incomplete.
+        rekeyRequired: dto.wrappedKeys.some(
+          (item) => item.recipientKeyFingerprint === undefined,
+        ),
         myChatKey: this.serializeChatKeyEnvelope(envelope),
       })),
     );
@@ -377,6 +489,60 @@ export class ChatsService {
     };
   }
 
+  private async serializeChatWithKeyState(chat: any, unreadCount: number) {
+    const rekeyRequiredByChatId = await this.getRekeyRequiredByChatId([
+      chat as ChatKeyState,
+    ]);
+    return this.serializeChat(
+      chat,
+      unreadCount,
+      rekeyRequiredByChatId.get(chat.id) ?? true,
+    );
+  }
+
+  /**
+   * `rekeyRequired` per chat: some member has no envelope for the active
+   * version, or it was wrapped for an unknown (`null`) or replaced key.
+   * One query for all chats.
+   */
+  private async getRekeyRequiredByChatId(chats: ChatKeyState[]) {
+    const result = new Map<string, boolean>();
+    for (const chat of chats) {
+      result.set(chat.id, true);
+    }
+
+    const keyedChats = chats.filter((chat) => chat.activeKeyVersion > 0);
+    if (keyedChats.length === 0) {
+      return result;
+    }
+
+    const envelopes = await this.prisma.chatKeyEnvelope.findMany({
+      where: {
+        OR: keyedChats.map((chat) => ({
+          chatId: chat.id,
+          keyVersion: chat.activeKeyVersion,
+        })),
+      },
+      select: { chatId: true, userId: true, recipientKeyFingerprint: true },
+    });
+
+    const envelopesByChatId = new Map<string, EnvelopeKeyState[]>();
+    for (const envelope of envelopes) {
+      const list = envelopesByChatId.get(envelope.chatId) ?? [];
+      list.push(envelope);
+      envelopesByChatId.set(envelope.chatId, list);
+    }
+
+    for (const chat of keyedChats) {
+      result.set(
+        chat.id,
+        isRekeyRequired(chat.members, envelopesByChatId.get(chat.id) ?? []),
+      );
+    }
+
+    return result;
+  }
+
   private async getUnreadCountsByChat(userId: string) {
     return this.prisma.$queryRaw<UnreadCountRow[]>(
       Prisma.sql`
@@ -410,17 +576,23 @@ export class ChatsService {
       keyVersion: envelope.keyVersion,
       wrappedKey: envelope.wrappedKey,
       algorithm: envelope.algorithm,
+      recipientKeyFingerprint: envelope.recipientKeyFingerprint,
       createdByUserId: envelope.createdByUserId,
       createdAt: envelope.createdAt,
       updatedAt: envelope.updatedAt,
     };
   }
 
-  private serializeChat(chat: any, unreadCount: number) {
+  private serializeChat(
+    chat: any,
+    unreadCount: number,
+    rekeyRequired: boolean,
+  ) {
     return {
       id: chat.id,
       type: chat.type,
       activeKeyVersion: chat.activeKeyVersion,
+      rekeyRequired,
       createdAt: chat.createdAt,
       members: chat.members,
       messages: (chat.messages ?? []).map((message: any) => ({
@@ -465,4 +637,22 @@ export class ChatsService {
       unreadCount,
     };
   }
+}
+
+function isRekeyRequired(
+  members: MemberKeyState[],
+  envelopes: EnvelopeKeyState[],
+) {
+  const envelopeByUserId = new Map(
+    envelopes.map((envelope) => [envelope.userId, envelope]),
+  );
+
+  return members.some((member) => {
+    const fingerprint =
+      envelopeByUserId.get(member.userId)?.recipientKeyFingerprint ?? null;
+    return (
+      fingerprint === null ||
+      fingerprint !== member.user.encryptionKeyFingerprint
+    );
+  });
 }
