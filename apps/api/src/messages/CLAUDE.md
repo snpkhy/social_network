@@ -6,7 +6,7 @@ Message history, sending, editing, deleting (single and bulk), reactions and pin
 
 | Route | Does |
 |-------|------|
-| `GET :chatId` | Full history (member only, `deletedAt = null`, oldest first, **no pagination**) |
+| `GET :chatId?before=&limit=` | History page (member only, `deletedAt = null`): `{ items, nextCursor }`, items **newest first**, `limit` 1–100 (default 50); pass `nextCursor` as `before` for the next older page, `null` = no older messages |
 | `PATCH :messageId` / `PATCH bulk/edit` | Edit own message(s): new encrypted payload, sets `editedAt` |
 | `DELETE :messageId` / `DELETE bulk` | Delete own message(s) |
 | `DELETE :messageId/for-everyone` | Any member of a **DIRECT** chat can delete any message in it (including the other person's) |
@@ -25,6 +25,8 @@ Bulk operations are capped at 100 messages.
 ## Key logic
 
 - `createMessage` stores only the encryption fields — `text` and `mediaUrl` are forced to `undefined`. Do not add plaintext columns back.
+- **History cursor (`message-cursor.ts`):** base64url of `createdAt ISO|id`, opaque to clients. Order is `createdAt desc, id desc` and the next page is `createdAt < c OR (createdAt = c AND id < cursorId)` — `id` breaks ties between messages created in the same millisecond. Backed by the index `Message(chatId, createdAt, id)`. A malformed cursor is a 400; membership is checked before the cursor is parsed.
+- `replyToMessage` previews include the encrypted fields (`encryptedPayload`, `encryptionIv`, `keyVersion`, `chatId`) so clients can decrypt the quote when the target is not on a loaded page.
 - `assertReplyTarget` — a reply must point to a message in the same chat.
 - `getOwnedMessage` — edits and normal deletes only by the sender.
 - **Delete is always a soft delete for everyone:** in one transaction, reactions are removed, content/encryption fields are nulled, and `deletedAt` is set. The updated row is broadcast as `messageUpdated`. There is no "delete only for me".

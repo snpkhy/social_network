@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect, useMemo } from 'react';
+import { useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import MessageBubble from '@/components/chat/MessageBubble';
 import type { Message } from '@/types/chat';
 
@@ -17,7 +17,13 @@ interface MessageListProps {
   highlightedMessageId?: string | null;
   onReply?: (message: Message) => void;
   onScrollToMessage?: (messageId: string) => void;
+  hasOlderMessages?: boolean;
+  loadingOlderMessages?: boolean;
+  onLoadOlderMessages?: () => void;
 }
+
+// Наскільки близько до верху треба доскролити, щоб підвантажити старші.
+const LOAD_OLDER_THRESHOLD_PX = 200;
 
 export default function MessageList({
   messages,
@@ -32,9 +38,19 @@ export default function MessageList({
   highlightedMessageId,
   onReply,
   onScrollToMessage,
+  hasOlderMessages = false,
+  loadingOlderMessages = false,
+  onLoadOlderMessages,
 }: MessageListProps) {
-  const isInitialLoad = useRef(true);
+  // Чат, для якого вже зробили початковий скрол донизу. Список не
+  // перемонтовується при зміні чату, тож прапорця "перше завантаження" замало.
+  const initialScrollChatIdRef = useRef<string | undefined>(undefined);
   const prevLengthRef = useRef(0);
+  const prevLastIdRef = useRef<string | undefined>(undefined);
+  const prevFirstRef = useRef<{ id?: string; chatId?: string }>({});
+  // Розміри контейнера до останньої зміни DOM — щоб після додавання старшої
+  // сторінки зверху лишити ті самі повідомлення на тому самому місці.
+  const scrollAnchorRef = useRef({ scrollHeight: 0, scrollTop: 0 });
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const messageById = useMemo(
@@ -42,27 +58,81 @@ export default function MessageList({
     [messages],
   );
 
+  const firstMessage = messages[0];
+  const lastMessageId = messages[messages.length - 1]?.id;
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const prevFirst = prevFirstRef.current;
+    const isFirstRenderOfChat =
+      firstMessage !== undefined &&
+      initialScrollChatIdRef.current !== firstMessage.chatId;
+    const olderPagePrepended =
+      !isFirstRenderOfChat &&
+      firstMessage !== undefined &&
+      prevFirst.id !== undefined &&
+      prevFirst.id !== firstMessage.id &&
+      prevFirst.chatId === firstMessage.chatId &&
+      messageById.has(prevFirst.id);
+
+    if (isFirstRenderOfChat) {
+      container.scrollTop = container.scrollHeight;
+      initialScrollChatIdRef.current = firstMessage.chatId;
+    } else if (olderPagePrepended) {
+      const anchor = scrollAnchorRef.current;
+      container.scrollTop =
+        container.scrollHeight - anchor.scrollHeight + anchor.scrollTop;
+    }
+
+    prevFirstRef.current = { id: firstMessage?.id, chatId: firstMessage?.chatId };
+    scrollAnchorRef.current = {
+      scrollHeight: container.scrollHeight,
+      scrollTop: container.scrollTop,
+    };
+  }, [firstMessage, messageById]);
+
+  // Перша сторінка не заповнила екран — скролу немає, тож довантажуємо одразу.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || loading || !hasOlderMessages || loadingOlderMessages) return;
+    if (container.scrollHeight <= container.clientHeight) {
+      onLoadOlderMessages?.();
+    }
+  }, [messages, loading, hasOlderMessages, loadingOlderMessages, onLoadOlderMessages]);
+
+  const handleScroll = () => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    scrollAnchorRef.current = {
+      scrollHeight: container.scrollHeight,
+      scrollTop: container.scrollTop,
+    };
+
+    if (
+      hasOlderMessages &&
+      !loadingOlderMessages &&
+      container.scrollTop < LOAD_OLDER_THRESHOLD_PX
+    ) {
+      onLoadOlderMessages?.();
+    }
+  };
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const wasInitial = isInitialLoad.current;
     const newCount = messages.length;
     const previousCount = prevLengthRef.current;
     prevLengthRef.current = newCount;
+    const previousLastId = prevLastIdRef.current;
+    prevLastIdRef.current = lastMessageId;
 
-    if (wasInitial) {
-      setTimeout(() => {
-        if (containerRef.current) {
-          containerRef.current.scrollTop = containerRef.current.scrollHeight;
-        }
-        isInitialLoad.current = false;
-      }, 0);
-      return;
-    }
-
-    // Only auto-scroll when a NEW message appears (length grew).
-    if (newCount <= previousCount) return;
+    // Only auto-scroll when a NEW message appears at the bottom (length grew
+    // and the last message changed — an older page prepended on top does not count).
+    if (newCount <= previousCount || lastMessageId === previousLastId) return;
 
     const distanceFromBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight;
@@ -71,7 +141,7 @@ export default function MessageList({
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, 0);
-  }, [messages]);
+  }, [messages, lastMessageId]);
 
   // Handle scrolling to highlighted message
   useEffect(() => {
@@ -85,7 +155,21 @@ export default function MessageList({
   }, [highlightedMessageId]);
 
   return (
-    <div ref={containerRef} className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col">
+    <div
+      ref={containerRef}
+      onScroll={handleScroll}
+      className="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col"
+    >
+      {loadingOlderMessages && (
+        // h-0 + sticky: спінер не змінює висоту контенту, тож не зсуває скрол.
+        <div className="sticky top-0 h-0 z-10 flex justify-center" aria-live="polite">
+          <div
+            role="status"
+            aria-label="Завантаження старіших повідомлень"
+            className="animate-spin rounded-full h-6 w-6 border-b-2 border-violet-400"
+          />
+        </div>
+      )}
       {loading ? (
         <div className="flex items-center justify-center h-full">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-400" />

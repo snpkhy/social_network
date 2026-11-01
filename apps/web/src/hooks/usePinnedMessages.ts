@@ -1,16 +1,52 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store/store";
 import { setPinnedMessages, cycleNextPinned, setActiveIndex } from "@/store/pinnedSlice";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
-import type { PinnedMessage } from "@/types/chat";
+import { decryptMessagePayload } from "@/lib/e2ee";
+import type { Chat, PinnedMessage } from "@/types/chat";
 
-export function usePinnedMessages(chatId: string | undefined) {
+export function usePinnedMessages(
+  chat: Chat | undefined,
+  currentUserId: string | undefined,
+) {
   const dispatch = useDispatch();
   const socketRef = useSocket();
+  const chatId = chat?.id;
+
+  const chatRef = useRef(chat);
+  useEffect(() => {
+    chatRef.current = chat;
+  }, [chat]);
+
+  // Закріплене повідомлення може бути старшим за завантажені сторінки історії,
+  // тож прев'ю розшифровуємо тут, а не беремо зі списку повідомлень.
+  // Лічильник відкидає застарілий результат, якщо новіший список уже прийшов.
+  const storeSequenceRef = useRef(0);
+  const storePinnedMessages = useCallback(
+    async (targetChatId: string, pins: PinnedMessage[]) => {
+      const sequence = ++storeSequenceRef.current;
+      const chatMeta = chatRef.current;
+      const decryptedPins =
+        chatMeta && currentUserId
+          ? await Promise.all(
+              pins.map(async (pin) => ({
+                ...pin,
+                message: pin.message
+                  ? await decryptMessagePayload(chatMeta, pin.message, currentUserId)
+                  : pin.message,
+              })),
+            )
+          : pins;
+      if (sequence === storeSequenceRef.current) {
+        dispatch(setPinnedMessages({ chatId: targetChatId, pinnedMessages: decryptedPins }));
+      }
+    },
+    [currentUserId, dispatch],
+  );
 
   const pinnedMessages: PinnedMessage[] = useSelector(
     (state: RootState) => state.pinned.pinnedByChatId[chatId ?? ""] || [],
@@ -28,7 +64,7 @@ export function usePinnedMessages(chatId: string | undefined) {
     api.getPinnedMessages(chatId)
       .then((data: PinnedMessage[]) => {
         if (isMounted) {
-          dispatch(setPinnedMessages({ chatId, pinnedMessages: data }));
+          void storePinnedMessages(chatId, data);
         }
       })
       .catch((err) => {
@@ -38,7 +74,7 @@ export function usePinnedMessages(chatId: string | undefined) {
     return () => {
       isMounted = false;
     };
-  }, [chatId, dispatch]);
+  }, [chatId, storePinnedMessages]);
 
   // Listen for realtime socket updates for pinned messages
   useEffect(() => {
@@ -47,7 +83,7 @@ export function usePinnedMessages(chatId: string | undefined) {
 
     const handlePinnedUpdated = (payload: { chatId: string; pinnedMessages: PinnedMessage[] }) => {
       if (payload.chatId === chatId) {
-        dispatch(setPinnedMessages({ chatId, pinnedMessages: payload.pinnedMessages }));
+        void storePinnedMessages(chatId, payload.pinnedMessages);
       }
     };
 
@@ -55,19 +91,19 @@ export function usePinnedMessages(chatId: string | undefined) {
     return () => {
       socket.off("pinnedMessagesUpdated", handlePinnedUpdated);
     };
-  }, [chatId, socketRef, dispatch]);
+  }, [chatId, socketRef, storePinnedMessages]);
 
   const pinMessage = useCallback(
     async (messageId: string, keepPrevious: boolean, forEveryone: boolean = true) => {
       if (!chatId) return;
       try {
         const updated = await api.pinMessage(chatId, messageId, keepPrevious, forEveryone);
-        dispatch(setPinnedMessages({ chatId, pinnedMessages: updated }));
+        await storePinnedMessages(chatId, updated);
       } catch (err) {
         console.error("Failed to pin message:", err);
       }
     },
-    [chatId, dispatch],
+    [chatId, storePinnedMessages],
   );
 
   const unpinMessage = useCallback(
@@ -75,12 +111,12 @@ export function usePinnedMessages(chatId: string | undefined) {
       if (!chatId) return;
       try {
         const updated = await api.unpinMessage(chatId, messageId);
-        dispatch(setPinnedMessages({ chatId, pinnedMessages: updated }));
+        await storePinnedMessages(chatId, updated);
       } catch (err) {
         console.error("Failed to unpin message:", err);
       }
     },
-    [chatId, dispatch],
+    [chatId, storePinnedMessages],
   );
 
   const cycleNext = useCallback(() => {

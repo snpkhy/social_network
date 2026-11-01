@@ -21,7 +21,7 @@ src/
   common/utils/        mime.utils.ts — MIME → extension map shared by upload services
   generated/prisma/    Prisma client output — generated, never edit or review
 prisma/                schema.prisma + migrations                                                → prisma/CLAUDE.md
-test/                  Jest e2e specs (auth, chats) — jest-e2e.json
+test/                  Jest e2e specs (auth, chats with mocked services; messages-history against the real DB) — jest-e2e.json
 uploads/               runtime file storage (gitignored, Docker volume api_uploads)
 ```
 
@@ -65,4 +65,3 @@ See `apps/api/.env.example`.
 ## Known gaps
 
 - `ioredis` / `@nest-lab/throttler-storage-redis` are installed but unused: throttling and presence are in-memory, so they don't work across multiple API instances.
-- Message history (`GET /messages/:chatId`) returns the whole chat, unpaginated.

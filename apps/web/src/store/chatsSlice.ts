@@ -4,24 +4,67 @@ interface ChatState {
   messagesByChatId: Record<string, any[]>;
   loadingStates: Record<string, boolean>;
   replyToByChatId: Record<string, any | null>;
+  // Курсор наступної (старшої) сторінки історії; `null` — старіших немає.
+  olderCursorByChatId: Record<string, string | null>;
 }
 
 const initialState: ChatState = {
   messagesByChatId: {},
   loadingStates: {},
   replyToByChatId: {},
+  olderCursorByChatId: {},
+};
+
+const compareByCreatedAt = (a: any, b: any) =>
+  Date.parse(a.createdAt) - Date.parse(b.createdAt);
+
+// Повідомлення старше за найстаріше завантажене, поки є незавантажені сторінки:
+// воно прийде разом зі своєю сторінкою, вставляти його зараз не можна.
+const isBeforeLoadedHistory = (state: ChatState, chatId: string, message: any) => {
+  const chatMessages = state.messagesByChatId[chatId];
+  const oldestLoaded = chatMessages?.[0];
+  return Boolean(
+    state.olderCursorByChatId[chatId] &&
+      oldestLoaded &&
+      compareByCreatedAt(message, oldestLoaded) < 0,
+  );
 };
 
 const chatsSlice = createSlice({
   name: "chats",
   initialState,
   reducers: {
+    // Перша (найновіша) сторінка, від старших до новіших.
     setMessages: (
       state,
-      action: PayloadAction<{ chatId: string; messages: any[] }>,
+      action: PayloadAction<{
+        chatId: string;
+        messages: any[];
+        olderCursor?: string | null;
+      }>,
     ) => {
-      state.messagesByChatId[action.payload.chatId] = action.payload.messages;
-      state.loadingStates[action.payload.chatId] = false;
+      const { chatId, messages, olderCursor = null } = action.payload;
+      state.messagesByChatId[chatId] = messages;
+      state.olderCursorByChatId[chatId] = olderCursor;
+      state.loadingStates[chatId] = false;
+    },
+    // Старша сторінка, від старших до новіших; дублікати за `id` пропускаються.
+    prependMessages: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        messages: any[];
+        olderCursor: string | null;
+      }>,
+    ) => {
+      const { chatId, messages, olderCursor } = action.payload;
+      const chatMessages = state.messagesByChatId[chatId] ?? [];
+      const loadedIds = new Set(chatMessages.map((m) => m.id));
+      state.messagesByChatId[chatId] = [
+        ...messages.filter((m) => !loadedIds.has(m.id)),
+        ...chatMessages,
+      ];
+      state.olderCursorByChatId[chatId] = olderCursor;
     },
     setLoading: (
       state,
@@ -117,7 +160,9 @@ const chatsSlice = createSlice({
 
       const existingIndex = chatMessages.findIndex((m) => m.id === message.id);
       if (existingIndex === -1) {
-        chatMessages.push(message);
+        if (!isBeforeLoadedHistory(state, chatId, message)) {
+          chatMessages.push(message);
+        }
         return;
       }
 
@@ -146,6 +191,7 @@ const chatsSlice = createSlice({
 export const {
   setMessages,
   setLoading,
+  prependMessages,
   setReplyToMessage,
   clearReplyToMessage,
   addMessage,

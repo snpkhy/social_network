@@ -5,10 +5,10 @@
 | `useAuth` | Re-export of the `AuthProvider` context hook (current user, login/logout) |
 | `useSocket` | Shared socket.io client (singleton per tab, `withCredentials`) |
 | `useChatMessages` | Composes history + subscriptions + mutations for the open chat |
-| `useMessageHistory` | Loads `GET /messages/:chatId` and decrypts into `chatsSlice` |
+| `useMessageHistory` | Loads the newest page of `GET /messages/:chatId` once per chat, decrypts it (incl. reply previews) into `chatsSlice`; `loadOlderMessages()` fetches the next older page with the stored cursor (`hasOlderMessages`, `loadingOlderMessages`) |
 | `useMessageSubscriptions` | `joinChat`, listens to `newMessage`, `messageUpdated`, `messageReactionsUpdated` for the open chat and decrypts |
 | `useMessageMutations` | Send (socket `sendMessage` with `tempId` for optimistic UI), edit, delete, reactions, voice/video upload (encrypted via `encryptMediaForChat`), photo/file upload (not encrypted) |
-| `usePinnedMessages` | Loads pins and listens to `pinnedMessagesUpdated` |
+| `usePinnedMessages(chat, userId)` | Loads pins and listens to `pinnedMessagesUpdated`; decrypts each pin's message, because a pinned message may be older than the loaded pages |
 | `useDecryptedMedia` | Fetches an encrypted voice/video file and returns a playable object URL |
 | `useVoiceRecorder` / `useVideoRecorder` | `MediaRecorder` lifecycle, hold-to-record, pause/cancel races |
 | `useSwipeToReply` | Touch swipe gesture → reply |

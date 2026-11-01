@@ -1,5 +1,6 @@
 import axios from "axios";
 import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
+import type { MessagePage } from "@/types/chat";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -144,8 +145,15 @@ export const api = {
     return $api.post(`/chats/${chatId}/read`).then((res) => res.data);
   },
 
-  async getMessages(chatId: string) {
-    return $api.get(`/messages/${chatId}`).then((res) => res.data);
+  // Сторінка історії: `items` від найновіших до старіших, `nextCursor` —
+  // для наступної (старшої) сторінки або `null`, якщо старіших немає.
+  async getMessages(
+    chatId: string,
+    params: { before?: string; limit?: number } = {},
+  ): Promise<MessagePage> {
+    return $api
+      .get(`/messages/${chatId}`, { params })
+      .then((res) => res.data);
   },
 
   async toggleMessageReaction(messageId: string, emoji: string) {
