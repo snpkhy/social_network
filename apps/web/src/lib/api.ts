@@ -16,6 +16,19 @@ let failedQueue: Array<{
   reject: (reason?: any) => void;
 }> = [];
 
+// Refresh token ротується при кожному refresh, а повтор старого відкликає сесію.
+// Вкладки ділять одну cookie, тож дві одночасні спроби з різних вкладок виглядали б
+// як повтор. Web Locks пропускає по одній: друга вкладка чекає й надсилає вже нову cookie.
+const REFRESH_LOCK = "social-network:auth-refresh";
+
+export const withRefreshLock = <T>(refresh: () => Promise<T>): Promise<T> => {
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    return refresh();
+  }
+  // lib.dom типізує результат як Promise<Promise<T>>, хоча request чекає на проміс колбека.
+  return navigator.locks.request(REFRESH_LOCK, refresh) as Promise<T>;
+};
+
 const processQueue = (error: any) => {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -56,7 +69,7 @@ $api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        await $api.post("/auth/refresh");
+        await withRefreshLock(() => $api.post("/auth/refresh"));
 
         processQueue(null);
         return $api(originalRequest);
