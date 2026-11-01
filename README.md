@@ -61,9 +61,9 @@ pnpm dev
 ## Мобільний / кросплатформний клієнт (Expo)
 
 ```bash
-pnpm mobile          # Expo dev server — відскануйте QR-код через Expo Go (після PR #208 також доступно як pnpm client)
-pnpm mobile:ios      # Симулятор iOS
-pnpm mobile:android  # Емулятор Android
+pnpm client          # Expo dev server — відскануйте QR-код через Expo Go
+pnpm client:ios      # Симулятор iOS
+pnpm client:android  # Емулятор Android
 ```
 
 Детальні правила портування фіч та архітектура описані в [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) та в повному плані [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md).
@@ -97,9 +97,9 @@ docker compose up --build
 | Фаза | Назва етапу | Задачі | Статус |
 |------|-------------|--------|--------|
 | **Фаза 0** | Рішення, технічні спайки та акаунти | `P1`–`P6` | 🟡 В роботі (2/6 готово) |
-| **Фаза 1** | Підготовка API та бази даних | `A0`–`A9` | 🟡 В роботі (3/13 на фінальному PR рев'ю) |
+| **Фаза 1** | Підготовка API та бази даних | `A0`–`A9` | 🟡 В роботі (3/13 готово) |
 | **Фаза 2** | Спільний пакет `@repo/client-core` та E2EE бекап у вебі | `S1`–`S9` | ⚪ Очікує |
-| **Фаза 3** | MVP застосунку: базові екрани та текстові чати | `M0`–`M6`, `C1` | 🟡 В роботі (1/9 на фінальному PR рев'ю) |
+| **Фаза 3** | MVP застосунку: базові екрани та текстові чати | `M0`–`M6`, `C1` | 🟡 В роботі (1/9 готово) |
 | **Фаза 4** | Медіа в чатах (голос, відеокружечки, фото, файли) | `M7`–`M9` | ⚪ Очікує |
 | **Фаза 5** | Push-сповіщення та аудіо/відеодзвінки WebRTC | `M10`–`M12` | ⚪ Очікує |
 | **Фаза 6** | Перемикання продакшн-вебу з Next.js на Expo Web | `W1`–`W5` | ⚪ Очікує |
@@ -121,8 +121,8 @@ docker compose up --build
 - [ ] **P6** `[незалежна]`: Реєстрація акаунтів розробника (Expo EAS, Apple Developer Program, Google Play Console, Firebase FCM + APNs ключ).
 
 #### Фаза 1 — Підготовка API та бази даних (`apps/api`)
-- [ ] **A0** `[незалежна]` *(⏳ PR #207 відкрито, рев'ю пройдено, CI зелений — готово до злиття)*: Регенерація закоміченого Prisma-клієнта під `7.10.1` (`PinnedMessage` unique constraint), оновлення правил комітів і `lint-staged`.
-- [ ] **A1** `[незалежна]` *(⏳ PR #210 відкрито, рев'ю Tier 1 пройдено, CI зелений — готово до злиття)*: Повернення `{ accessToken, refreshToken, accessTokenExpiresAt }` у тілі відповіді без встановлення cookies для нативних клієнтів (`X-Client: mobile`), підтримка `refreshToken` у тілі `POST /auth/refresh`, пріоритет явного Bearer-токена над cookie у `JwtStrategy` та `SocketAuthService`.
+- [x] **A0** `[незалежна]` *(✅ PR #207 змерджено)*: Регенерація закоміченого Prisma-клієнта під `7.10.1` (`PinnedMessage` unique constraint), оновлення правил комітів і `lint-staged`.
+- [x] **A1** `[незалежна]` *(✅ PR #210 змерджено)*: Повернення `{ accessToken, refreshToken, accessTokenExpiresAt }` у тілі відповіді без встановлення cookies для нативних клієнтів (`X-Client: mobile`), підтримка `refreshToken` у тілі `POST /auth/refresh`, пріоритет явного Bearer-токена над cookie у `JwtStrategy` та `SocketAuthService`.
 - [ ] **A2** *(залежить від A1)*: Серверні сесії (`Session`) з ротацією токенів та відкликанням (`GET /auth/sessions`, `DELETE /auth/sessions/:id`) + обов'язковий окремий `JWT_REFRESH_SECRET` і перевірка `typ: 'access' | 'refresh'`.
 - [ ] **A3a** `[незалежна]`: SMS-верифікація на боці API — видача короткоживучого JWT-токена верифікації (`purpose: 'phone-verified'`, `phone`, `jti`) у `POST /phone-verification/confirm`, `DevPhoneVerificationService` для dev/CI (`PHONE_VERIFICATION_PROVIDER=dev|twilio`).
 - [ ] **A3b** *(залежить від A3a)*: Обов'язковий `verificationToken` у `POST /auth/register` (одноразове погашення `jti` в таблиці `ConsumedVerificationToken` всередині транзакції створення юзера) + підключення на поточному вебі та в E2E тестах.
@@ -134,7 +134,7 @@ docker compose up --build
 - [ ] **A6c** *(залежить від A6b та виходу S8b у продакшн)*: Заборона перезапису вже встановленого публічного ключа в `PUT /users/me/encryption-key` (`409 encryption_key_already_set` — ротація лише через `/key-backup/reset`).
 - [ ] **A7** `[незалежна]`: TURN-сервер (`coturn` у Docker Compose) та генерація тимчасових TURN-облікових даних для WebRTC дзвінків через NAT/мобільні мережі.
 - [ ] **A8** `[незалежна]`: Перенесення визначення країни за IP із Next.js Route Handler у API (`GET /location/country`).
-- [ ] **A9** `[незалежна]` *(⏳ PR #209 відкрито, рев'ю Tier 2 пройдено, CI зелений — готово до злиття)*: Збереження відносних шляхів завантажень (`/uploads/...`) замість `http://localhost:8000/uploads/...` у всіх 4 storage-сервісах, SQL дата-міграція та хелпер `resolveUploadUrl` на вебі.
+- [x] **A9** `[незалежна]` *(✅ PR #209 змерджено)*: Збереження відносних шляхів завантажень (`/uploads/...`) замість `http://localhost:8000/uploads/...` у всіх 4 storage-сервісах, SQL дата-міграція та хелпер `resolveUploadUrl` на вебі.
 
 #### Фаза 2 — Спільний пакет `@repo/client-core` та бекап ключів у вебі
 - [ ] **S1** `[незалежна]`: Створення пакета `packages/client-core` (`@repo/client-core`: `package.json` з `exports`, `tsconfig.json`, ESLint з забороною імпортів `next/*` і `react-native`, Vitest).
@@ -150,7 +150,7 @@ docker compose up --build
 - [ ] **S9** `[незалежна]`: Перехід запису голосових та відеоповідомлень на вебі на пріоритетний формат MP4/AAC (`audio/mp4`, `video/mp4` з fallback на `webm`), щоб записи з браузера відтворювалися на iOS.
 
 #### Фаза 3 — MVP застосунку (`apps/client`): Базові екрани та текстові чати
-- [ ] **M0** `[незалежна]` *(⏳ PR #208 відкрито, рев'ю пройдено, CI зелений — готово до злиття)*: Перейменування `apps/mobile` у `apps/client` по всьому монорепозиторію, скриптах, Docker та CI.
+- [x] **M0** `[незалежна]` *(✅ PR #208 змерджено)*: Перейменування `apps/mobile` у `apps/client` по всьому монорепозиторію, скриптах, Docker та CI.
 - [ ] **M1 + C1** *(залежить від P4, S3, S4, M0)*: Каркас застосунку (`expo-router`, тема NativeWind зі шрифтом Geist та кольорами дизайн-системи, іконки `lucide-react-native`, Redux provider, auth guard, веб-доступність `role="button"` + перевірка `expo export -p web` у CI).
 - [ ] **M2** *(залежить від P6, M1)*: Конфігурація EAS та dev build (`app.json`, `eas.json`, іконки, сплеш-скрін, bundle IDs для iOS та Android).
 - [ ] **M3a** *(залежить від A1, A2, A3b, A8, M1)*: Екрани авторизації (телефон із вибором країни → SMS-код → пароль → заповнення профілю) зі збереженням токенів у `expo-secure-store` на телефонах та cookies у вебі.
@@ -235,7 +235,7 @@ pnpm exec prisma studio                                 # перегляд та 
 apps/
   api/            NestJS API — модулі: auth, users, chats, messages, realtime, calls, media/voice/video uploads
   web/            Next.js застосунок — app/, components/, hooks/, lib/ (API клієнт, E2EE), store/ (Redux)
-  mobile/         Expo застосунок (перейменовується в apps/client у задачі M0)
+  client/         Expo застосунок (iOS, Android, web)
 packages/         @repo/types, @repo/ui, eslint-config, typescript-config (та @repo/client-core у Фазі 2)
 tests/            Playwright E2E тести
 docker/           Dockerfiles для API та Web
