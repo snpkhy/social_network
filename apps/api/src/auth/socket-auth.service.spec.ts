@@ -28,6 +28,7 @@ describe('SocketAuthService', () => {
       toUser: (payload: { sub: string; phone: string }) => ({
         id: payload.sub,
         phone: payload.phone,
+        sessionId: 'session-1',
       }),
     } as unknown as AuthTokensService);
   });

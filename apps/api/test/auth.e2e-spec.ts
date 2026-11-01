@@ -15,6 +15,7 @@ describe('AuthController (e2e)', () => {
     login: jest.Mock;
     register: jest.Mock;
     refresh: jest.Mock;
+    logout: jest.Mock;
     phoneStart: jest.Mock;
     phoneVerify: jest.Mock;
   };
@@ -24,6 +25,7 @@ describe('AuthController (e2e)', () => {
       login: jest.fn(),
       register: jest.fn(),
       refresh: jest.fn(),
+      logout: jest.fn(),
       phoneStart: jest.fn(),
       phoneVerify: jest.fn(),
     };
@@ -165,7 +167,10 @@ describe('AuthController (e2e)', () => {
       .send({ refreshToken: 'body-refresh' })
       .expect(201);
 
-    expect(authService.refresh).toHaveBeenCalledWith('body-refresh');
+    expect(authService.refresh).toHaveBeenCalledWith(
+      'body-refresh',
+      expect.objectContaining({ platform: 'web' }),
+    );
     expect(response.headers['set-cookie']).toBeUndefined();
     expect(response.body).toEqual({
       message: 'Refreshed',
@@ -187,7 +192,10 @@ describe('AuthController (e2e)', () => {
       .set('Cookie', 'refresh_token=cookie-refresh')
       .expect(201);
 
-    expect(authService.refresh).toHaveBeenCalledWith('cookie-refresh');
+    expect(authService.refresh).toHaveBeenCalledWith(
+      'cookie-refresh',
+      expect.objectContaining({ platform: 'web' }),
+    );
     expect(response.body).toEqual({ message: 'Refreshed' });
     expect(response.headers['set-cookie']).toEqual(
       expect.arrayContaining([

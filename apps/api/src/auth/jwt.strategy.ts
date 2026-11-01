@@ -4,7 +4,6 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Request } from 'express';
 import { AuthConfigService } from './auth-config.service';
 import { AuthTokensService } from './auth-tokens.service';
-import type { AuthTokenPayload } from './auth.types';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -33,7 +32,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     return null;
   }
 
-  async validate(payload: AuthTokenPayload) {
+  // Підпис і exp уже перевірив passport-jwt; toUser перевіряє typ: 'access' і sid.
+  validate(payload: unknown) {
     return this.authTokensService.toUser(payload);
   }
 }

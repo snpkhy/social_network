@@ -1,8 +1,10 @@
+import { createHash, randomUUID } from 'node:crypto';
 import {
   Inject,
   BadGatewayException,
   BadRequestException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
@@ -13,12 +15,36 @@ import {
   type PhoneVerificationService,
 } from './phone-verification.service';
 import { PasswordService } from 'src/users/password.service';
+import { SessionsService } from './sessions.service';
+import type {
+  LegacyRefreshTokenPayload,
+  RefreshTokenPayload,
+  SessionClient,
+} from './auth.types';
+
+// Id сесії для legacy refresh token виводиться з самого токена: повторний обмін
+// того самого токена впирається в первинний ключ і відкликає вже створену сесію.
+const legacySessionId = (refreshToken: string) => {
+  const hex = createHash('sha256')
+    .update(`legacy-session:${refreshToken}`)
+    .digest('hex');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join('-');
+};
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly authTokensService: AuthTokensService,
+    private readonly sessionsService: SessionsService,
     private readonly passwordService: PasswordService,
     @Inject(PHONE_VERIFICATION_SERVICE)
     private readonly phoneVerificationService: PhoneVerificationService,
@@ -54,9 +80,9 @@ export class AuthService {
     }
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, client: SessionClient) {
     const user = await this.usersService.create(dto);
-    const tokens = await this.authTokensService.issueTokens(user);
+    const tokens = await this.startSession(user, client);
 
     return {
       message: 'Account created successfully',
@@ -65,7 +91,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, client: SessionClient) {
     const user = await this.usersService.findByPhone(dto.phone);
 
     if (!user) {
@@ -80,7 +106,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid phone or password');
     }
 
-    const tokens = await this.authTokensService.issueTokens(user);
+    const tokens = await this.startSession(user, client);
 
     const { passwordHash, ...safeUser } = user;
 
@@ -91,19 +117,121 @@ export class AuthService {
     };
   }
 
-  async refresh(refreshToken: string) {
+  // Кожен refresh замінює токен сесії. Пред'явлення вже заміненого токена означає,
+  // що його хтось скопіював: відкликаємо всю сесію, і обидві сторони мусять увійти знову.
+  async refresh(refreshToken: string, client: SessionClient) {
+    const payload = await this.verifyRefreshTokenOrThrow(refreshToken);
+
+    if (payload.sid === null) {
+      return this.exchangeLegacyRefreshToken(refreshToken, payload, client);
+    }
+
+    const session = await this.sessionsService.findWithUser(payload.sid);
+    if (!session || session.userId !== payload.sub || session.revokedAt) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const tokens = await this.authTokensService.issueTokens(
+      session.user,
+      session.id,
+    );
+    const rotated = await this.sessionsService.rotate(
+      session.id,
+      this.authTokensService.hashToken(refreshToken),
+      this.authTokensService.hashToken(tokens.refreshToken),
+    );
+
+    if (!rotated) {
+      await this.sessionsService.revoke(session.id, session.userId);
+      this.logger.warn(
+        `Refresh token reuse detected, session ${session.id} revoked`,
+      );
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    return tokens;
+  }
+
+  // Відкликає сесію, якій належить токен. Невалідний токен — не помилка: клієнт
+  // однаково забуває свої токени, а веб ще й очищує cookie.
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (!refreshToken) {
+      return;
+    }
+
+    let payload: RefreshTokenPayload | LegacyRefreshTokenPayload;
     try {
-      const payload =
-        await this.authTokensService.verifyRefreshToken(refreshToken);
+      payload = await this.authTokensService.verifyRefreshToken(refreshToken, {
+        ignoreExpiration: true,
+      });
+    } catch {
+      return;
+    }
 
-      const user = await this.usersService.findById(payload.sub);
+    // Legacy token не має сесії; він перестане діяти сам, коли мине його exp.
+    if (payload.sid !== null) {
+      await this.sessionsService.revoke(payload.sid, payload.sub);
+    }
+  }
 
-      if (!user) {
-        throw new UnauthorizedException('User not found');
-      }
+  private async startSession(
+    user: { id: string; phone: string },
+    client: SessionClient,
+  ) {
+    const tokens = await this.createSession(user, client, randomUUID());
+    if (!tokens) {
+      throw new Error('Session id collision');
+    }
+    return tokens;
+  }
 
-      return this.authTokensService.issueTokens(user);
-    } catch (error) {
+  // null — сесія з цим id уже існує.
+  private async createSession(
+    user: { id: string; phone: string },
+    client: SessionClient,
+    sessionId: string,
+  ) {
+    const tokens = await this.authTokensService.issueTokens(user, sessionId);
+    const created = await this.sessionsService.create({
+      id: sessionId,
+      userId: user.id,
+      tokenHash: this.authTokensService.hashToken(tokens.refreshToken),
+      client,
+    });
+
+    return created ? tokens : null;
+  }
+
+  // Refresh token, виданий до появи сесій, приймається один раз: він стає новою сесією.
+  // Повторне пред'явлення того самого токена — це reuse, і створена з нього сесія відкликається.
+  private async exchangeLegacyRefreshToken(
+    refreshToken: string,
+    payload: LegacyRefreshTokenPayload,
+    client: SessionClient,
+  ) {
+    const user = await this.usersService.findById(payload.sub);
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const sessionId = legacySessionId(refreshToken);
+    const tokens = await this.createSession(user, client, sessionId);
+
+    if (!tokens) {
+      await this.sessionsService.revoke(sessionId, user.id);
+      this.logger.warn(
+        `Legacy refresh token reuse detected, session ${sessionId} revoked`,
+      );
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    return tokens;
+  }
+
+  private async verifyRefreshTokenOrThrow(refreshToken: string) {
+    try {
+      return await this.authTokensService.verifyRefreshToken(refreshToken);
+    } catch {
       throw new UnauthorizedException('Invalid refresh token');
     }
   }
