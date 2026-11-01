@@ -1,8 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
+import { decodeMessageCursor, encodeMessageCursor } from './message-cursor';
 
 describe('MessagesService', () => {
   let service: MessagesService;
@@ -71,9 +72,81 @@ describe('MessagesService', () => {
     expect(prisma.message.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { chatId: 'chat-1', deletedAt: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 51,
       }),
     );
-    expect(result).toEqual([{ id: 'message-1' }]);
+    expect(result).toEqual({ items: [{ id: 'message-1' }], nextCursor: null });
+  });
+
+  it('does not read history when the user is not a member', async () => {
+    chatsService.assertMember.mockRejectedValue(
+      new ForbiddenException('Access denied'),
+    );
+
+    await expect(service.getMessages('chat-1', 'user-2')).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.message.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns a cursor to the oldest item when there are more messages', async () => {
+    const createdAt = new Date('2026-11-01T10:00:00.000Z');
+    prisma.message.findMany.mockResolvedValue([
+      { id: '00000000-0000-4000-8000-000000000003', createdAt },
+      { id: '00000000-0000-4000-8000-000000000002', createdAt },
+      { id: '00000000-0000-4000-8000-000000000001', createdAt },
+    ]);
+
+    const result = await service.getMessages('chat-1', 'user-1', { limit: 2 });
+
+    expect(result.items).toHaveLength(2);
+    expect(result.nextCursor).toEqual(expect.any(String));
+    expect(decodeMessageCursor(result.nextCursor!)).toEqual({
+      createdAt,
+      id: '00000000-0000-4000-8000-000000000002',
+    });
+  });
+
+  it('pages strictly before the (createdAt, id) cursor', async () => {
+    const createdAt = new Date('2026-11-01T10:00:00.000Z');
+    const id = '00000000-0000-4000-8000-000000000002';
+    prisma.message.findMany.mockResolvedValue([]);
+
+    await service.getMessages('chat-1', 'user-1', {
+      before: encodeMessageCursor({ createdAt, id }),
+      limit: 10,
+    });
+
+    expect(prisma.message.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          chatId: 'chat-1',
+          deletedAt: null,
+          OR: [{ createdAt: { lt: createdAt } }, { createdAt, id: { lt: id } }],
+        },
+        take: 11,
+      }),
+    );
+  });
+
+  it.each([
+    ['not base64 of a cursor', 'garbage'],
+    [
+      'a non-uuid id',
+      Buffer.from('2026-11-01T10:00:00.000Z|1 OR 1=1').toString('base64url'),
+    ],
+    [
+      'a non-ISO date',
+      Buffer.from('yesterday|00000000-0000-4000-8000-000000000002').toString(
+        'base64url',
+      ),
+    ],
+  ])('rejects a cursor with %s', async (_label, before) => {
+    await expect(
+      service.getMessages('chat-1', 'user-1', { before }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.message.findMany).not.toHaveBeenCalled();
   });
 
   it('rejects empty messages', async () => {

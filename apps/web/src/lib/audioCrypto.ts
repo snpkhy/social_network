@@ -137,14 +137,14 @@ export async function encryptMediaMessage(
  * @param key - The CryptoKey for the room.
  * @param ivHex - The IV used during encryption, represented as a hex string.
  * @param fallbackMimeType - The mime type to assume when sniffing fails (defaults to audio/webm).
- * @returns An object containing a local URL string and a function to revoke the URL.
+ * @returns An object containing a local URL string, the sniffed mime type and a function to revoke the URL.
  */
 export async function decryptMediaMessage(
   url: string,
   key: CryptoKey,
   ivHex: string,
   fallbackMimeType: string = "audio/webm"
-): Promise<{ url: string; revokeUrl: () => void }> {
+): Promise<{ url: string; mimeType: string; revokeUrl: () => void }> {
   try {
     // 1. Виконуємо фоновий fetch для отримання зашифрованого ArrayBuffer
     const response = await fetch(url, { credentials: "include" });
@@ -176,6 +176,7 @@ export async function decryptMediaMessage(
     // 6. Повертаємо об'єкт з URL та функцією очищення
     return {
       url: objectUrl,
+      mimeType,
       revokeUrl: () => URL.revokeObjectURL(objectUrl),
     };
   } catch (error) {

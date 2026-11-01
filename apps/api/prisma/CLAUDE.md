@@ -10,7 +10,7 @@ PostgreSQL 16, Prisma 7 with `prisma.config.ts` (reads `DATABASE_URL`). Client i
 | `Session` | One login on one device: SHA-256 of the current refresh token (`tokenHash`), `platform`, `deviceName`, `lastUsedAt`, `revokedAt`. Rotation and reuse detection: `src/auth/CLAUDE.md` |
 | `Chat` | `DIRECT` or `GROUP` (no API for groups yet); `activeKeyVersion` for E2EE rotation |
 | `ChatMember` | User ↔ chat, `lastReadAt` for unread counts. Unique `(chatId, userId)` |
-| `Message` | Encrypted payload (`encryptedPayload`, `encryptionIv`, `encryptionVersion`, `keyVersion`) or media paths (`mediaUrl`, `voiceUrl`, `videoUrl` + durations); `replyToMessageId`, `editedAt`, `deletedAt` (soft delete), optional `callId` |
+| `Message` | Encrypted payload (`encryptedPayload`, `encryptionIv`, `encryptionVersion`, `keyVersion`) or media paths (`mediaUrl`, `voiceUrl`, `videoUrl` + durations); `replyToMessageId`, `editedAt`, `deletedAt` (soft delete), optional `callId`. Index `(chatId, createdAt, id)` serves the history cursor |
 | `MessageReaction` | Unique `(messageId, userId, emoji)` |
 | `ChatKeyEnvelope` | A chat's AES key wrapped for one member at one `keyVersion`. Unique `(chatId, userId, keyVersion)` |
 | `PinnedMessage` | `forUserId = null` → pinned for everyone; set → pinned only for that user |

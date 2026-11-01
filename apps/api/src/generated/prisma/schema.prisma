@@ -114,6 +114,7 @@ model Message {
   pinnedMessages PinnedMessage[]
 
   @@index([chatId, createdAt])
+  @@index([chatId, createdAt, id])
   @@index([replyToMessageId])
 }
 

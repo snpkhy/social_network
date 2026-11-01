@@ -6,8 +6,10 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
+import { GetMessagesQueryDto } from './dto/get-messages-query.dto';
 import { MessagesService } from './messages.service';
 import { PinnedMessagesService } from './pinned-messages.service';
 import { JwtAuthGuard } from 'src/auth/auth.guard';
@@ -70,9 +72,10 @@ export class MessagesController {
   @Get(':chatId')
   async getMessages(
     @Param('chatId') chatId: string,
+    @Query() query: GetMessagesQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.messagesService.getMessages(chatId, user.id);
+    return this.messagesService.getMessages(chatId, user.id, query);
   }
 
   @Patch(':messageId')

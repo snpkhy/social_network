@@ -40,7 +40,7 @@ Phone-number sign-up/sign-in, JWT issuing/refresh, REST and socket authenticatio
 - `auth-cookie.service.ts` — `auth_token` / `refresh_token` cookies: httpOnly, `sameSite: lax`, `secure` in production.
 - `jwt.strategy.ts` + `auth.guard.ts` (`JwtAuthGuard`) — token from `Authorization: Bearer`, then the `auth_token` cookie.
 - `current-user.decorator.ts` — `@CurrentUser()` for controllers; the user is `{ id, phone, sessionId }`.
-- `socket-auth.service.ts` — token for Socket.IO handshakes: `handshake.auth.token`, then `Authorization`, then the cookie. Exported for all gateways.
+- `socket-auth.service.ts` — token for Socket.IO handshakes: `handshake.auth.token`, then `Authorization`, then the cookie. `handshakeMiddleware` rejects a bad handshake as `connect_error` `{ status: 401 }` (registered once by `protectServer`, which every gateway calls in `afterInit`). The user is cached on the socket for the life of the connection: an expired token stays valid on an open socket; a revoked session's sockets are disconnected (`RealtimeService.disconnectSession`). Exported for all gateways.
 - `rate-limit.guard.ts` — uses the `auth` throttler from `app.module.ts` (5 req / 15 min in prod, 20 / 5 min otherwise; in-memory).
 - `phone-verification.service.ts` — `PHONE_VERIFICATION_SERVICE` token/interface; bound to `TwilioVerifyService`. Swap the binding to mock SMS in tests.
 

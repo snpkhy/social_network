@@ -1,6 +1,7 @@
 import axios from "axios";
 import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
 import { API_URL } from "./apiUrl";
+import type { MessagePage } from "@/types/chat";
 
 const $api = axios.create({
   baseURL: API_URL,
@@ -159,8 +160,15 @@ export const api = {
     return $api.post(`/chats/${chatId}/read`).then((res) => res.data);
   },
 
-  async getMessages(chatId: string) {
-    return $api.get(`/messages/${chatId}`).then((res) => res.data);
+  // Сторінка історії: `items` від найновіших до старіших, `nextCursor` —
+  // для наступної (старшої) сторінки або `null`, якщо старіших немає.
+  async getMessages(
+    chatId: string,
+    params: { before?: string; limit?: number } = {},
+  ): Promise<MessagePage> {
+    return $api
+      .get(`/messages/${chatId}`, { params })
+      .then((res) => res.data);
   },
 
   async toggleMessageReaction(messageId: string, emoji: string) {
@@ -240,9 +248,11 @@ export const api = {
     encryptionIv?: string,
     encryptionVersion?: number,
     keyVersion?: number,
+    /** Extension must match the recorded container, see `recordingFileName`. */
+    fileName = "voice.webm",
   ) {
     const form = new FormData();
-    form.append("file", audioBlob, "voice.webm");
+    form.append("file", audioBlob, fileName);
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
     if (encryptionIv) form.append("encryptionIv", encryptionIv);
@@ -271,9 +281,11 @@ export const api = {
     encryptionIv?: string,
     encryptionVersion?: number,
     keyVersion?: number,
+    /** Extension must match the recorded container, see `recordingFileName`. */
+    fileName = "video.webm",
   ) {
     const form = new FormData();
-    form.append("file", videoBlob, "video.webm");
+    form.append("file", videoBlob, fileName);
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
     if (encryptionIv) form.append("encryptionIv", encryptionIv);
@@ -350,6 +362,15 @@ export const api = {
 
   async unpinMessage(chatId: string, messageId: string) {
     return $api.delete(`/messages/${chatId}/pin/${messageId}`).then((res) => res.data);
+  },
+
+  async getDetectedCountry(refresh: boolean, signal?: AbortSignal) {
+    return $api
+      .get<{ countryCode?: string; detected?: boolean }>("/location/country", {
+        ...(refresh ? { params: { refresh: 1 } } : {}),
+        ...(signal ? { signal } : {}),
+      })
+      .then((res) => res.data);
   },
 };
 
