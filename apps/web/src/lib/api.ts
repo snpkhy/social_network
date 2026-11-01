@@ -69,7 +69,10 @@ $api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        await withRefreshLock(() => $api.post("/auth/refresh"));
+        // Таймаут, бо замок тримається весь запит: завислий refresh інакше блокував би всі вкладки.
+        await withRefreshLock(() =>
+          $api.post("/auth/refresh", undefined, { timeout: 15_000 }),
+        );
 
         processQueue(null);
         return $api(originalRequest);
