@@ -2,8 +2,10 @@ import {
   ArrayMinSize,
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   Min,
   MinLength,
   ValidateNested,
@@ -17,6 +19,14 @@ export class WrappedChatKeyDto {
   @IsString()
   @MinLength(32)
   wrappedKey!: string;
+
+  // Fingerprint of the public key the client wrapped for. Optional only for web
+  // tabs from the previous deploy: without it the envelope is stored with `null`.
+  @IsOptional()
+  @IsString()
+  @MinLength(16)
+  @MaxLength(128)
+  recipientKeyFingerprint?: string;
 }
 
 export class SyncChatEncryptionDto {

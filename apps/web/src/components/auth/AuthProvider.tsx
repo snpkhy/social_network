@@ -13,6 +13,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
+import { resetChatEncryptionCaches } from "@/lib/e2ee";
 
 export type AuthUser = {
   id: string;
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Logout failed", e);
     }
     socket?.disconnect();
+    resetChatEncryptionCaches();
     setIsAuthenticated(false);
     setUser(null);
     router.push("/auth/login");

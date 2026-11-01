@@ -19,7 +19,7 @@ Bulk operations are capped at 100 messages.
 
 ## Socket (`messages.gateway.ts`)
 
-- `sendMessage { chatId, encryptedPayload, encryptionIv, encryptionVersion, keyVersion, replyToMessageId?, tempId? }` → `MessagesService.createMessage` → `RealtimeService.emitNewMessage` to the chat room and every member's user room. Emits `error` to the sender on failure.
+- `sendMessage { chatId, encryptedPayload, encryptionIv, encryptionVersion, keyVersion, replyToMessageId?, tempId? }` → `MessagesService.createMessage` → `RealtimeService.emitNewMessage` to the chat room and every member's user room; the stored message is the ack. On failure it emits `messageSendFailed { chatId, tempId, code }` to the sending socket only: `code` = `chat_rekey_required` (stale chat key — the client re-keys and resends once) or `send_failed` (anything else, logged).
 - Other changes are broadcast from the controller: `messageUpdated`, `messageReactionsUpdated`, `pinnedMessagesUpdated` (per user, because self-only pins differ).
 
 ## Key logic
@@ -28,6 +28,7 @@ Bulk operations are capped at 100 messages.
 - **History cursor (`message-cursor.ts`):** base64url of `createdAt ISO|id`, opaque to clients. Order is `createdAt desc, id desc` and the next page is `createdAt < c OR (createdAt = c AND id < cursorId)` — `id` breaks ties between messages created in the same millisecond. Backed by the index `Message(chatId, createdAt, id)`. A malformed cursor is a 400; membership is checked before the cursor is parsed.
 - `replyToMessage` previews include the encrypted fields (`encryptedPayload`, `encryptionIv`, `keyVersion`, `chatId`) so clients can decrypt the quote when the target is not on a loaded page.
 - `assertReplyTarget` — a reply must point to a message in the same chat.
+- Send, edit and bulk edit call `ChatsService.assertChatKeyCurrent(chatId, keyVersion)` before writing — `409 chat_rekey_required` when some member cannot open that key version (see `chats/CLAUDE.md`).
 - `getOwnedMessage` — edits and normal deletes only by the sender.
 - **Delete is always a soft delete for everyone:** in one transaction, reactions are removed, content/encryption fields are nulled, and `deletedAt` is set. The updated row is broadcast as `messageUpdated`. There is no "delete only for me".
 - **Pinning (`pinned-messages.service.ts`):** `forEveryone = true` → `forUserId = null` (visible to all); `false` → `forUserId = <me>` (only me). Unique on `(chatId, messageId, forUserId)`.

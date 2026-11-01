@@ -8,7 +8,7 @@ Round video notes (up to ~60 s).
 
 ## Flow
 
-Same as voice messages: web encrypts the blob with the chat key → `VideoStorageService` writes `uploads/video/<chatId>/<uuid>-<timestamp><ext>` → `VideoMessagesService.createVideoMessage` (`assertMember`) stores `videoUrl` (path relative to the API, `/uploads/video/...`), `videoDurationMs`, `keyVersion` → controller broadcasts `newMessage`.
+Same as voice messages: web encrypts the blob with the chat key → `VideoStorageService` writes `uploads/video/<chatId>/<uuid>-<timestamp><ext>` → `VideoMessagesService.createVideoMessage` (`assertMember`, then `assertChatKeyCurrent` for `keyVersion > 0` — `409 chat_rekey_required` before the file is written) stores `videoUrl` (path relative to the API, `/uploads/video/...`), `videoDurationMs`, `keyVersion` → controller broadcasts `newMessage`.
 
 ## Rules
 

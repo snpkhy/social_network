@@ -3,6 +3,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
+import { ChatRekeyRequiredException } from 'src/chats/chat-rekey-required.exception';
 import { decodeMessageCursor, encodeMessageCursor } from './message-cursor';
 
 describe('MessagesService', () => {
@@ -27,6 +28,7 @@ describe('MessagesService', () => {
   };
   let chatsService: {
     assertMember: jest.Mock;
+    assertChatKeyCurrent: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -50,6 +52,7 @@ describe('MessagesService', () => {
     };
     chatsService = {
       assertMember: jest.fn(),
+      assertChatKeyCurrent: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -316,6 +319,100 @@ describe('MessagesService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(prisma.messageReaction.create).not.toHaveBeenCalled();
+  });
+
+  it.each([1.5, Number.NaN, '2' as unknown as number])(
+    'rejects a non-integer key version %p',
+    async (keyVersion) => {
+      await expect(
+        service.createMessage('chat-1', 'user-1', {
+          encryptedPayload: 'cipher',
+          encryptionIv: 'iv',
+          keyVersion,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(chatsService.assertChatKeyCurrent).not.toHaveBeenCalled();
+    },
+  );
+
+  it('checks the chat key version before storing a message', async () => {
+    prisma.message.create.mockResolvedValue({ id: 'message-enc-1' });
+
+    await service.createMessage('chat-1', 'user-1', {
+      encryptedPayload: 'cipher',
+      encryptionIv: 'iv',
+      keyVersion: 3,
+    });
+
+    expect(chatsService.assertChatKeyCurrent).toHaveBeenCalledWith('chat-1', 3);
+  });
+
+  it('rejects a send under a stale chat key with 409 chat_rekey_required', async () => {
+    chatsService.assertChatKeyCurrent.mockRejectedValue(
+      new ChatRekeyRequiredException(),
+    );
+
+    await expect(
+      service.createMessage('chat-1', 'user-1', {
+        encryptedPayload: 'cipher',
+        encryptionIv: 'iv',
+        keyVersion: 1,
+      }),
+    ).rejects.toBeInstanceOf(ChatRekeyRequiredException);
+    expect(prisma.message.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an edit under a stale chat key', async () => {
+    prisma.message.findUnique.mockResolvedValue({
+      id: 'message-1',
+      chatId: 'chat-1',
+      senderId: 'user-1',
+      deletedAt: null,
+    });
+    chatsService.assertChatKeyCurrent.mockRejectedValue(
+      new ChatRekeyRequiredException(),
+    );
+
+    await expect(
+      service.editMessage('message-1', 'user-1', {
+        encryptedPayload: 'cipher',
+        encryptionIv: 'iv',
+        keyVersion: 1,
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: expect.objectContaining({ code: 'chat_rekey_required' }),
+    });
+    expect(prisma.message.update).not.toHaveBeenCalled();
+  });
+
+  it('checks each chat and key version once in a bulk edit', async () => {
+    prisma.message.findMany.mockResolvedValueOnce([
+      { id: 'm1', chatId: 'chat-1', senderId: 'user-1', deletedAt: null },
+      { id: 'm2', chatId: 'chat-1', senderId: 'user-1', deletedAt: null },
+    ]);
+    chatsService.assertChatKeyCurrent.mockRejectedValue(
+      new ChatRekeyRequiredException(),
+    );
+
+    await expect(
+      service.editMessagesBulk('user-1', [
+        {
+          messageId: 'm1',
+          encryptedPayload: 'a',
+          encryptionIv: 'iv',
+          keyVersion: 2,
+        },
+        {
+          messageId: 'm2',
+          encryptedPayload: 'b',
+          encryptionIv: 'iv',
+          keyVersion: 2,
+        },
+      ]),
+    ).rejects.toBeInstanceOf(ChatRekeyRequiredException);
+    expect(chatsService.assertChatKeyCurrent).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('rejects bulk mutation with duplicate ids', async () => {

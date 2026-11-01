@@ -104,6 +104,7 @@ export class RealtimeService {
       userId: string;
       chatId: string;
       activeKeyVersion: number;
+      rekeyRequired: boolean;
       myChatKey: unknown;
     }>,
   ): void {

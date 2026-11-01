@@ -1,11 +1,16 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { addMessage, updateMessageReactions, upsertMessage, removeMessage } from "@/store/chatsSlice";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
-import { decryptMessagePayload, encryptMessagePayload, ensureChatKey } from "@/lib/e2ee";
+import {
+  decryptMessagePayload,
+  encryptMessagePayload,
+  ensureChatKey,
+  withRekeyRetry,
+} from "@/lib/e2ee";
 import { encryptMediaMessage } from "@/lib/audioCrypto";
 import { recordingFileName } from "@/lib/recordingFormat";
 import type { Chat, Message } from "@/types/chat";
@@ -14,13 +19,38 @@ type SendMessageOptions = {
   replyToMessageId?: string | undefined;
 };
 
+type MessageSendFailedPayload = {
+  chatId: string;
+  tempId?: string;
+  code: "chat_rekey_required" | "send_failed";
+};
+
+/** A text message sent over the socket and not yet confirmed. */
+type PendingSend = {
+  chat: Chat;
+  currentUserId: string;
+  text: string;
+  replyToMessageId?: string | undefined;
+  optimisticMessage: Message;
+  resent: boolean;
+};
+
+const SEND_FAILED_MESSAGE = "Не вдалося відправити повідомлення.";
+
 /**
  * Encrypts a recorded media blob (voice/video) with the chat's active key.
  * Media is always E2E-encrypted, same as text messages — ensureChatKey
  * creates and syncs a key when the chat doesn't have one yet.
  */
-async function encryptMediaForChat(chat: Chat, currentUserId: string, blob: Blob) {
-  const { key, keyVersion } = await ensureChatKey(chat, currentUserId);
+async function encryptMediaForChat(
+  chat: Chat,
+  currentUserId: string,
+  blob: Blob,
+  forceRekey = false,
+) {
+  const { key, keyVersion } = await ensureChatKey(chat, currentUserId, {
+    forceRekey,
+  });
   const { encryptedBlob, ivHex } = await encryptMediaMessage(blob, key);
   return {
     encryptedBlob,
@@ -41,6 +71,98 @@ export function useMessageMutations(
 
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const pendingSendsRef = useRef(new Map<string, PendingSend>());
+
+  // Encrypts and emits a text message under `tempId`. The optimistic copy is
+  // updated too: the store matches the server echo by `encryptedPayload`.
+  const emitEncryptedMessage = useCallback(
+    async (tempId: string, pending: PendingSend, forceRekey: boolean) => {
+      const socket = socketRef.current;
+      if (!socket) {
+        throw new Error(SEND_FAILED_MESSAGE);
+      }
+
+      const encryptedMessage = await encryptMessagePayload(
+        pending.chat,
+        pending.currentUserId,
+        pending.text,
+        undefined,
+        { forceRekey },
+      );
+
+      dispatch(
+        upsertMessage({
+          chatId: pending.chat.id,
+          message: {
+            ...pending.optimisticMessage,
+            encryptedPayload: encryptedMessage.encryptedPayload,
+            encryptionIv: encryptedMessage.encryptionIv,
+            encryptionVersion: encryptedMessage.encryptionVersion,
+            keyVersion: encryptedMessage.keyVersion,
+          },
+        }),
+      );
+
+      socket.emit(
+        "sendMessage",
+        {
+          chatId: pending.chat.id,
+          encryptedPayload: encryptedMessage.encryptedPayload,
+          encryptionIv: encryptedMessage.encryptionIv,
+          encryptionVersion: encryptedMessage.encryptionVersion,
+          keyVersion: encryptedMessage.keyVersion,
+          replyToMessageId: pending.replyToMessageId,
+          tempId,
+        },
+        (saved?: { id?: string }) => {
+          if (saved?.id) {
+            pendingSendsRef.current.delete(tempId);
+          }
+        },
+      );
+    },
+    [dispatch, socketRef],
+  );
+
+  // `chat_rekey_required`: the key some member can no longer open — create a
+  // new version and resend once. Anything else (or a second failure) drops
+  // the optimistic message and shows the error.
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket) {
+      return;
+    }
+
+    const failPendingSend = (tempId: string, pending: PendingSend) => {
+      pendingSendsRef.current.delete(tempId);
+      dispatch(removeMessage({ chatId: pending.chat.id, messageId: tempId }));
+      setSendError(SEND_FAILED_MESSAGE);
+    };
+
+    const handleMessageSendFailed = (payload: MessageSendFailedPayload) => {
+      const tempId = payload.tempId;
+      const pending = tempId ? pendingSendsRef.current.get(tempId) : undefined;
+      if (!tempId || !pending) {
+        return;
+      }
+
+      if (payload.code !== "chat_rekey_required" || pending.resent) {
+        failPendingSend(tempId, pending);
+        return;
+      }
+
+      pending.resent = true;
+      void emitEncryptedMessage(tempId, pending, true).catch((error) => {
+        console.error("Failed to re-key and resend message", error);
+        failPendingSend(tempId, pending);
+      });
+    };
+
+    socket.on("messageSendFailed", handleMessageSendFailed);
+    return () => {
+      socket.off("messageSendFailed", handleMessageSendFailed);
+    };
+  }, [dispatch, emitEncryptedMessage, socketRef]);
 
   const sendMessage = useCallback(
     async (text: string, options?: SendMessageOptions) => {
@@ -51,16 +173,11 @@ export function useMessageMutations(
       setSendError(null);
       setSending(true);
 
+      const tempId = `temp-${Date.now()}`;
       try {
-        const encryptedMessage = await encryptMessagePayload(
-          chat,
-          currentUserId,
-          text,
-        );
         const replyToMessage = options?.replyToMessageId
           ? storedMessages.find((message) => message.id === options.replyToMessageId)
           : undefined;
-        const tempId = `temp-${Date.now()}`;
         const optimisticMessage: Message = {
           id: tempId,
           chatId: chat.id,
@@ -69,10 +186,6 @@ export function useMessageMutations(
             ? { replyToMessageId: options.replyToMessageId }
             : {}),
           text,
-          encryptedPayload: encryptedMessage.encryptedPayload,
-          encryptionIv: encryptedMessage.encryptionIv,
-          encryptionVersion: encryptedMessage.encryptionVersion,
-          keyVersion: encryptedMessage.keyVersion,
           createdAt: new Date().toISOString(),
           sender: { id: currentUserId, username: "Ви" },
           replyToMessage: replyToMessage
@@ -90,19 +203,22 @@ export function useMessageMutations(
             : null,
         };
 
-        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
-
-        socketRef.current.emit("sendMessage", {
-          chatId: chat.id,
-          encryptedPayload: encryptedMessage.encryptedPayload,
-          encryptionIv: encryptedMessage.encryptionIv,
-          encryptionVersion: encryptedMessage.encryptionVersion,
-          keyVersion: encryptedMessage.keyVersion,
+        const pending: PendingSend = {
+          chat,
+          currentUserId,
+          text,
           replyToMessageId: options?.replyToMessageId,
-          tempId,
-        });
+          optimisticMessage,
+          resent: false,
+        };
+
+        dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
+        pendingSendsRef.current.set(tempId, pending);
+        await emitEncryptedMessage(tempId, pending, false);
       } catch (error) {
         console.error("Failed to send encrypted message", error);
+        pendingSendsRef.current.delete(tempId);
+        dispatch(removeMessage({ chatId: chat.id, messageId: tempId }));
         setSendError(
           error instanceof Error
             ? error.message
@@ -112,7 +228,7 @@ export function useMessageMutations(
         setSending(false);
       }
     },
-    [chat, currentUserId, dispatch, socketRef, storedMessages],
+    [chat, currentUserId, dispatch, emitEncryptedMessage, socketRef, storedMessages],
   );
 
   const sendVoiceMessage = useCallback(
@@ -125,10 +241,21 @@ export function useMessageMutations(
       setSending(true);
 
       const tempId = `temp-voice-${Date.now()}`;
-      try {
+      const upload = async (forceRekey: boolean) => {
         const { encryptedBlob, encryptionIv, encryptionVersion, keyVersion } =
-          await encryptMediaForChat(chat, currentUserId, blob);
-
+          await encryptMediaForChat(chat, currentUserId, blob, forceRekey);
+        await api.sendVoiceMessage(
+          chat.id,
+          encryptedBlob,
+          durationMs,
+          tempId,
+          encryptionIv,
+          encryptionVersion,
+          keyVersion,
+          recordingFileName("voice", blob.type),
+        );
+      };
+      try {
         const optimisticMessage: Message = {
           id: tempId,
           chatId: chat.id,
@@ -141,16 +268,7 @@ export function useMessageMutations(
 
         dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
 
-        await api.sendVoiceMessage(
-          chat.id,
-          encryptedBlob,
-          durationMs,
-          tempId,
-          encryptionIv,
-          encryptionVersion,
-          keyVersion,
-          recordingFileName("voice", blob.type),
-        );
+        await withRekeyRetry(upload);
       } catch (error) {
         console.error("Failed to send voice message", error);
         setSendError(
@@ -175,10 +293,21 @@ export function useMessageMutations(
       setSending(true);
 
       const tempId = `temp-video-${Date.now()}`;
-      try {
+      const upload = async (forceRekey: boolean) => {
         const { encryptedBlob, encryptionIv, encryptionVersion, keyVersion } =
-          await encryptMediaForChat(chat, currentUserId, blob);
-
+          await encryptMediaForChat(chat, currentUserId, blob, forceRekey);
+        await api.sendVideoMessage(
+          chat.id,
+          encryptedBlob,
+          durationMs,
+          tempId,
+          encryptionIv,
+          encryptionVersion,
+          keyVersion,
+          recordingFileName("video", blob.type),
+        );
+      };
+      try {
         const optimisticMessage: Message = {
           id: tempId,
           chatId: chat.id,
@@ -191,16 +320,7 @@ export function useMessageMutations(
 
         dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
 
-        await api.sendVideoMessage(
-          chat.id,
-          encryptedBlob,
-          durationMs,
-          tempId,
-          encryptionIv,
-          encryptionVersion,
-          keyVersion,
-          recordingFileName("video", blob.type),
-        );
+        await withRekeyRetry(upload);
       } catch (error) {
         console.error("Failed to send video message", error);
         setSendError(
@@ -358,19 +478,25 @@ export function useMessageMutations(
         return;
       }
 
-      try {
+      const submitEdit = async (forceRekey: boolean) => {
         const encryptedMessage = await encryptMessagePayload(
           chat,
           currentUserId,
           text,
+          undefined,
+          { forceRekey },
         );
 
-        const updatedMessage = await api.editMessage(messageId, {
+        return api.editMessage(messageId, {
           encryptedPayload: encryptedMessage.encryptedPayload,
           encryptionIv: encryptedMessage.encryptionIv,
           encryptionVersion: encryptedMessage.encryptionVersion,
           keyVersion: encryptedMessage.keyVersion,
         });
+      };
+
+      try {
+        const updatedMessage: Message = await withRekeyRetry(submitEdit);
 
         const decryptedMessage = await decryptMessagePayload(
           chat,

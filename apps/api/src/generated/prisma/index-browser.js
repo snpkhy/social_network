@@ -199,6 +199,7 @@ exports.Prisma.ChatKeyEnvelopeScalarFieldEnum = {
   keyVersion: 'keyVersion',
   wrappedKey: 'wrappedKey',
   algorithm: 'algorithm',
+  recipientKeyFingerprint: 'recipientKeyFingerprint',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

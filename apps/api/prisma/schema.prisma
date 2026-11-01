@@ -141,6 +141,8 @@ model ChatKeyEnvelope {
   keyVersion      Int
   wrappedKey      String
   algorithm       String
+  // Recipient's User.encryptionKeyFingerprint at wrap time; null = unknown (created before it was tracked)
+  recipientKeyFingerprint String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

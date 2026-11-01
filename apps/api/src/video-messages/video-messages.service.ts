@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
 import { VideoStorageService } from './video-storage.service';
@@ -51,6 +51,17 @@ export class VideoMessagesService {
     keyVersion?: number,
   ) {
     await this.chatsService.assertMember(chatId, senderId);
+    // Encrypted notes must use a key every member can still open (photos and
+    // files, keyVersion 0, are not encrypted and not checked).
+    if (
+      keyVersion !== undefined &&
+      (!Number.isInteger(keyVersion) || keyVersion < 0)
+    ) {
+      throw new BadRequestException('Invalid key version');
+    }
+    if (keyVersion && keyVersion > 0) {
+      await this.chatsService.assertChatKeyCurrent(chatId, keyVersion);
+    }
 
     const videoUrl = await this.videoStorageService.storeVideoMessage(
       chatId,

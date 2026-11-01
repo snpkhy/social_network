@@ -19,6 +19,7 @@ import type { Chat, ChatKeyEnvelope, Message } from "@/types/chat";
 type ChatKeyUpdatePayload = {
   chatId: string;
   activeKeyVersion: number;
+  rekeyRequired?: boolean;
   myChatKey: ChatKeyEnvelope;
 };
 
@@ -114,6 +115,7 @@ function mergeChatKeyUpdate(
       ? {
           ...chat,
           activeKeyVersion: update.activeKeyVersion,
+          rekeyRequired: update.rekeyRequired ?? false,
           myChatKey: update.myChatKey,
         }
       : chat,

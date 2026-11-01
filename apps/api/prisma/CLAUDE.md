@@ -12,7 +12,7 @@ PostgreSQL 16, Prisma 7 with `prisma.config.ts` (reads `DATABASE_URL`). Client i
 | `ChatMember` | User ↔ chat, `lastReadAt` for unread counts. Unique `(chatId, userId)` |
 | `Message` | Encrypted payload (`encryptedPayload`, `encryptionIv`, `encryptionVersion`, `keyVersion`) or media paths (`mediaUrl`, `voiceUrl`, `videoUrl` + durations); `replyToMessageId`, `editedAt`, `deletedAt` (soft delete), optional `callId`. Index `(chatId, createdAt, id)` serves the history cursor |
 | `MessageReaction` | Unique `(messageId, userId, emoji)` |
-| `ChatKeyEnvelope` | A chat's AES key wrapped for one member at one `keyVersion`. Unique `(chatId, userId, keyVersion)` |
+| `ChatKeyEnvelope` | A chat's AES key wrapped for one member at one `keyVersion`. Unique `(chatId, userId, keyVersion)`. `recipientKeyFingerprint` = the member's `encryptionKeyFingerprint` it was wrapped for; `null` for rows created before it was tracked (no backfill — the server cannot know which key they were wrapped for) |
 | `PinnedMessage` | `forUserId = null` → pinned for everyone; set → pinned only for that user |
 | `Call` | `RINGING → ONGOING → COMPLETED` or `MISSED` / `REJECTED`, `duration` in seconds |
 | `Media` | Legacy media registry (`AVATAR`, `IMAGE`, `FILE`, `VOICE`) — not written by current upload flows |

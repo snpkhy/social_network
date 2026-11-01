@@ -9323,6 +9323,7 @@ export namespace Prisma {
     keyVersion: number | null
     wrappedKey: string | null
     algorithm: string | null
+    recipientKeyFingerprint: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -9335,6 +9336,7 @@ export namespace Prisma {
     keyVersion: number | null
     wrappedKey: string | null
     algorithm: string | null
+    recipientKeyFingerprint: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -9347,6 +9349,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: number
     algorithm: number
+    recipientKeyFingerprint: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -9369,6 +9372,7 @@ export namespace Prisma {
     keyVersion?: true
     wrappedKey?: true
     algorithm?: true
+    recipientKeyFingerprint?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -9381,6 +9385,7 @@ export namespace Prisma {
     keyVersion?: true
     wrappedKey?: true
     algorithm?: true
+    recipientKeyFingerprint?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -9393,6 +9398,7 @@ export namespace Prisma {
     keyVersion?: true
     wrappedKey?: true
     algorithm?: true
+    recipientKeyFingerprint?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -9492,6 +9498,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint: string | null
     createdAt: Date
     updatedAt: Date
     _count: ChatKeyEnvelopeCountAggregateOutputType | null
@@ -9523,6 +9530,7 @@ export namespace Prisma {
     keyVersion?: boolean
     wrappedKey?: boolean
     algorithm?: boolean
+    recipientKeyFingerprint?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
@@ -9538,6 +9546,7 @@ export namespace Prisma {
     keyVersion?: boolean
     wrappedKey?: boolean
     algorithm?: boolean
+    recipientKeyFingerprint?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
@@ -9553,6 +9562,7 @@ export namespace Prisma {
     keyVersion?: boolean
     wrappedKey?: boolean
     algorithm?: boolean
+    recipientKeyFingerprint?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     chat?: boolean | ChatDefaultArgs<ExtArgs>
@@ -9568,11 +9578,12 @@ export namespace Prisma {
     keyVersion?: boolean
     wrappedKey?: boolean
     algorithm?: boolean
+    recipientKeyFingerprint?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type ChatKeyEnvelopeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "userId" | "createdByUserId" | "keyVersion" | "wrappedKey" | "algorithm" | "createdAt" | "updatedAt", ExtArgs["result"]["chatKeyEnvelope"]>
+  export type ChatKeyEnvelopeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chatId" | "userId" | "createdByUserId" | "keyVersion" | "wrappedKey" | "algorithm" | "recipientKeyFingerprint" | "createdAt" | "updatedAt", ExtArgs["result"]["chatKeyEnvelope"]>
   export type ChatKeyEnvelopeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     chat?: boolean | ChatDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -9604,6 +9615,7 @@ export namespace Prisma {
       keyVersion: number
       wrappedKey: string
       algorithm: string
+      recipientKeyFingerprint: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["chatKeyEnvelope"]>
@@ -10039,6 +10051,7 @@ export namespace Prisma {
     readonly keyVersion: FieldRef<"ChatKeyEnvelope", 'Int'>
     readonly wrappedKey: FieldRef<"ChatKeyEnvelope", 'String'>
     readonly algorithm: FieldRef<"ChatKeyEnvelope", 'String'>
+    readonly recipientKeyFingerprint: FieldRef<"ChatKeyEnvelope", 'String'>
     readonly createdAt: FieldRef<"ChatKeyEnvelope", 'DateTime'>
     readonly updatedAt: FieldRef<"ChatKeyEnvelope", 'DateTime'>
   }
@@ -13907,6 +13920,7 @@ export namespace Prisma {
     keyVersion: 'keyVersion',
     wrappedKey: 'wrappedKey',
     algorithm: 'algorithm',
+    recipientKeyFingerprint: 'recipientKeyFingerprint',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -14612,6 +14626,7 @@ export namespace Prisma {
     keyVersion?: IntFilter<"ChatKeyEnvelope"> | number
     wrappedKey?: StringFilter<"ChatKeyEnvelope"> | string
     algorithm?: StringFilter<"ChatKeyEnvelope"> | string
+    recipientKeyFingerprint?: StringNullableFilter<"ChatKeyEnvelope"> | string | null
     createdAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
     updatedAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
     chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
@@ -14627,6 +14642,7 @@ export namespace Prisma {
     keyVersion?: SortOrder
     wrappedKey?: SortOrder
     algorithm?: SortOrder
+    recipientKeyFingerprint?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     chat?: ChatOrderByWithRelationInput
@@ -14646,6 +14662,7 @@ export namespace Prisma {
     keyVersion?: IntFilter<"ChatKeyEnvelope"> | number
     wrappedKey?: StringFilter<"ChatKeyEnvelope"> | string
     algorithm?: StringFilter<"ChatKeyEnvelope"> | string
+    recipientKeyFingerprint?: StringNullableFilter<"ChatKeyEnvelope"> | string | null
     createdAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
     updatedAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
     chat?: XOR<ChatScalarRelationFilter, ChatWhereInput>
@@ -14661,6 +14678,7 @@ export namespace Prisma {
     keyVersion?: SortOrder
     wrappedKey?: SortOrder
     algorithm?: SortOrder
+    recipientKeyFingerprint?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: ChatKeyEnvelopeCountOrderByAggregateInput
@@ -14681,6 +14699,7 @@ export namespace Prisma {
     keyVersion?: IntWithAggregatesFilter<"ChatKeyEnvelope"> | number
     wrappedKey?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
     algorithm?: StringWithAggregatesFilter<"ChatKeyEnvelope"> | string
+    recipientKeyFingerprint?: StringNullableWithAggregatesFilter<"ChatKeyEnvelope"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"ChatKeyEnvelope"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"ChatKeyEnvelope"> | Date | string
   }
@@ -15448,6 +15467,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chat: ChatCreateNestedOneWithoutKeyEnvelopesInput
@@ -15463,6 +15483,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -15472,6 +15493,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput
@@ -15487,6 +15509,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -15499,6 +15522,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -15508,6 +15532,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -15520,6 +15545,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -16280,6 +16306,7 @@ export namespace Prisma {
     keyVersion?: SortOrder
     wrappedKey?: SortOrder
     algorithm?: SortOrder
+    recipientKeyFingerprint?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -16296,6 +16323,7 @@ export namespace Prisma {
     keyVersion?: SortOrder
     wrappedKey?: SortOrder
     algorithm?: SortOrder
+    recipientKeyFingerprint?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -16308,6 +16336,7 @@ export namespace Prisma {
     keyVersion?: SortOrder
     wrappedKey?: SortOrder
     algorithm?: SortOrder
+    recipientKeyFingerprint?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -18025,6 +18054,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chat: ChatCreateNestedOneWithoutKeyEnvelopesInput
@@ -18038,6 +18068,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -18057,6 +18088,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chat: ChatCreateNestedOneWithoutKeyEnvelopesInput
@@ -18070,6 +18102,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -18335,6 +18368,7 @@ export namespace Prisma {
     keyVersion?: IntFilter<"ChatKeyEnvelope"> | number
     wrappedKey?: StringFilter<"ChatKeyEnvelope"> | string
     algorithm?: StringFilter<"ChatKeyEnvelope"> | string
+    recipientKeyFingerprint?: StringNullableFilter<"ChatKeyEnvelope"> | string | null
     createdAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
     updatedAt?: DateTimeFilter<"ChatKeyEnvelope"> | Date | string
   }
@@ -18612,6 +18646,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutChatKeyEnvelopesInput
@@ -18625,6 +18660,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -20808,6 +20844,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -20819,6 +20856,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -21044,6 +21082,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput
@@ -21057,6 +21096,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21068,6 +21108,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21077,6 +21118,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: ChatUpdateOneRequiredWithoutKeyEnvelopesNestedInput
@@ -21090,6 +21132,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21101,6 +21144,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21177,6 +21221,7 @@ export namespace Prisma {
     keyVersion: number
     wrappedKey: string
     algorithm: string
+    recipientKeyFingerprint?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -21306,6 +21351,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutChatKeyEnvelopesNestedInput
@@ -21319,6 +21365,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -21330,6 +21377,7 @@ export namespace Prisma {
     keyVersion?: IntFieldUpdateOperationsInput | number
     wrappedKey?: StringFieldUpdateOperationsInput | string
     algorithm?: StringFieldUpdateOperationsInput | string
+    recipientKeyFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

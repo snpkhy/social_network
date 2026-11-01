@@ -22,7 +22,7 @@ src/
   common/utils/        mime.utils.ts — MIME → extension map shared by upload services
   generated/prisma/    Prisma client output — generated, never edit or review
 prisma/                schema.prisma + migrations                                                → prisma/CLAUDE.md
-test/                  Jest e2e specs (auth, chats with mocked services; messages-history against the real DB) — jest-e2e.json
+test/                  Jest e2e specs (auth, chats with mocked services; messages-history and chat-key-envelopes against the real DB) — jest-e2e.json
 uploads/               runtime file storage (gitignored, Docker volume api_uploads)
 ```
 

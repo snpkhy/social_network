@@ -1,7 +1,7 @@
 import axios from "axios";
 import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
 import { API_URL } from "./apiUrl";
-import type { MessagePage } from "@/types/chat";
+import type { MessagePage, MyChatKeyEnvelope } from "@/types/chat";
 
 const $api = axios.create({
   baseURL: API_URL,
@@ -150,6 +150,12 @@ export const api = {
     return $api.get(`/chats/${chatId}`).then((res) => res.data);
   },
 
+  async getChatKeyEnvelopes(chatId: string) {
+    return $api
+      .get(`/chats/${chatId}/key-envelopes`)
+      .then((res) => res.data as MyChatKeyEnvelope[]);
+  },
+
   async getUnreadMessagesCount() {
     return $api
       .get("/chats/unread-count")
@@ -232,7 +238,11 @@ export const api = {
     data: {
       keyVersion: number;
       algorithm: "AES-GCM-256";
-      wrappedKeys: Array<{ userId: string; wrappedKey: string }>;
+      wrappedKeys: Array<{
+        userId: string;
+        wrappedKey: string;
+        recipientKeyFingerprint?: string;
+      }>;
     },
   ) {
     return $api

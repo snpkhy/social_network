@@ -27,6 +27,6 @@ Events are sent to both the chat room and the user rooms, so clients may get dup
 
 ## Rules
 
-- Add new server → client events here (one `emit*` method per event) and document them in the table above.
+- Add new server → client events here (one `emit*` method per event) and document them in the table above. A reply to the one socket that sent a request (e.g. `messageSendFailed` in `MessagesGateway`) is emitted by that gateway on `client` instead.
 - Presence is per process: it breaks with more than one API instance (needs the Redis adapter).
 - `userOnline`/`userOffline` go to all connected users — fine for the MVP, a privacy/scale issue later.
