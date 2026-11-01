@@ -560,7 +560,7 @@ export class MessagesService {
       throw new BadRequestException('Encrypted messages must include an IV');
     }
 
-    if (keyVersion <= 0) {
+    if (!Number.isInteger(keyVersion) || keyVersion <= 0) {
       throw new BadRequestException(
         'Encrypted messages must include a positive key version',
       );

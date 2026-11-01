@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Chat, Message } from '@/types/chat';
 
 // Fake API that keeps chat key envelopes like the server does: one row per
@@ -89,20 +89,52 @@ async function loadE2ee() {
   return import('../e2ee');
 }
 
+type PublicKeyRecord = { publicKey: string; fingerprint: string };
+
+// Bob's public keys: v1 and the one after he "opens a new browser".
+const bobKeys: PublicKeyRecord[] = [];
+
+async function generatePublicKeyRecord(): Promise<PublicKeyRecord> {
+  const pair = (await crypto.subtle.generateKey(
+    {
+      name: 'RSA-OAEP',
+      modulusLength: 3072,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['encrypt', 'decrypt'],
+  )) as CryptoKeyPair;
+  const spki = new Uint8Array(
+    await crypto.subtle.exportKey('spki', pair.publicKey),
+  );
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', spki));
+  return {
+    publicKey: btoa(String.fromCharCode(...spki)),
+    fingerprint: Array.from(digest)
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join(''),
+  };
+}
+
 async function setUpIdentity(e2ee: Awaited<ReturnType<typeof loadE2ee>>) {
   const identity = await e2ee.ensureUserEncryptionIdentity({ id: server.me });
   server.state.users[server.me] = {
     publicKey: identity.publicKey,
     fingerprint: identity.fingerprint,
   };
-  // The other member reuses the same public key — enough to wrap for.
-  server.state.users.bob = {
-    publicKey: identity.publicKey,
-    fingerprint: 'bob-fingerprint-v1',
-  };
+  server.state.users.bob = { ...bobKeys[0]! };
+}
+
+function replaceBobKey() {
+  server.state.users.bob = { ...bobKeys[1]! };
 }
 
 describe('e2ee chat keys', () => {
+  beforeAll(async () => {
+    bobKeys.push(await generatePublicKeyRecord(), await generatePublicKeyRecord());
+  }, 30_000);
+
   beforeEach(() => {
     localStorage.clear();
     Object.assign(server.state, {
@@ -167,7 +199,7 @@ describe('e2ee chat keys', () => {
     expect(first.keyVersion).toBe(1);
 
     // Bob replaces his key: the API now asks for a new version.
-    server.state.users.bob!.fingerprint = 'bob-fingerprint-v2';
+    replaceBobKey();
     const chatStale = server.chatFor(server.me) as Chat;
     expect(chatStale.rekeyRequired).toBe(true);
     const second = await e2ee.encryptMessagePayload(
@@ -235,7 +267,7 @@ describe('e2ee chat keys', () => {
         wrappedKeys: expect.arrayContaining([
           expect.objectContaining({
             userId: 'bob',
-            recipientKeyFingerprint: 'bob-fingerprint-v1',
+            recipientKeyFingerprint: bobKeys[0]!.fingerprint,
           }),
           expect.objectContaining({
             userId: server.me,
@@ -269,7 +301,7 @@ describe('e2ee chat keys', () => {
     const cachedChat = server.chatFor(server.me) as Chat;
 
     // Bob changed keys; this tab still holds a chat without rekeyRequired.
-    server.state.users.bob!.fingerprint = 'bob-fingerprint-v2';
+    replaceBobKey();
     api.getChat.mockClear();
 
     const result = await e2ee.ensureChatKey(cachedChat, server.me, {
@@ -282,7 +314,7 @@ describe('e2ee chat keys', () => {
       server.state.envelopes.find(
         (envelope) => envelope.userId === 'bob' && envelope.keyVersion === 2,
       )?.recipientKeyFingerprint,
-    ).toBe('bob-fingerprint-v2');
+    ).toBe(bobKeys[1]!.fingerprint);
   });
 
   it('retries a sync rejected with 409 once, with reloaded member keys', async () => {
@@ -298,6 +330,101 @@ describe('e2ee chat keys', () => {
     expect(result.keyVersion).toBe(1);
     expect(api.syncChatEncryption).toHaveBeenCalledTimes(2);
     expect(api.getChat).toHaveBeenCalled();
+  });
+
+  it('after losing a re-key race (400) uses the version the other member created', async () => {
+    const e2ee = await loadE2ee();
+    await setUpIdentity(e2ee);
+    await e2ee.ensureChatKey(server.chatFor(server.me) as Chat, server.me);
+    const staleChat = server.chatFor(server.me) as Chat;
+
+    // Bob re-keys to v2 first; this tab still thinks v1 needs a re-key.
+    for (const envelope of server.state.envelopes) {
+      envelope.recipientKeyFingerprint = null;
+    }
+    const legacyChat = server.chatFor(server.me) as Chat;
+    api.syncChatEncryption.mockImplementationOnce(async (_id, body) => {
+      // Someone else's sync landed in between: store theirs, refuse ours.
+      server.state.activeKeyVersion = body.keyVersion;
+      for (const item of body.wrappedKeys) {
+        server.state.envelopes.push({
+          userId: item.userId,
+          keyVersion: body.keyVersion,
+          wrappedKey: item.wrappedKey,
+          recipientKeyFingerprint: item.recipientKeyFingerprint ?? null,
+        });
+      }
+      throw httpError(400);
+    });
+
+    const result = await e2ee.ensureChatKey(
+      { ...legacyChat, members: staleChat.members },
+      server.me,
+    );
+
+    expect(result.keyVersion).toBe(2);
+    expect(api.syncChatEncryption).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after a second sync conflict', async () => {
+    const e2ee = await loadE2ee();
+    await setUpIdentity(e2ee);
+    api.syncChatEncryption.mockRejectedValue(
+      httpError(409, 'chat_rekey_required'),
+    );
+
+    await expect(
+      e2ee.ensureChatKey(server.chatFor(server.me) as Chat, server.me),
+    ).rejects.toMatchObject({ response: { status: 409 } });
+    expect(api.syncChatEncryption).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses to wrap for a member whose public key does not match their fingerprint', async () => {
+    const e2ee = await loadE2ee();
+    await setUpIdentity(e2ee);
+    server.state.users.bob = {
+      publicKey: bobKeys[1]!.publicKey,
+      fingerprint: bobKeys[0]!.fingerprint,
+    };
+
+    await expect(
+      e2ee.ensureChatKey(server.chatFor(server.me) as Chat, server.me),
+    ).rejects.toMatchObject({ code: 'key_mismatch' });
+    expect(api.syncChatEncryption).not.toHaveBeenCalled();
+  });
+
+  it('does not let a stale chat copy from React state undo a newer key version', async () => {
+    const e2ee = await loadE2ee();
+    await setUpIdentity(e2ee);
+    const chatV0 = server.chatFor(server.me) as Chat;
+    await e2ee.ensureChatKey(chatV0, server.me);
+
+    e2ee.primeChatEncryption(chatV0);
+
+    expect(e2ee.getCachedChat(server.state.chatId)?.activeKeyVersion).toBe(1);
+  });
+
+  it('withRekeyRetry runs the write once more with forceRekey on 409 only', async () => {
+    const e2ee = await loadE2ee();
+    const write = vi
+      .fn()
+      .mockRejectedValueOnce(httpError(409, 'chat_rekey_required'))
+      .mockResolvedValueOnce('saved');
+
+    await expect(e2ee.withRekeyRetry(write)).resolves.toBe('saved');
+    expect(write.mock.calls).toEqual([[false], [true]]);
+
+    const failing = vi.fn().mockRejectedValue(httpError(500));
+    await expect(e2ee.withRekeyRetry(failing)).rejects.toMatchObject({
+      response: { status: 500 },
+    });
+    expect(failing).toHaveBeenCalledTimes(1);
+
+    const stale = vi
+      .fn()
+      .mockRejectedValue(httpError(409, 'chat_rekey_required'));
+    await expect(e2ee.withRekeyRetry(stale)).rejects.toBeTruthy();
+    expect(stale).toHaveBeenCalledTimes(2);
   });
 
   it('recognises the API chat_rekey_required error only', async () => {

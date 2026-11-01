@@ -1,6 +1,6 @@
 # components/auth
 
-- `AuthProvider` — global context (re-exported as `hooks/useAuth`): on non-auth routes loads `api.getMe()` to restore the session (skipped on `/auth/*` to avoid expected 401s); exposes the user, login and logout (`api.logout()` → `/auth/login`). The E2EE identity is set up later by `app/(main)/home/page.tsx` (`ensureUserEncryptionIdentity`).
+- `AuthProvider` — global context (re-exported as `hooks/useAuth`): on non-auth routes loads `api.getMe()` to restore the session (skipped on `/auth/*` to avoid expected 401s); exposes the user, login and logout (`api.logout()`, clears the in-memory chat key caches with `resetChatEncryptionCaches()` → `/auth/login`). The E2EE identity is set up later by `app/(main)/home/page.tsx` (`ensureUserEncryptionIdentity`).
 - `ProtectedRoute` — client-side redirect to `/auth/login` when not authenticated.
 - `register-steps/` — `StepVerification` (code) → `StepPassword` → `SuccessStep`, after the shared phone step. **`StepVerification` is UI-only and does not call `/auth/phone-start` or `/auth/phone-verify`**; registration works without Twilio.
 - `login-steps/` — `StepVerification`, `StepPassword`.

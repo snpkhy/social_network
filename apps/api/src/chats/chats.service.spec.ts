@@ -391,6 +391,22 @@ describe('ChatsService', () => {
         ]);
       });
 
+      it('treats an explicit null fingerprint as not stated', async () => {
+        const body = dto(['fp-1', 'fp-2']);
+        (
+          body.wrappedKeys[1] as { recipientKeyFingerprint?: string | null }
+        ).recipientKeyFingerprint = null;
+
+        await service.syncChatEncryption('chat-1', 'user-1', body);
+
+        expect(tx.chatKeyEnvelope.createMany).toHaveBeenCalledWith({
+          data: [
+            expect.objectContaining({ recipientKeyFingerprint: 'fp-1' }),
+            expect.objectContaining({ recipientKeyFingerprint: null }),
+          ],
+        });
+      });
+
       it('refuses a concurrent re-key that lost the version race', async () => {
         tx.chat.updateMany.mockResolvedValue({ count: 0 });
 

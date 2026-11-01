@@ -248,6 +248,20 @@ describe('MessagesService', () => {
     expect(prisma.messageReaction.create).not.toHaveBeenCalled();
   });
 
+  it.each([1.5, Number.NaN, '2' as unknown as number])(
+    'rejects a non-integer key version %p',
+    async (keyVersion) => {
+      await expect(
+        service.createMessage('chat-1', 'user-1', {
+          encryptedPayload: 'cipher',
+          encryptionIv: 'iv',
+          keyVersion,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(chatsService.assertChatKeyCurrent).not.toHaveBeenCalled();
+    },
+  );
+
   it('checks the chat key version before storing a message', async () => {
     prisma.message.create.mockResolvedValue({ id: 'message-enc-1' });
 

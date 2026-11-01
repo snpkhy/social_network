@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { VoiceMessagesService } from './voice-messages.service';
 import { VideoMessagesService } from '../video-messages/video-messages.service';
 import { ChatRekeyRequiredException } from 'src/chats/chat-rekey-required.exception';
@@ -49,6 +50,13 @@ describe.each([
       expect(chats.assertChatKeyCurrent).toHaveBeenCalledWith('chat-1', 2);
       expect(storage[storeMethod]).not.toHaveBeenCalled();
       expect(prisma.message.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unparseable key version instead of skipping the check', async () => {
+      await expect(
+        service[createMethod]('chat-1', 'user-1', file, 1000, 'iv', 1, NaN),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storage[storeMethod]).not.toHaveBeenCalled();
     });
 
     it('does not check unencrypted notes (keyVersion 0)', async () => {

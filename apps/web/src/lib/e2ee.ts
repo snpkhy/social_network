@@ -37,7 +37,10 @@ type ChatKeyResult = {
 };
 
 type EncryptOptions = {
-  /** The API answered `409 chat_rekey_required`: create a new key version even if the cached chat says it is current. */
+  /**
+   * The API answered `409 chat_rekey_required`: ignore the cached chat, reload
+   * it (members' current keys, `rekeyRequired`) and re-key if the API says so.
+   */
   forceRekey?: boolean;
 };
 
@@ -132,14 +135,30 @@ export function updateCachedChatKeyEnvelope(update: {
   rekeyRequired?: boolean;
   myChatKey: ChatKeyEnvelope;
 }) {
+  rememberEnvelope(update.chatId, update.myChatKey);
   const existing = chatMetaCache.get(update.chatId);
+  // Events and sync responses can arrive out of order; keep the newest version.
+  if ((existing?.activeKeyVersion ?? 0) > update.activeKeyVersion) {
+    return;
+  }
   chatMetaCache.set(update.chatId, {
     ...(existing ?? { id: update.chatId, members: [] }),
     activeKeyVersion: update.activeKeyVersion,
     rekeyRequired: update.rekeyRequired ?? false,
     myChatKey: update.myChatKey,
   });
-  rememberEnvelope(update.chatId, update.myChatKey);
+}
+
+/**
+ * Drops every cached chat key and envelope. Called on logout: the caches are
+ * per tab, not per user, and the next account may be a member of the same chats.
+ */
+export function resetChatEncryptionCaches() {
+  chatMetaCache.clear();
+  chatKeyCache.clear();
+  envelopeCache.clear();
+  loadedEnvelopeVersion.clear();
+  envelopeLoads.clear();
 }
 
 /** True for the API's `409 chat_rekey_required` (REST). */
@@ -152,6 +171,23 @@ export function isChatRekeyRequiredError(error: unknown) {
   return (
     response?.status === 409 && response.data?.code === CHAT_REKEY_REQUIRED
   );
+}
+
+/**
+ * Runs an encrypted write and, if the API refuses it with
+ * `409 chat_rekey_required`, runs it once more with `forceRekey`.
+ */
+export async function withRekeyRetry<T>(
+  write: (forceRekey: boolean) => Promise<T>,
+): Promise<T> {
+  try {
+    return await write(false);
+  } catch (error) {
+    if (!isChatRekeyRequiredError(error)) {
+      throw error;
+    }
+    return write(true);
+  }
 }
 
 export function getCachedChat(chatId: string) {
@@ -309,17 +345,27 @@ async function createAndSyncChatKey(
   const keyVersion = (chat.activeKeyVersion ?? 0) + 1;
 
   const wrappedKeys = await Promise.all(
-    members.map(async (member) => ({
-      userId: member.userId,
-      wrappedKey: await wrapChatKeyForMember(
-        rawChatKey,
-        member.user.encryptionPublicKey as string,
-      ),
-      // The API refuses the sync if this is no longer the member's key.
-      ...(member.user.encryptionKeyFingerprint
-        ? { recipientKeyFingerprint: member.user.encryptionKeyFingerprint }
-        : {}),
-    })),
+    members.map(async (member) => {
+      const publicKey = member.user.encryptionPublicKey as string;
+      // Stated from the key actually used, not copied from the server: the
+      // API refuses the sync if it is not the member's current fingerprint.
+      const recipientKeyFingerprint = await sha256Hex(base64ToBytes(publicKey));
+      if (
+        member.user.encryptionKeyFingerprint &&
+        member.user.encryptionKeyFingerprint !== recipientKeyFingerprint
+      ) {
+        throw new EncryptionSetupError(
+          "key_mismatch",
+          `Ключ користувача ${member.user.username} не збігається з його відбитком.`,
+        );
+      }
+
+      return {
+        userId: member.userId,
+        wrappedKey: await wrapChatKeyForMember(rawChatKey, publicKey),
+        recipientKeyFingerprint,
+      };
+    }),
   );
 
   let updatedChat: Chat;
@@ -347,8 +393,15 @@ async function createAndSyncChatKey(
           currentUserId,
         );
         return { chat: freshChat, key, keyVersion: freshVersion };
-      } catch {
+      } catch (resolveError) {
         // Not readable for this browser — fall through to a new version.
+        if (
+          !(resolveError instanceof EncryptionSetupError) ||
+          (resolveError.code !== "missing_chat_key" &&
+            resolveError.code !== "key_mismatch")
+        ) {
+          throw resolveError;
+        }
       }
     }
     return createAndSyncChatKey(freshChat, currentUserId, true);

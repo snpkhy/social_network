@@ -373,7 +373,7 @@ export class ChatsService {
     if (
       dto.wrappedKeys.some(
         (item) =>
-          item.recipientKeyFingerprint !== undefined &&
+          Boolean(item.recipientKeyFingerprint) &&
           item.recipientKeyFingerprint !==
             currentFingerprintByUserId.get(item.userId),
       )
@@ -428,7 +428,7 @@ export class ChatsService {
         // Every stated fingerprint matched above, so only envelopes sent
         // without one (older web tabs) leave the new version incomplete.
         rekeyRequired: dto.wrappedKeys.some(
-          (item) => item.recipientKeyFingerprint === undefined,
+          (item) => !item.recipientKeyFingerprint,
         ),
         myChatKey: this.serializeChatKeyEnvelope(envelope),
       })),

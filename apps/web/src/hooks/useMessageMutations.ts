@@ -9,7 +9,7 @@ import {
   decryptMessagePayload,
   encryptMessagePayload,
   ensureChatKey,
-  isChatRekeyRequiredError,
+  withRekeyRetry,
 } from "@/lib/e2ee";
 import { encryptMediaMessage } from "@/lib/audioCrypto";
 import type { Chat, Message } from "@/types/chat";
@@ -254,7 +254,6 @@ export function useMessageMutations(
         );
       };
       try {
-
         const optimisticMessage: Message = {
           id: tempId,
           chatId: chat.id,
@@ -267,14 +266,7 @@ export function useMessageMutations(
 
         dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
 
-        try {
-          await upload(false);
-        } catch (error) {
-          if (!isChatRekeyRequiredError(error)) {
-            throw error;
-          }
-          await upload(true);
-        }
+        await withRekeyRetry(upload);
       } catch (error) {
         console.error("Failed to send voice message", error);
         setSendError(
@@ -313,7 +305,6 @@ export function useMessageMutations(
         );
       };
       try {
-
         const optimisticMessage: Message = {
           id: tempId,
           chatId: chat.id,
@@ -326,14 +317,7 @@ export function useMessageMutations(
 
         dispatch(addMessage({ chatId: chat.id, message: optimisticMessage }));
 
-        try {
-          await upload(false);
-        } catch (error) {
-          if (!isChatRekeyRequiredError(error)) {
-            throw error;
-          }
-          await upload(true);
-        }
+        await withRekeyRetry(upload);
       } catch (error) {
         console.error("Failed to send video message", error);
         setSendError(
@@ -509,15 +493,7 @@ export function useMessageMutations(
       };
 
       try {
-        let updatedMessage: Message;
-        try {
-          updatedMessage = await submitEdit(false);
-        } catch (error) {
-          if (!isChatRekeyRequiredError(error)) {
-            throw error;
-          }
-          updatedMessage = await submitEdit(true);
-        }
+        const updatedMessage: Message = await withRekeyRetry(submitEdit);
 
         const decryptedMessage = await decryptMessagePayload(
           chat,
