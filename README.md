@@ -66,7 +66,7 @@ pnpm mobile:ios      # Симулятор iOS
 pnpm mobile:android  # Емулятор Android
 ```
 
-Детальні правила портування фіч та архітектура описані в [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md) та в повному плані [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md).
+Детальні правила портування фіч та архітектура описані в [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) та в повному плані [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md).
 
 ## Продакшн-стек (Docker)
 

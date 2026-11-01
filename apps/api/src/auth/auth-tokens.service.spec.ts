@@ -47,4 +47,17 @@ describe('AuthTokensService', () => {
       phone: '+380501112233',
     });
   });
+
+  it('reports when the access token expires', async () => {
+    const before = Date.now();
+    const tokens = await service.issueTokens({
+      id: 'user-1',
+      phone: '+380501112233',
+    });
+
+    const expiresAt = Date.parse(tokens.accessTokenExpiresAt);
+    const fifteenMinutes = 15 * 60 * 1000;
+    expect(expiresAt).toBeGreaterThanOrEqual(before + fifteenMinutes - 1000);
+    expect(expiresAt).toBeLessThanOrEqual(Date.now() + fifteenMinutes);
+  });
 });
