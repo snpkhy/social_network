@@ -14,6 +14,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 | `apps/web` | Next.js 16 (App Router, React 19, React Compiler), Redux Toolkit, socket.io-client | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md) |
 | `apps/client` | Expo 58 / React Native 0.88 app (early skeleton) | [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) |
 | `packages/types` | Shared DTO classes (`class-validator`) used by api and web | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
+| `packages/client-core` | Platform-free client logic shared by web and the Expo app (filled by plan tasks S2–S7) | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `packages/ui`, `packages/eslint-config`, `packages/typescript-config` | Shared UI stubs and tooling config | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `tests/` | Playwright e2e tests (run against web on :3000) | — |
 | `design-system/socialnetwork/` | Design rules: `MASTER.md` + per-page overrides in `pages/` | — |
@@ -42,7 +43,7 @@ Full setup instructions are in [`README.md`](README.md).
 ## Architecture in one screen
 
 - **Auth:** phone + password. JWT access (15 min) and refresh (7 days) tokens in httpOnly cookies `auth_token` / `refresh_token`. Web axios client retries once via `POST /auth/refresh` on 401. Native clients send `X-Client: mobile` and get the tokens in the body instead of cookies; an explicit token always wins over a cookie.
-- **Realtime:** one Socket.IO server (three gateways share it). On connect, the socket joins a room named after the **user id**; `joinChat` adds a room named after the **chat id** after a membership check. Server → client events are emitted through `RealtimeService`.
+- **Realtime:** one Socket.IO server (three gateways share it). The handshake is authenticated by a middleware; a rejected client gets `connect_error` with `data.status = 401`. On connect, the socket joins a room named after the **user id**; `joinChat` adds a room named after the **chat id** after a membership check. Server → client events are emitted through `RealtimeService`.
 - **E2EE:** each user has an RSA-OAEP-3072 key pair generated in the browser (private key in `localStorage`). Each chat has an AES-GCM-256 key, wrapped per member and stored server-side as `ChatKeyEnvelope` rows. Text messages are stored only as `encryptedPayload` + `encryptionIv`. Voice and video notes are encrypted client-side before upload. **Photos/files and their captions are not encrypted yet** (`keyVersion: 0`, plaintext caption/filename).
 - **Uploads:** stored on local disk under `apps/api/uploads/{media,voice,video}/<chatId>/` and `uploads/avatars/`, served **publicly** at `/uploads/*`. The database stores paths relative to the API (`/uploads/...`); clients resolve them against their own API URL (web: `resolveUploadUrl` in `apps/web/src/lib/uploads.ts`).
 - **Calls:** WebRTC peer-to-peer (Google STUN, no TURN). Signaling over Socket.IO `call:*` events; call history is a `Call` row plus a `Message` with `callId`.

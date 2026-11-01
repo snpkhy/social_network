@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isMp4MimeType, pickRecordingMimeType } from "@/lib/recordingFormat";
 
 export const MAX_VIDEO_DURATION_MS = 60_000;
 const FRAME_SIZE = 480;
@@ -75,20 +76,6 @@ export function useVideoRecorder(
     setStream(null);
   }, [stopTimer]);
 
-  const pickMimeType = (): string => {
-    if (typeof MediaRecorder.isTypeSupported !== "function") return "video/webm";
-    const candidates = [
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm",
-      "video/mp4",
-    ];
-    for (const m of candidates) {
-      if (MediaRecorder.isTypeSupported(m)) return m;
-    }
-    return "video/webm";
-  };
-
   const startRecording = useCallback(
     async (facingMode: "user" | "environment" = "user") => {
       cancelDuringStartRef.current = false;
@@ -110,11 +97,12 @@ export function useVideoRecorder(
           return;
         }
 
-        const mimeType = pickMimeType();
+        // MP4 (H.264 + AAC) першим — його грає iOS; WebM лише як fallback
+        const mimeType = pickRecordingMimeType("video");
         let recorder: MediaRecorder;
         try {
           recorder = new MediaRecorder(mediaStream, {
-            mimeType,
+            ...(mimeType ? { mimeType } : {}),
             videoBitsPerSecond: 800_000,
             audioBitsPerSecond: 64_000,
           });
@@ -132,8 +120,7 @@ export function useVideoRecorder(
         };
 
         // Safari (mp4) не любить timeslice — пише одним шматком на stop()
-        const isMp4 = (recorder.mimeType || mimeType).includes("mp4");
-        if (isMp4) {
+        if (isMp4MimeType(recorder.mimeType || mimeType)) {
           recorder.start();
         } else {
           recorder.start(250);

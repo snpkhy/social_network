@@ -5,6 +5,7 @@ import { Play, Pause, Loader2, VideoOff } from "lucide-react";
 import type { Message } from "@/types/chat";
 import MessageReactions from "./MessageReactions";
 import { useDecryptedMedia } from "@/hooks/useDecryptedMedia";
+import { useMediaPlayability } from "@/hooks/useMediaPlayability";
 import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface VideoMessageBubbleProps {
@@ -45,7 +46,7 @@ export default function VideoMessageBubble({
     message.replyToMessageId && replySource && !replySource.deletedAt,
   );
 
-  const { mediaUrl: videoUrl, isLoading, error } = useDecryptedMedia(
+  const { mediaUrl: videoUrl, mimeType, isLoading, error } = useDecryptedMedia(
     message.videoUrl,
     message.encryptionIv,
     {
@@ -55,6 +56,9 @@ export default function VideoMessageBubble({
       fallbackMimeType: "video/webm",
     },
   );
+
+  const { cannotPlay, handleMediaError, play } = useMediaPlayability(videoUrl, mimeType);
+  const isUnavailable = isLoading || !!error || cannotPlay;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -94,11 +98,11 @@ export default function VideoMessageBubble({
 
   const togglePlay = () => {
     const video = videoRef.current;
-    if (!video || isLoading || error) return;
+    if (!video || isUnavailable) return;
     if (isPlaying) {
       video.pause();
     } else {
-      video.play().catch(console.error);
+      play(video);
     }
   };
 
@@ -147,19 +151,21 @@ export default function VideoMessageBubble({
         <div className="relative w-44 h-44 sm:w-56 sm:h-56">
           <div
             className={`relative w-full h-full rounded-full overflow-hidden bg-black shadow-lg ring-1 ring-white/40 group ${
-              isLoading || !!error ? "cursor-default" : "cursor-pointer"
+              isUnavailable ? "cursor-default" : "cursor-pointer"
             }`}
             onClick={togglePlay}
             role="button"
             aria-label={isPlaying ? "Пауза" : "Відтворити відеоповідомлення"}
+            aria-disabled={isUnavailable}
           >
-            {videoUrl && !error && (
+            {videoUrl && !error && !cannotPlay && (
               <video
                 ref={videoRef}
                 src={videoUrl}
                 playsInline
                 preload="metadata"
                 className="w-full h-full object-cover"
+                onError={handleMediaError}
               />
             )}
 
@@ -180,8 +186,21 @@ export default function VideoMessageBubble({
               </div>
             )}
 
+            {/* Can't decode on this browser (e.g. WebM on iOS) */}
+            {cannotPlay && (
+              <div
+                role="status"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 to-slate-900"
+              >
+                <VideoOff size={24} className="text-slate-300" />
+                <span className="text-slate-200 text-[11px] font-medium px-6 text-center">
+                  Не відтворюється на цьому пристрої
+                </span>
+              </div>
+            )}
+
             {/* Play / pause overlay */}
-            {!isLoading && !error && (
+            {!isUnavailable && (
               <div
                 className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${
                   isPlaying

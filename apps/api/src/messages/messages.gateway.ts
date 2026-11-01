@@ -31,6 +31,7 @@ export class MessagesGateway implements OnGatewayInit {
 
   afterInit(server: Server) {
     this.realtimeService.registerServer(server);
+    this.socketAuthService.protectServer(server);
   }
 
   @SubscribeMessage('sendMessage')

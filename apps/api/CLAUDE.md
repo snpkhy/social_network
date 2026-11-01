@@ -44,7 +44,7 @@ See `apps/api/.env.example`.
 ## Request & realtime model
 
 - REST controllers are guarded with `JwtAuthGuard` (reads `Authorization: Bearer` first, then the `auth_token` cookie) and get the user via `@CurrentUser()`.
-- All Socket.IO gateways (`ChatsGateway`, `MessagesGateway`, `CallsGateway`) run on the same default namespace. `SocketAuthService.authenticate(client)` resolves the user from the handshake token (`auth.token`, then `Authorization`, then the cookie) — call it at the start of **every** handler.
+- All Socket.IO gateways (`ChatsGateway`, `MessagesGateway`, `CallsGateway`) run on the same default namespace. The handshake itself is checked by `SocketAuthService.handshakeMiddleware` (registered via `protectServer` in each gateway's `afterInit`): a client without a valid token gets `connect_error` `{ status: 401 }`. `SocketAuthService.authenticate(client)` resolves the user from the handshake token (`auth.token`, then `Authorization`, then the cookie) — still call it at the start of **every** handler.
 - Rooms: `<userId>` (joined on connect) and `<chatId>` (joined via `joinChat` after `ChatsService.assertMember`).
 - All server → client broadcasts go through `RealtimeService.emit*`. It is usually called by controllers/gateways after the service returns; `ChatsService` (key rotation) and `UserPresenceService` call it directly. No service imports a gateway.
 
