@@ -12,8 +12,8 @@ Phone-number sign-up/sign-in, JWT issuing/refresh, REST and socket authenticatio
 | `POST login` | `RateLimitGuard` | Phone + password (bcrypt via `PasswordService`); sets cookies, or returns tokens for native clients |
 | `POST refresh` | — | Rotates the session's refresh token (see [Sessions](#sessions)). `{ refreshToken }` in the body → uses only it, returns the new pair in the body, sets no cookies. Otherwise reads the `refresh_token` cookie and sets cookies; tokens never go in the body then |
 | `POST logout` | — | Revokes the session of the refresh token: `{ refreshToken }` in the body (cookies untouched), otherwise the `refresh_token` cookie (web; native clients never fall back to the cookie) and clears both cookies. Always 200 — an invalid or missing token just revokes nothing |
-| `GET sessions` | `JwtAuthGuard` | The user's active sessions (not revoked, refreshed within the refresh TTL): `[{ id, platform, deviceName, createdAt, lastUsedAt, current }]`, newest use first |
-| `DELETE sessions/:id` | `JwtAuthGuard` | Revokes one of the user's own sessions; 404 for a foreign, revoked or unknown id (same answer, so ids of other users leak nothing) |
+| `GET sessions` | `JwtAuthGuard` + caller's session active | The user's active sessions (not revoked, refreshed within the refresh TTL): `[{ id, platform, deviceName, createdAt, lastUsedAt, current }]`, newest use first |
+| `DELETE sessions/:id` | `JwtAuthGuard` + caller's session active | Revokes one of the user's own sessions; 404 for a foreign, revoked or unknown id (same answer, so ids of other users leak nothing) |
 
 ## Sessions
 
@@ -21,8 +21,8 @@ Phone-number sign-up/sign-in, JWT issuing/refresh, REST and socket authenticatio
 - `register` / `login` create the session; both tokens carry its id as `sid`.
 - **Rotation:** every refresh issues a new pair and swaps `tokenHash` with a compare-and-swap (`SessionsService.rotate`: `updateMany where id, tokenHash = presented, revokedAt = null`).
 - **Reuse detection:** a validly signed refresh token whose hash is not the session's current one (already rotated, or the loser of two parallel refreshes) revokes the whole session — the thief and the real client both have to log in again. Clients must therefore never run two refreshes with the same token: web serializes them across tabs (`apps/web/src/lib/api.ts`, Web Locks), native clients must single-flight refresh in their token store.
-- **Revocation:** `revokedAt` set by logout or reuse detection; a revoked session never refreshes again. Access tokens stay stateless — they keep working until their `exp` (≤ 15 min) after a revoke.
-- **Refresh tokens from before sessions** (no `typ`, no `sid`; valid ≤ 7 days after the deploy) are exchanged once: the refresh creates a session whose id is derived from the token's hash (`legacySessionId` in `auth.service.ts`), so presenting the same token again hits the primary key and counts as reuse. Delete this path once no such token can still be unexpired.
+- **Revocation:** `revokedAt` set by logout, `DELETE /auth/sessions/:id` or reuse detection; a revoked session never refreshes again and its open sockets are disconnected (`RealtimeService.disconnectSession`). Access tokens stay stateless — REST keeps accepting them until their `exp` (≤ 15 min), except `/auth/sessions`, which checks that the caller's own session is still active, so a stolen access token cannot revoke the owner's new session.
+- **Refresh tokens from before sessions** (no `typ`, no `sid`, lifetime `exp - iat` over one day — old access tokens had the same payload but lived 15 min; valid ≤ 7 days after the deploy) are exchanged once: the refresh creates a session whose id is derived from the token's hash (`legacySessionId` in `auth.service.ts`), so presenting the same token again hits the primary key and counts as reuse. Logout with such a token writes that session as already revoked, so a copy of the token can't be exchanged later. The exchange only works if the previous deploy already signed refresh tokens with a separate `JWT_REFRESH_SECRET` (all compose files and CI do); a deploy that relied on the old fallback logs everyone out once. Delete this path once no such token can still be unexpired.
 - Revoked sessions are not cleaned up yet; sessions are deleted with their user (`onDelete: Cascade`).
 
 ## Web vs native clients
@@ -53,4 +53,5 @@ Phone-number sign-up/sign-in, JWT issuing/refresh, REST and socket authenticatio
 ## Known gaps
 
 - `register` does not check that the phone was verified via `phone-verify`; the web verification step is UI-only and doesn't call the API. Anyone can register any phone number.
+- Sockets authenticate once, on the handshake: a connected socket is not re-checked against its access token's `exp` (it is disconnected when its session is revoked).
 - A refresh whose response never reaches the client (connection dropped after the server rotated) leaves the client with a rotated token; its next refresh counts as reuse and logs it out.

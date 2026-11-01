@@ -8,6 +8,7 @@ import { JwtStrategy } from './jwt.strategy';
 import { JwtAuthGuard } from './auth.guard';
 import { RateLimitGuard } from './rate-limit.guard';
 import { UsersModule } from '../users/users.module';
+import { RealtimeModule } from '../realtime/realtime.module';
 import { TwilioVerifyService } from './twilio-verify.service';
 import { AuthConfigService } from './auth-config.service';
 import { AuthTokensService } from './auth-tokens.service';
@@ -29,6 +30,7 @@ import { PHONE_VERIFICATION_SERVICE } from './phone-verification.service';
       }),
     }),
     UsersModule,
+    RealtimeModule,
   ],
   providers: [
     AuthConfigService,

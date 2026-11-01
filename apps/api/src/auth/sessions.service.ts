@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from 'src/generated/prisma';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { RealtimeService } from 'src/realtime/realtime.service';
 import { AuthConfigService } from './auth-config.service';
 import type { SessionClient } from './auth.types';
 
@@ -9,6 +10,7 @@ export class SessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authConfig: AuthConfigService,
+    private readonly realtimeService: RealtimeService,
   ) {}
 
   // false — сесія з таким id уже є (повторний обмін legacy refresh token).
@@ -38,6 +40,40 @@ export class SessionsService {
       }
       throw error;
     }
+  }
+
+  // Logout legacy-токена: записуємо його сесію одразу відкликаною, щоб пізніший обмін
+  // цього токена вперся в первинний ключ (AuthService.exchangeLegacyRefreshToken).
+  async createRevoked(id: string, userId: string, client: SessionClient) {
+    try {
+      await this.prisma.session.create({
+        data: {
+          id,
+          userId,
+          tokenHash: '',
+          platform: client.platform,
+          deviceName: client.deviceName,
+          revokedAt: new Date(),
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        await this.revoke(id, userId);
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async isActive(id: string, userId: string): Promise<boolean> {
+    const session = await this.prisma.session.findFirst({
+      where: { id, userId, revokedAt: null },
+      select: { id: true },
+    });
+    return session !== null;
   }
 
   findWithUser(id: string) {
@@ -88,11 +124,15 @@ export class SessionsService {
   }
 
   // false — сесії немає, вона чужа або вже відкликана.
+  // Сокети сесії відключаються одразу; її access token діє до свого exp (≤ 15 хв).
   async revoke(id: string, userId: string): Promise<boolean> {
     const { count } = await this.prisma.session.updateMany({
       where: { id, userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (count === 1) {
+      await this.realtimeService.disconnectSession(userId, id);
+    }
     return count === 1;
   }
 }

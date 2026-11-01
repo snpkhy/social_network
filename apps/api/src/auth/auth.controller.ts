@@ -197,7 +197,7 @@ export class AuthController {
   ) {
     // Як і refresh: токен у тілі → відкликаємо його сесію, cookie не чіпаємо.
     if (dto.refreshToken) {
-      await this.authService.logout(dto.refreshToken);
+      await this.authService.logout(dto.refreshToken, toSessionClient(req));
       return { message: 'Logged out' };
     }
 
@@ -206,6 +206,7 @@ export class AuthController {
       const refreshToken: unknown = req.cookies?.['refresh_token'];
       await this.authService.logout(
         typeof refreshToken === 'string' ? refreshToken : undefined,
+        toSessionClient(req),
       );
     }
 

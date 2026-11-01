@@ -341,6 +341,34 @@ describe('Sessions (e2e)', () => {
     await http().get('/auth/sessions').expect(401);
   });
 
+  it('logout with a refresh token from before sessions blocks its later exchange', async () => {
+    const { user } = await registerNative();
+    const legacy = await jwtService.signAsync(
+      { sub: user.id, phone: user.phone },
+      { secret: refreshSecret, expiresIn: '7d' },
+    );
+
+    await http()
+      .post('/auth/logout')
+      .set('Cookie', `refresh_token=${legacy}`)
+      .expect(201);
+    await refreshNative(legacy).expect(401);
+  });
+
+  it('an access token of a revoked session cannot manage sessions', async () => {
+    const { accessToken, refreshToken } = await registerNative();
+    await http().post('/auth/logout').send({ refreshToken }).expect(201);
+
+    await http()
+      .get('/auth/sessions')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(401);
+    await http()
+      .delete(`/auth/sessions/${(await sessionOf(refreshToken)).id}`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(401);
+  });
+
   it('deleting a user deletes their sessions', async () => {
     const { refreshToken, user } = await registerNative();
     const { id } = await sessionOf(refreshToken);

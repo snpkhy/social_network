@@ -212,7 +212,10 @@ describe('AuthController', () => {
         response,
       ),
     ).resolves.toEqual({ message: 'Logged out' });
-    expect(authService.logout).toHaveBeenCalledWith('cookie-refresh');
+    expect(authService.logout).toHaveBeenCalledWith(
+      'cookie-refresh',
+      expect.objectContaining({ platform: 'web' }),
+    );
     expect(authCookieService.clearAuthCookies).toHaveBeenCalledWith(response);
   });
 
@@ -221,7 +224,10 @@ describe('AuthController', () => {
 
     await controller.logout({}, { headers: {}, cookies: {} } as any, response);
 
-    expect(authService.logout).toHaveBeenCalledWith(undefined);
+    expect(authService.logout).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ platform: 'web' }),
+    );
     expect(authCookieService.clearAuthCookies).toHaveBeenCalledWith(response);
   });
 
@@ -236,7 +242,10 @@ describe('AuthController', () => {
         { clearCookie: jest.fn() } as any,
       ),
     ).resolves.toEqual({ message: 'Logged out' });
-    expect(authService.logout).toHaveBeenCalledWith('body-refresh');
+    expect(authService.logout).toHaveBeenCalledWith(
+      'body-refresh',
+      expect.objectContaining({ platform: 'mobile' }),
+    );
     expect(authCookieService.clearAuthCookies).not.toHaveBeenCalled();
   });
 

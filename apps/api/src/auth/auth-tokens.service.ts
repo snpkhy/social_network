@@ -12,6 +12,10 @@ import type {
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 
+// Старі access і refresh токени мали однаковий payload { sub, phone }. Legacy refresh
+// token відрізняємо за терміном життя (7 днів проти 15 хв), а не лише за секретом.
+const LEGACY_REFRESH_MIN_LIFETIME_SECONDS = 24 * 60 * 60;
+
 @Injectable()
 export class AuthTokensService {
   constructor(
@@ -80,6 +84,10 @@ export class AuthTokensService {
     }
 
     if (payload.typ === undefined && payload.sid === undefined) {
+      const lifetime = Number(payload.exp) - Number(payload.iat);
+      if (!(lifetime > LEGACY_REFRESH_MIN_LIFETIME_SECONDS)) {
+        throw new UnauthorizedException('Invalid token type');
+      }
       return { sub: payload.sub, phone: payload.phone, sid: null };
     }
 

@@ -143,8 +143,9 @@ export class AuthService {
 
     if (!rotated) {
       await this.sessionsService.revoke(session.id, session.userId);
+      // Або повтор уже заміненого токена, або програш паралельному refresh / logout.
       this.logger.warn(
-        `Refresh token reuse detected, session ${session.id} revoked`,
+        `Refresh token is not current, session ${session.id} revoked`,
       );
       throw new UnauthorizedException('Invalid refresh token');
     }
@@ -154,7 +155,10 @@ export class AuthService {
 
   // Відкликає сесію, якій належить токен. Невалідний токен — не помилка: клієнт
   // однаково забуває свої токени, а веб ще й очищує cookie.
-  async logout(refreshToken: string | undefined): Promise<void> {
+  async logout(
+    refreshToken: string | undefined,
+    client: SessionClient,
+  ): Promise<void> {
     if (!refreshToken) {
       return;
     }
@@ -168,9 +172,20 @@ export class AuthService {
       return;
     }
 
-    // Legacy token не має сесії; він перестане діяти сам, коли мине його exp.
     if (payload.sid !== null) {
       await this.sessionsService.revoke(payload.sid, payload.sub);
+      return;
+    }
+
+    // Legacy token ще не має сесії: створюємо її відкликаною, і пізніший обмін
+    // цього токена (якщо його скопіювали) буде відмовлено як повтор.
+    const user = await this.usersService.findById(payload.sub);
+    if (user) {
+      await this.sessionsService.createRevoked(
+        legacySessionId(refreshToken),
+        user.id,
+        client,
+      );
     }
   }
 

@@ -103,8 +103,8 @@ Details settled in A2 (2026-11-01, PR body names them):
 
 - Both tokens carry the session id as `sid` and a `typ` claim (`access` / `refresh`); refresh tokens also a random `jti`. `tokenHash` is the SHA-256 of the current refresh token; the swap is a compare-and-swap, so of two parallel refreshes with one token only one wins and the other counts as reuse. Clients must single-flight refresh: web serializes it across tabs with a Web Lock, native token stores (S4) must do the same.
 - `platform` is `web` or `mobile` (from `X-Client`), `deviceName` the User-Agent (display only).
-- `GET /auth/sessions` → the user's active sessions `[{ id, platform, deviceName, createdAt, lastUsedAt, current }]`; `DELETE /auth/sessions/:id` revokes one of the user's own sessions (404 for a foreign, revoked or unknown id). Access tokens stay stateless: a revoked session's access token works until its `exp` (≤ 15 min).
-- Refresh tokens issued before the deploy (no `sid`) are accepted once and moved onto a new session; presenting the same token again revokes that session. Nobody is logged out by the deploy.
+- `GET /auth/sessions` → the user's active sessions `[{ id, platform, deviceName, createdAt, lastUsedAt, current }]`; `DELETE /auth/sessions/:id` revokes one of the user's own sessions (404 for a foreign, revoked or unknown id); both need the caller's own session to be active. Revoking a session disconnects its sockets; its access token still works on other REST routes until its `exp` (≤ 15 min).
+- Refresh tokens issued before the deploy (no `sid`, lifetime over one day) are accepted once and moved onto a new session; presenting the same token again revokes that session, and logout with one blocks its later exchange. Nobody is logged out by the deploy, provided the previous deploy already had a separate `JWT_REFRESH_SECRET`.
 
 ### 4.3. Phone verification on register (A3) — *approved 2026-10-30*
 

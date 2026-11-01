@@ -52,6 +52,14 @@ class InMemorySessions {
     return Promise.resolve(true);
   }
 
+  async createRevoked(id: string, userId: string, client: SessionClient) {
+    if (!(await this.create({ id, userId, tokenHash: '', client }))) {
+      await this.revoke(id, userId);
+      return;
+    }
+    this.rows.get(id)!.revokedAt = new Date();
+  }
+
   findWithUser(id: string) {
     const row = this.rows.get(id);
     return Promise.resolve(
@@ -231,7 +239,7 @@ describe('AuthService', () => {
       web,
     );
 
-    await service.logout(login.refreshToken);
+    await service.logout(login.refreshToken, web);
 
     expect(onlySession().revokedAt).toBeInstanceOf(Date);
     await expect(
@@ -240,8 +248,8 @@ describe('AuthService', () => {
   });
 
   it('logout ignores missing and invalid tokens', async () => {
-    await expect(service.logout(undefined)).resolves.toBeUndefined();
-    await expect(service.logout('not-a-jwt')).resolves.toBeUndefined();
+    await expect(service.logout(undefined, web)).resolves.toBeUndefined();
+    await expect(service.logout('not-a-jwt', web)).resolves.toBeUndefined();
   });
 
   it('logout of another user cannot revoke a session it does not own', async () => {
@@ -261,7 +269,7 @@ describe('AuthService', () => {
       { secret: REFRESH_SECRET, expiresIn: '7d' },
     );
 
-    await service.logout(forged);
+    await service.logout(forged, web);
 
     expect(onlySession().revokedAt).toBeNull();
     await expect(
@@ -328,6 +336,31 @@ describe('AuthService', () => {
       await expect(
         service.refresh(migrated.refreshToken, web),
       ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('cannot be exchanged after a logout with them', async () => {
+      const legacy = await legacyToken();
+
+      await service.logout(legacy, web);
+
+      expect(onlySession().revokedAt).toBeInstanceOf(Date);
+      await expect(service.refresh(legacy, web)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+    });
+
+    it('are told apart from old access tokens by their lifetime', async () => {
+      // Старий access token мав той самий payload; підписаний refresh-секретом
+      // (деплой, де секрети поміняли місцями) він усе одно не стає сесією.
+      const oldAccess = await jwtService.signAsync(
+        { sub: user.id, phone: user.phone },
+        { secret: REFRESH_SECRET, expiresIn: '15m' },
+      );
+
+      await expect(service.refresh(oldAccess, web)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(sessions.rows.size).toBe(0);
     });
 
     it('are refused when the user no longer exists', async () => {

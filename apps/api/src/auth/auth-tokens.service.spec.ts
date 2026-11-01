@@ -130,6 +130,17 @@ describe('AuthTokensService', () => {
     });
   });
 
+  it('refuses a legacy-shaped token that lived like an access token', async () => {
+    const shortLived = await jwtService.signAsync(
+      { sub: user.id, phone: user.phone },
+      { secret: REFRESH_SECRET, expiresIn: '15m' },
+    );
+
+    await expect(service.verifyRefreshToken(shortLived)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
   it('accepts an expired refresh token only with ignoreExpiration', async () => {
     const expired = await jwtService.signAsync(
       {
