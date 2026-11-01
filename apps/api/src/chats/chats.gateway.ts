@@ -35,6 +35,7 @@ export class ChatsGateway
 
   afterInit(server: Server) {
     this.realtimeService.registerServer(server);
+    this.socketAuthService.protectServer(server);
   }
 
   async handleConnection(client: SocketWithUser) {
@@ -43,7 +44,11 @@ export class ChatsGateway
       await client.join(user.id);
       await this.userPresenceService.registerConnection(user.id, client.id);
     } catch (error) {
-      this.logger.warn(`Rejected socket connection ${client.id}`);
+      // Невалідний токен відсікає handshake-middleware; сюди доходять збої join / presence.
+      this.logger.error(
+        `Failed to set up socket connection ${client.id}`,
+        error instanceof Error ? error.stack : undefined,
+      );
       client.disconnect(true);
     }
   }
