@@ -322,7 +322,7 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| D1 | **[independent]** Replace the generated `MASTER.md` with the real web style (tokens, components, both layouts); drop `pages/feed.md` | `design-system/socialnetwork/*` | web components | — | 2–3 |
+| D1 ✅ | **[independent]** Replace the generated `MASTER.md` with the real web style (tokens, components, both layouts); drop `pages/feed.md` | `design-system/socialnetwork/*` | web components | — | 2–3 |
 | D2 | Keep `CLAUDE.md` files current as tasks land (`apps/client`, `packages`, `auth`, `messages`, new `notifications`, CI table) | — | — | every task | — |
 
 ## 6. Risks
@@ -371,6 +371,7 @@ Open:
 
 Newest first. Date — who — task: done / next / blocked.
 
+- 2026-11-01 — Vitalii + Claude — D1 ✅: `design-system/socialnetwork/MASTER.md` now describes today's web as coded (no token layer; brand gradients, glass surfaces, radii, shadows, z-index, both layouts, components, motion, icons, copy, accessibility, NativeWind differences from P4); `pages/chat.md` and `pages/settings.md` rewritten from the code; `pages/feed.md` removed (no feed exists). Found: Geist is loaded but never applied (the web renders the system font); auth screens are English while the rest is Ukrainian; several animation classes do nothing. Next: M1 builds its theme from MASTER.md. Blocked: —.
 - 2026-10-31 — Vitalii + Claude — A9: upload services store `/uploads/...` paths relative to the API (no more `APP_URL` / `localhost:${PORT}`); data migration `20261031120000_relative_upload_urls` rewrites absolute `avatarUrl` / `mediaUrl` / `voiceUrl` / `videoUrl` values whose path belongs to the row (avatar of that user, file of that chat), leaves the rest; web resolves them with `resolveUploadUrl` and still accepts absolute URLs. Deploy API and web together. Next: M7–M9 can use relative paths. Blocked: —.
 - 2026-10-31 — Vitalii + Claude — M0 ✅: `apps/mobile` renamed to `apps/client` with `git mv`; workspace / Nx project `client`, root scripts `pnpm client` / `client:ios` / `client:android`, CI job and `ci-changes.sh` output `client`, label `area: client`, commit scope `client`, Docker and docs paths. App behaviour unchanged; `app.json` `name` / `slug` stay `mobile` until M2 sets the app name. Next: M1 (needs P4, S1).
 - 2026-10-31 — Vitalii + Claude — A1 ✅: `X-Client: mobile` login / register return `{ accessToken, refreshToken, accessTokenExpiresAt }` with no cookies; refresh takes the token from the body (tokens in the body only then; native without a body token is refused, no cookie fallback); explicit token before cookie in `JwtStrategy` and `SocketAuthService`. Logout with a body token waits for A2. Next: A2 (after A0), A3a. Blocked: —.
