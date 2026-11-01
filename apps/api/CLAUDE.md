@@ -43,8 +43,8 @@ See `apps/api/.env.example`.
 
 ## Request & realtime model
 
-- REST controllers are guarded with `JwtAuthGuard` (reads the `auth_token` cookie or `Authorization` header) and get the user via `@CurrentUser()`.
-- All Socket.IO gateways (`ChatsGateway`, `MessagesGateway`, `CallsGateway`) run on the same default namespace. `SocketAuthService.authenticate(client)` resolves the user from the cookie/handshake token — call it at the start of **every** handler.
+- REST controllers are guarded with `JwtAuthGuard` (reads `Authorization: Bearer` first, then the `auth_token` cookie) and get the user via `@CurrentUser()`.
+- All Socket.IO gateways (`ChatsGateway`, `MessagesGateway`, `CallsGateway`) run on the same default namespace. `SocketAuthService.authenticate(client)` resolves the user from the handshake token (`auth.token`, then `Authorization`, then the cookie) — call it at the start of **every** handler.
 - Rooms: `<userId>` (joined on connect) and `<chatId>` (joined via `joinChat` after `ChatsService.assertMember`).
 - All server → client broadcasts go through `RealtimeService.emit*`. It is usually called by controllers/gateways after the service returns; `ChatsService` (key rotation) and `UserPresenceService` call it directly. No service imports a gateway.
 
@@ -56,6 +56,7 @@ See `apps/api/.env.example`.
 - Import Prisma via `src/prisma/prisma.service` / `src/prisma/prisma.module`. Never `prisma/...` — it collides with the `prisma` npm package, and webpack then leaves it as an external `require` that fails at runtime.
 - Raw SQL only via tagged `$queryRaw\`...\`` (parameterized). Never `$queryRawUnsafe` with user input.
 - New upload types: reuse `common/utils/mime.utils.ts`, store under `uploads/<kind>/<chatId>/` with a random filename.
+- Upload services return the file's path relative to the API (`/uploads/<kind>/...`), never an absolute URL — the API does not know which host a client reaches it by (web, Android emulator, phone). Clients resolve the path against their own API URL. Rows written before migration `20261031120000_relative_upload_urls` may still hold absolute URLs; clients accept both.
 
 ## Testing
 

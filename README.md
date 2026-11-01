@@ -6,7 +6,7 @@
 |------------|------|------|
 | `apps/api` | NestJS 11, Prisma 7, PostgreSQL 16, Socket.IO | 8000 |
 | `apps/web` | Next.js 16 (App Router), React 19, Redux Toolkit | 3000 |
-| `apps/mobile` *(→ `apps/client` у PR #208)* | Expo 58, React Native 0.88 | Expo dev server |
+| `apps/client` | Expo 58, React Native 0.88 | Expo dev server |
 
 Монорепозиторій на базі pnpm workspaces та [Nx](https://nx.dev). Спільний код розташований у `packages/` (DTO у `@repo/types`, спільна клієнтська логіка у `@repo/client-core`, конфігурації ESLint та TypeScript).
 
@@ -66,7 +66,7 @@ pnpm mobile:ios      # Симулятор iOS
 pnpm mobile:android  # Емулятор Android
 ```
 
-Детальні правила портування фіч та архітектура описані в [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md) та в повному плані [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md).
+Детальні правила портування фіч та архітектура описані в [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) та в повному плані [`docs/plans/mobile-app.md`](docs/plans/mobile-app.md).
 
 ## Продакшн-стек (Docker)
 
