@@ -41,7 +41,7 @@ jobs:
       quality: ${{ steps.detect.outputs.quality }}
       api_e2e: ${{ steps.detect.outputs.api_e2e }}
       web_e2e: ${{ steps.detect.outputs.web_e2e }}
-      mobile: ${{ steps.detect.outputs.mobile }}
+      client: ${{ steps.detect.outputs.client }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -267,10 +267,10 @@ jobs:
       - name: Build dev image
         run: docker build -f docker/dev.Dockerfile -t social-network-dev:ci .
 
-  mobile:
-    name: Mobile (Expo doctor)
+  client:
+    name: Client (Expo doctor)
     needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -287,5 +287,5 @@ jobs:
       # Informational: Expo patch releases would otherwise turn CI red until we bump.
       - name: expo-doctor
         continue-on-error: true
-        working-directory: apps/mobile
+        working-directory: apps/client
         run: pnpm dlx expo-doctor

@@ -3,13 +3,13 @@
 Status: **active** — contracts in §4 approved 2026-10-30; scope is the MVP (background incoming calls M12 move to v2). Created 2026-10-28.
 Team: 2–3 developers, relay model (whoever picks up a task reads this plan first).
 Design: **no separate design** — the app copies the current web UI, both its phone and desktop layouts (see §1).
-Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/web/src/lib/CLAUDE.md`](../../apps/web/src/lib/CLAUDE.md), [`apps/api/src/auth/CLAUDE.md`](../../apps/api/src/auth/CLAUDE.md).
+Related context: [`apps/client/AGENTS.md`](../../apps/client/AGENTS.md), [`apps/web/src/lib/CLAUDE.md`](../../apps/web/src/lib/CLAUDE.md), [`apps/api/src/auth/CLAUDE.md`](../../apps/api/src/auth/CLAUDE.md).
 
 ---
 
 ## 1. Goal (agreed version)
 
-- **One React Native app (Expo SDK 58) in `apps/mobile` for iOS, Android and web.** Every screen is written once.
+- **One React Native app (Expo SDK 58) in `apps/client` for iOS, Android and web.** Every screen is written once.
 - **Feature parity with today's `apps/web`:** phone auth, chat list with presence and unread counts, end-to-end encrypted text messages, replies, reactions, edit/delete, pins, photos/files, voice notes, round video notes, audio/video calls. Plus what web does not have: push notifications on phones.
 - **Rollout is staged, not big-bang:** phones ship to the stores first; the web build of the same app runs on staging from day one; the Next.js app (`apps/web`) stays in production until the Expo web build passes a side-by-side comparison (W3), then the production web switches to it (W4). If the Expo web build turns out worse, Next.js stays — the phone apps and the shared logic are kept either way.
 - **Design = the current web UI, both layouts.** The web is responsive (`md` breakpoint = 768px): under 768px the sidebar hides and the chat list and the chat open one after another; from 768px the sidebar and the chat sit side by side. Both layouts are built from the first screen. There are no Figma files. `design-system/socialnetwork/MASTER.md` is a generated template that does not describe this product ("Sleep Tracker", dark OLED, Inter) — do not use it as the reference (task D1 replaces it). The real style: light glassmorphism (`bg-white/30…80` + `backdrop-blur`), violet accents (`violet-500/600`), `violet-400 → rose-400` gradients, Geist font, Lucide icons.
@@ -43,7 +43,7 @@ Related context: [`apps/mobile/AGENTS.md`](../../apps/mobile/AGENTS.md), [`apps/
 | Gestures, emoji picker | browser-only | `useSwipeToReply`, `useEmojiPicker` → native variants |
 | Auth redirect for protected routes | Next.js only | `apps/web/src/proxy.ts` (cookie presence check) → expo-router auth guard (M1) |
 | Country detection for the phone input | Next.js route | `apps/web/src/app/api/location/country` → moves to the API (A8) |
-| App | skeleton | `apps/mobile` — blank Expo template, single `App.tsx` |
+| App | skeleton | `apps/client` — blank Expo template, single `App.tsx` |
 
 ## 3. Architecture decisions
 
@@ -228,8 +228,8 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 |---|---|---|---|---|---|
 | P1 ✅ | Decide Q1 → one identity per user + PIN-encrypted backup (2026-10-28); design in §4.6 | this plan | — | — | — |
 | P2 ✅ | Decide Q2 → one Expo app for iOS, Android and web (2026-10-28) | this plan | — | — | — |
-| P3 | **[independent]** Spike: WebCrypto in React Native (e.g. `react-native-quick-crypto`). Pass when a payload encrypted in the browser decrypts on the emulator and back, with RSA-OAEP-3072 envelopes and AES-GCM-256 payloads. Also check PBKDF2-SHA256, HKDF and HMAC for §4.6 and measure 600 000 PBKDF2 iterations on the emulator and a real phone (target ≤ 1 s) | throwaway branch in `apps/mobile` | `apps/web/src/lib/e2ee.ts` | — | 4–6 |
-| P4 | **[independent]** Spike: NativeWind on Expo 58 — port the web auth card **and** one responsive layout (`hidden md:block` sidebar + content); compare screenshots at 375px and 1280px against Next.js on the Android emulator and in the browser; check that `expo export -p web` builds. Web uses Tailwind v4; stable NativeWind v4 is built on Tailwind v3.4 and NativeWind v5 (Tailwind v4) may still be a preview — try v5 first, fall back to v4 + Tailwind 3.4 in the app only, and list the class differences. Measure how long the port really takes (no style cascade from `View` to `Text`, every `div`/`button`/`input` rewritten) and correct the M3–M8 estimates | throwaway branch in `apps/mobile` | `apps/web/src/components/auth/*`, `app/(main)/home/page.tsx` | — | 4–6 |
+| P3 | **[independent]** Spike: WebCrypto in React Native (e.g. `react-native-quick-crypto`). Pass when a payload encrypted in the browser decrypts on the emulator and back, with RSA-OAEP-3072 envelopes and AES-GCM-256 payloads. Also check PBKDF2-SHA256, HKDF and HMAC for §4.6 and measure 600 000 PBKDF2 iterations on the emulator and a real phone (target ≤ 1 s) | throwaway branch in `apps/client` | `apps/web/src/lib/e2ee.ts` | — | 4–6 |
+| P4 | **[independent]** Spike: NativeWind on Expo 58 — port the web auth card **and** one responsive layout (`hidden md:block` sidebar + content); compare screenshots at 375px and 1280px against Next.js on the Android emulator and in the browser; check that `expo export -p web` builds. Web uses Tailwind v4; stable NativeWind v4 is built on Tailwind v3.4 and NativeWind v5 (Tailwind v4) may still be a preview — try v5 first, fall back to v4 + Tailwind 3.4 in the app only, and list the class differences. Measure how long the port really takes (no style cascade from `View` to `Text`, every `div`/`button`/`input` rewritten) and correct the M3–M8 estimates | throwaway branch in `apps/client` | `apps/web/src/components/auth/*`, `app/(main)/home/page.tsx` | — | 4–6 |
 | P5 | Spike: confirm the default native key store — a random AES-256 wrapping key in `expo-secure-store` and the wrapped identity (JWK) in a file (`expo-file-system`). The RSA-3072 private JWK is ~2.4 KB, above the 2 KB SecureStore values are meant for, so storing it directly is not the default | throwaway | — | P3 | 1–2 |
 | P6 | **[independent]** Accounts: Expo (EAS), Apple Developer Program ($99/yr), Google Play Console ($25 once), Firebase project (FCM) + APNs key; at least one real iPhone for testing | — | — | — | — |
 
@@ -272,40 +272,40 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| M0 | **[independent]** Rename `apps/mobile` to `apps/client` (Q7): workspace and Nx project name, `scripts/ci-changes.sh`, `.github/labeler.yml`, `.github/workflows/ci.yml`, root scripts (`pnpm mobile*`), CLAUDE.md tables and links, `scripts/sync-agent-context.sh` symlinks, this plan | `apps/mobile` → `apps/client`, configs above | — | — | 1–2 |
-| M1 | App shell: expo-router, NativeWind theme from web (colors, radii, breakpoints, Geist, Lucide), Redux provider, API URL from env, auth guard for protected routes. Rule from here on: every pressable gets a semantic `role` (`button`, `link`, …) — on web `Pressable` renders a `div` otherwise, and the Playwright tests (`getByRole('button')`) would not find it in W2 | `apps/mobile/*` | `apps/web/src/app/layout.tsx`, `apps/web/src/proxy.ts` | M0, P4, S1 | 4–6 |
-| C1 | CI for the app: type-check, lint, unit tests and `expo export -p web` on every PR that touches `apps/mobile` or `packages/client-core`. *Same PR as M1* | `.github/workflows/ci.yml`, `scripts/ci-changes.sh`, root `CLAUDE.md` CI table | the existing `mobile` job | M1 | 2–3 |
-| M2 | EAS / dev build setup: app name, icons, bundle ids, `eas.json` profiles | `apps/mobile/app.json`, `eas.json` | — | M1, P6 | 3–4 |
-| M3a | Auth screens: phone → code → password → profile; tokens in the native token store | `apps/mobile/app/(auth)/*` | `apps/web/src/app/auth/*`, `components/auth/*` | M1, A1, A3b, A8, S4 | 5–6 |
-| M3b | PIN screens: create / restore (§4.6 flows 1–2) | `apps/mobile/app/(auth)/*` | S8 screens | M3a, S5b, S8b | 4–5 |
-| M4 | Main layout + chat list: sidebar from `md`, stack below it; search, new direct chat, presence, unread counts | `apps/mobile/app/(main)/*` | `apps/web/src/app/(main)/home/page.tsx`, `components/home/*`, `useSidebarCollapse.ts` | M3a, S6 | 8–10 |
-| M5a | Chat screen: E2EE text, paginated history, optimistic send, read state | `apps/mobile/app/(main)/chat/*` | `apps/web/src/components/chat/*` | M4, M3b, S5a, A4a, A6a | 6–8 |
-| M5b | Chat actions: replies, edit/delete, reactions, pins (jump to old pins / replies via `around`), long-press menu, swipe-to-reply. Gesture wrappers on the message bubble are native-only (`.native.tsx`): on web a long-press `Pressable` blocks selecting text with the mouse | `apps/mobile/app/(main)/chat/*` | `apps/web/src/components/chat/*` | M5a, A4b | 6–8 |
-| M6 | Settings screens, including change PIN and reset keys | `apps/mobile/app/(main)/settings/*` | `apps/web/src/app/(main)/settings/page.tsx`, `components/settings/*`, S8 screens | M4, M3b | 4–6 |
+| M0 ✅ | **[independent]** Rename `apps/mobile` to `apps/client` (Q7): workspace and Nx project name, `scripts/ci-changes.sh`, `.github/labeler.yml`, `.github/workflows/ci.yml`, root scripts (`pnpm mobile*`), CLAUDE.md tables and links, `scripts/sync-agent-context.sh` symlinks, this plan | `apps/mobile` → `apps/client`, configs above | — | — | 1–2 |
+| M1 | App shell: expo-router, NativeWind theme from web (colors, radii, breakpoints, Geist, Lucide), Redux provider, API URL from env, auth guard for protected routes. Rule from here on: every pressable gets a semantic `role` (`button`, `link`, …) — on web `Pressable` renders a `div` otherwise, and the Playwright tests (`getByRole('button')`) would not find it in W2 | `apps/client/*` | `apps/web/src/app/layout.tsx`, `apps/web/src/proxy.ts` | M0, P4, S1 | 4–6 |
+| C1 | CI for the app: type-check, lint, unit tests and `expo export -p web` on every PR that touches `apps/client` or `packages/client-core`. *Same PR as M1* | `.github/workflows/ci.yml`, `scripts/ci-changes.sh`, root `CLAUDE.md` CI table | the existing `client` job | M1 | 2–3 |
+| M2 | EAS / dev build setup: app name, icons, bundle ids, `eas.json` profiles | `apps/client/app.json`, `eas.json` | — | M1, P6 | 3–4 |
+| M3a | Auth screens: phone → code → password → profile; tokens in the native token store | `apps/client/app/(auth)/*` | `apps/web/src/app/auth/*`, `components/auth/*` | M1, A1, A3b, A8, S4 | 5–6 |
+| M3b | PIN screens: create / restore (§4.6 flows 1–2) | `apps/client/app/(auth)/*` | S8 screens | M3a, S5b, S8b | 4–5 |
+| M4 | Main layout + chat list: sidebar from `md`, stack below it; search, new direct chat, presence, unread counts | `apps/client/app/(main)/*` | `apps/web/src/app/(main)/home/page.tsx`, `components/home/*`, `useSidebarCollapse.ts` | M3a, S6 | 8–10 |
+| M5a | Chat screen: E2EE text, paginated history, optimistic send, read state | `apps/client/app/(main)/chat/*` | `apps/web/src/components/chat/*` | M4, M3b, S5a, A4a, A6a | 6–8 |
+| M5b | Chat actions: replies, edit/delete, reactions, pins (jump to old pins / replies via `around`), long-press menu, swipe-to-reply. Gesture wrappers on the message bubble are native-only (`.native.tsx`): on web a long-press `Pressable` blocks selecting text with the mouse | `apps/client/app/(main)/chat/*` | `apps/web/src/components/chat/*` | M5a, A4b | 6–8 |
+| M6 | Settings screens, including change PIN and reset keys | `apps/client/app/(main)/settings/*` | `apps/web/src/app/(main)/settings/page.tsx`, `components/settings/*`, S8 screens | M4, M3b | 4–6 |
 
 ### Phase 4 — Media
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| M7 | Voice notes: record AAC/MP4, encrypt, upload, play (`expo-audio` on phones, `MediaRecorder` in the `.web.ts` variant); WebM notes on iOS show "can't play on this device" (§3.8) | `apps/mobile` | `useVoiceRecorder.ts`, `VoiceMessageBubble.tsx` | M5a, S5a, S9, A9 | 6–8 |
-| M8 | Round video notes: record H.264/MP4, encrypt, upload, play (`expo-camera`, `expo-video`; browser code in `.web.ts`); same WebM rule as M7 | `apps/mobile` | `useVideoRecorder.ts`, `VideoRecorderOverlay.tsx` | M5a, S5a, S9, A9 | 8–10 |
-| M9 | Photos and files: pick, upload, view | `apps/mobile` | `sendMediaFile`, `MessageBubble.tsx` | M5a, A9 | 4–6 |
+| M7 | Voice notes: record AAC/MP4, encrypt, upload, play (`expo-audio` on phones, `MediaRecorder` in the `.web.ts` variant); WebM notes on iOS show "can't play on this device" (§3.8) | `apps/client` | `useVoiceRecorder.ts`, `VoiceMessageBubble.tsx` | M5a, S5a, S9, A9 | 6–8 |
+| M8 | Round video notes: record H.264/MP4, encrypt, upload, play (`expo-camera`, `expo-video`; browser code in `.web.ts`); same WebM rule as M7 | `apps/client` | `useVideoRecorder.ts`, `VideoRecorderOverlay.tsx` | M5a, S5a, S9, A9 | 8–10 |
+| M9 | Photos and files: pick, upload, view | `apps/client` | `sendMediaFile`, `MessageBubble.tsx` | M5a, A9 | 4–6 |
 
 ### Phase 5 — Push and calls (M12 in v2)
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| M10 | Push notifications on phones: permission, token registration, open the chat from a notification | `apps/mobile` | — | A5, M5a | 4–6 |
-| M11a | Audio calls in the foreground: signaling, `react-native-webrtc` on phones, browser WebRTC on web; call screen copied from web | `apps/mobile` | `CallProvider.tsx`, `LiquidGlassBackground.tsx` (web) | S7, A7, M2 | 6–8 |
-| M11b | Video calls: camera, switching cameras, video layout | `apps/mobile` | `VideoCallModal.tsx` | M11a | 5–7 |
+| M10 | Push notifications on phones: permission, token registration, open the chat from a notification | `apps/client` | — | A5, M5a | 4–6 |
+| M11a | Audio calls in the foreground: signaling, `react-native-webrtc` on phones, browser WebRTC on web; call screen copied from web | `apps/client` | `CallProvider.tsx`, `LiquidGlassBackground.tsx` (web) | S7, A7, M2 | 6–8 |
+| M11b | Video calls: camera, switching cameras, video layout | `apps/client` | `VideoCallModal.tsx` | M11a | 5–7 |
 | M12a | **v2 — not in the MVP (Q3).** VoIP push sender in the API: direct APNs HTTP/2 PushKit pushes with a VoIP key (Expo Push cannot send them) and high-priority FCM data messages, for `call:incoming` only | `apps/api/src/notifications/` | A5 sender | A5, P6 | 5–7 |
-| M12b | **v2 — not in the MVP (Q3).** Incoming calls while the phone app is in the background: CallKit (iOS) / ConnectionService (Android); every VoIP push must report a call at once, or iOS kills the app | `apps/mobile` | — | M11a, M12a | 8–12 |
+| M12b | **v2 — not in the MVP (Q3).** Incoming calls while the phone app is in the background: CallKit (iOS) / ConnectionService (Android); every VoIP push must report a call at once, or iOS kills the app | `apps/client` | — | M11a, M12a | 8–12 |
 
 ### Phase 6 — Web switch (after M1–M11 reach parity)
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| W1 | Desktop interactions in `.web.tsx` variants: hover states, right-click context menu, keyboard (Enter to send, Esc), text selection, drag-and-drop upload, resizable sidebar | `apps/mobile` | `react-contexify` usage, `useSidebarCollapse.ts`, `useEmojiPicker.ts` | M5 | 6–8 |
+| W1 | Desktop interactions in `.web.tsx` variants: hover states, right-click context menu, keyboard (Enter to send, Esc), text selection, drag-and-drop upload, resizable sidebar | `apps/client` | `react-contexify` usage, `useSidebarCollapse.ts`, `useEmojiPicker.ts` | M5 | 6–8 |
 | W2 | Deploy the Expo web build to staging; Playwright e2e against it (port `tests/auth.e2e.spec.ts`, `tests/settings.e2e.spec.ts`) | `docker/`, `tests/`, `playwright.config.ts` | `docker/web.Dockerfile` | M6, C1, Q5 | 4–6 |
 | W3 | Side-by-side comparison with Next.js at 375, 768, 1024 and 1440px for every screen and flow; long-chat scroll performance; fix the gaps → **decision gate**: switch or keep Next.js | — | — | W1, W2 | 4–8 |
 | W4 | Switch production web: serve the Expo web build on the **same origin** (keeps E2EE keys in `localStorage`), redirect old routes (`/auth/login`, `/auth/register`, `/home`, `/settings`), replace `docker/web.Dockerfile`, update CI jobs and docs | `docker/`, `.github/workflows/ci.yml`, `scripts/ci-changes.sh`, `CLAUDE.md` files | — | W3 = switch | 4–6 |
@@ -316,14 +316,14 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
 | R1 | Store listings, privacy policy, screenshots | — | — | P6 | — |
-| R2 | TestFlight and Google Play internal testing via EAS Submit | `apps/mobile/eas.json` | — | M2, M5b | 2–4 |
+| R2 | TestFlight and Google Play internal testing via EAS Submit | `apps/client/eas.json` | — | M2, M5b | 2–4 |
 
 ### Docs (alongside)
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
 | D1 | **[independent]** Replace the generated `MASTER.md` with the real web style (tokens, components, both layouts); drop `pages/feed.md` | `design-system/socialnetwork/*` | web components | — | 2–3 |
-| D2 | Keep `CLAUDE.md` files current as tasks land (`apps/mobile`, `packages`, `auth`, `messages`, new `notifications`, CI table) | — | — | every task | — |
+| D2 | Keep `CLAUDE.md` files current as tasks land (`apps/client`, `packages`, `auth`, `messages`, new `notifications`, CI table) | — | — | every task | — |
 
 ## 6. Risks
 
@@ -371,6 +371,7 @@ Open:
 
 Newest first. Date — who — task: done / next / blocked.
 
+- 2026-10-31 — Vitalii + Claude — M0 ✅: `apps/mobile` renamed to `apps/client` with `git mv`; workspace / Nx project `client`, root scripts `pnpm client` / `client:ios` / `client:android`, CI job and `ci-changes.sh` output `client`, label `area: client`, commit scope `client`, Docker and docs paths. App behaviour unchanged; `app.json` `name` / `slug` stay `mobile` until M2 sets the app name. Next: M1 (needs P4, S1).
 - 2026-10-31 — Vitalii + Claude — A1 ✅: `X-Client: mobile` login / register return `{ accessToken, refreshToken, accessTokenExpiresAt }` with no cookies; refresh takes the token from the body (tokens in the body only then; native without a body token is refused, no cookie fallback); explicit token before cookie in `JwtStrategy` and `SocketAuthService`. Logout with a body token waits for A2. Next: A2 (after A0), A3a. Blocked: —.
 - 2026-10-31 — Vitalii + Claude — A0 ✅: Prisma client regenerated from scratch with Prisma 7.10.1 (adds the `PinnedMessage` unique constraint, drops the unused `query_compiler_bg.*` files); the commit skill now says the client is committed. Review baseline for the first checkpoint: `9f93b35` (merge of the plan PR). Next: A1, A6a, M0, A9, P4. Blocked: —.
 - 2026-10-31 — Vitalii + Claude — review of PR #206 by snpkhy. §4.6: `serverShare` bound to the backup's salt, salt sent with `POST /challenge` and kept in `KeyBackupChallenge`, versioned `KEY_BACKUP_SECRET_V*` env vars (§7 Decided 13). Risk 1 now names A6a / A6b, not all of A6. C1 moved to tier 3 with M1; A0 row no longer asks to settle the Prisma rule. Next: merge this PR, then A0, A9, S9, A8, D1, M0 and spikes P3 / P4. Blocked: —.

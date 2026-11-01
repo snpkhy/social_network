@@ -22,7 +22,7 @@ link() {
     return
   fi
   if [[ -e "$path" ]]; then
-    # A real file/dir already exists (e.g. apps/mobile/AGENTS.md from Expo) — leave it alone.
+    # A real file/dir already exists (e.g. apps/client/AGENTS.md from Expo) — leave it alone.
     return
   fi
   missing=$((missing + 1))
