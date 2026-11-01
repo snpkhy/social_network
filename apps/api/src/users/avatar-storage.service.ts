@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import type { MemoryUploadedFile } from './uploaded-file.type';
@@ -13,8 +12,6 @@ export class AvatarStorageService {
     ['image/webp', '.webp'],
   ]);
 
-  constructor(private readonly configService: ConfigService) {}
-
   async storeAvatar(userId: string, file: MemoryUploadedFile): Promise<string> {
     const extension = this.getExtension(file.mimetype);
     const directory = join(process.cwd(), 'uploads', 'avatars');
@@ -24,7 +21,7 @@ export class AvatarStorageService {
     const filename = `${userId}-${Date.now()}${extension}`;
     await writeFile(join(directory, filename), file.buffer);
 
-    return `${this.getBaseUrl()}/uploads/avatars/${filename}`;
+    return `/uploads/avatars/${filename}`;
   }
 
   private getExtension(mimeType: string): string {
@@ -36,17 +33,5 @@ export class AvatarStorageService {
     }
 
     return extension;
-  }
-
-  private getBaseUrl(): string {
-    const configuredUrl = this.configService
-      .get<string>('APP_URL')
-      ?.replace(/\/$/, '');
-    if (configuredUrl) {
-      return configuredUrl;
-    }
-
-    const port = this.configService.get<string>('PORT') ?? '8000';
-    return `http://localhost:${port}`;
   }
 }

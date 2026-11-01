@@ -39,7 +39,7 @@ Feature folders with real logic have their own `CLAUDE.md`: `components/chat`, `
 
 ## Environment
 
-- `NEXT_PUBLIC_API_URL` — API base URL for REST and Socket.IO. Baked in at build time.
+- `NEXT_PUBLIC_API_URL` — API base URL for REST, Socket.IO and upload links (`lib/apiUrl.ts`, `lib/uploads.ts`). Baked in at build time.
 
 ## Rules
 
