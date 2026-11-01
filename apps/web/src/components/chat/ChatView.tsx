@@ -49,6 +49,9 @@ export default function ChatView({
   const {
     messages,
     loading,
+    hasOlderMessages,
+    loadingOlderMessages,
+    loadOlderMessages,
     sendMessage,
     sendVoiceMessage,
     sendMediaFile,
@@ -68,7 +71,7 @@ export default function ChatView({
     unpinMessage,
     cycleNext,
     setIndex,
-  } = usePinnedMessages(chat.id);
+  } = usePinnedMessages(chat, currentUserId);
 
   const replyTo = useSelector(
     (state: RootState) => state.chats.replyToByChatId[chat.id] || null,
@@ -407,6 +410,7 @@ export default function ChatView({
         />
 
         <MessageList
+          chatId={chat.id}
           messages={messages}
           currentUserId={currentUserId}
           loading={loading}
@@ -419,6 +423,9 @@ export default function ChatView({
           highlightedMessageId={highlightedMessageId}
           onReply={handleReply}
           onScrollToMessage={handleScrollToMessage}
+          hasOlderMessages={hasOlderMessages}
+          loadingOlderMessages={loadingOlderMessages}
+          onLoadOlderMessages={loadOlderMessages}
         />
 
         {replyTo && !isSelecting && !editingMessage && (

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
 import { MediaStorageService } from './media-storage.service';
@@ -68,6 +68,7 @@ export class MediaMessagesService {
     replyToMessageId?: string,
   ) {
     await this.chatsService.assertMember(chatId, senderId);
+    await this.assertReplyTarget(chatId, replyToMessageId);
 
     const mediaUrl = await this.mediaStorageService.storeMedia(chatId, file);
 
@@ -107,5 +108,24 @@ export class MediaMessagesService {
         },
       },
     });
+  }
+
+  // Як і для текстових повідомлень: відповідь лише на повідомлення цього ж
+  // чату, інакше прев'ю відповіді показало б повідомлення з чужого чату.
+  private async assertReplyTarget(chatId: string, replyToMessageId?: string) {
+    if (!replyToMessageId) {
+      return;
+    }
+
+    const replyTarget = await this.prisma.message.findUnique({
+      where: { id: replyToMessageId },
+      select: { chatId: true },
+    });
+
+    if (!replyTarget || replyTarget.chatId !== chatId) {
+      throw new BadRequestException(
+        'Reply target message not found in this chat',
+      );
+    }
   }
 }

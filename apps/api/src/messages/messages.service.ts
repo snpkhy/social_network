@@ -6,6 +6,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
+import {
+  DEFAULT_MESSAGE_PAGE_SIZE,
+  GetMessagesQueryDto,
+} from './dto/get-messages-query.dto';
+import { decodeMessageCursor, encodeMessageCursor } from './message-cursor';
 
 type MessageEncryptionPayload = {
   encryptedPayload?: string;
@@ -47,10 +52,17 @@ export class MessagesService {
     lastSeen: true,
   } as const;
 
+  // Шифровані поля потрібні, щоб клієнт розшифрував прев'ю відповіді, коли
+  // повідомлення-ціль ще не завантажене (історія посторінкова).
   private readonly replyPreviewSelect = {
     id: true,
+    chatId: true,
     senderId: true,
     text: true,
+    encryptedPayload: true,
+    encryptionIv: true,
+    encryptionVersion: true,
+    keyVersion: true,
     voiceUrl: true,
     mediaUrl: true,
     videoUrl: true,
@@ -83,17 +95,43 @@ export class MessagesService {
     private readonly chatsService: ChatsService,
   ) {}
 
-  async getMessages(chatId: string, userId: string) {
+  // Сторінка історії від найновіших до старіших: `(createdAt desc, id desc)`,
+  // `id` розрізняє повідомлення з однаковим `createdAt`.
+  async getMessages(
+    chatId: string,
+    userId: string,
+    { before, limit = DEFAULT_MESSAGE_PAGE_SIZE }: GetMessagesQueryDto = {},
+  ) {
     await this.chatsService.assertMember(chatId, userId);
 
-    return this.prisma.message.findMany({
+    const cursor = before ? decodeMessageCursor(before) : null;
+
+    const rows = await this.prisma.message.findMany({
       where: {
         chatId,
         deletedAt: null,
+        ...(cursor
+          ? {
+              OR: [
+                { createdAt: { lt: cursor.createdAt } },
+                { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+              ],
+            }
+          : {}),
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
       include: this.messageInclude,
     });
+
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    const oldest = items[items.length - 1];
+
+    return {
+      items,
+      nextCursor: hasMore && oldest ? encodeMessageCursor(oldest) : null,
+    };
   }
 
   async createMessage(

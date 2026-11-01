@@ -4,24 +4,77 @@ interface ChatState {
   messagesByChatId: Record<string, any[]>;
   loadingStates: Record<string, boolean>;
   replyToByChatId: Record<string, any | null>;
+  // Курсор наступної (старшої) сторінки історії; `null` — старіших немає.
+  olderCursorByChatId: Record<string, string | null>;
 }
 
 const initialState: ChatState = {
   messagesByChatId: {},
   loadingStates: {},
   replyToByChatId: {},
+  olderCursorByChatId: {},
+};
+
+// Той самий порядок, що й в API: (createdAt, id).
+const compareHistoryOrder = (a: any, b: any) => {
+  const byTime = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  if (byTime !== 0) return byTime;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+};
+
+// Повідомлення старше за найстаріше завантажене, поки є незавантажені сторінки:
+// воно прийде разом зі своєю сторінкою, вставляти його зараз не можна.
+const isBeforeLoadedHistory = (state: ChatState, chatId: string, message: any) => {
+  const chatMessages = state.messagesByChatId[chatId];
+  const oldestLoaded = chatMessages?.[0];
+  return Boolean(
+    state.olderCursorByChatId[chatId] &&
+      oldestLoaded &&
+      compareHistoryOrder(message, oldestLoaded) < 0,
+  );
 };
 
 const chatsSlice = createSlice({
   name: "chats",
   initialState,
   reducers: {
+    // Перша (найновіша) сторінка, від старших до новіших.
     setMessages: (
       state,
-      action: PayloadAction<{ chatId: string; messages: any[] }>,
+      action: PayloadAction<{
+        chatId: string;
+        messages: any[];
+        olderCursor?: string | null;
+      }>,
     ) => {
-      state.messagesByChatId[action.payload.chatId] = action.payload.messages;
-      state.loadingStates[action.payload.chatId] = false;
+      const { chatId, messages, olderCursor = null } = action.payload;
+      // Повідомлення, що прийшли сокетом або були надіслані (оптимістично),
+      // поки сторінка завантажувалась, лишаються після неї.
+      const pageIds = new Set(messages.map((m) => m.id));
+      const arrivedWhileLoading = (state.messagesByChatId[chatId] ?? []).filter(
+        (m) => !pageIds.has(m.id),
+      );
+      state.messagesByChatId[chatId] = [...messages, ...arrivedWhileLoading];
+      state.olderCursorByChatId[chatId] = olderCursor;
+      state.loadingStates[chatId] = false;
+    },
+    // Старша сторінка, від старших до новіших; дублікати за `id` пропускаються.
+    prependMessages: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        messages: any[];
+        olderCursor: string | null;
+      }>,
+    ) => {
+      const { chatId, messages, olderCursor } = action.payload;
+      const chatMessages = state.messagesByChatId[chatId] ?? [];
+      const loadedIds = new Set(chatMessages.map((m) => m.id));
+      state.messagesByChatId[chatId] = [
+        ...messages.filter((m) => !loadedIds.has(m.id)),
+        ...chatMessages,
+      ];
+      state.olderCursorByChatId[chatId] = olderCursor;
     },
     setLoading: (
       state,
@@ -72,7 +125,13 @@ const chatsSlice = createSlice({
         }
 
         if (tempMsgIndex !== -1) {
-          chatMessages[tempMsgIndex] = message;
+          // Сервер уже повернув це повідомлення (напр. у першій сторінці
+          // історії) — прибираємо оптимістичне замість дубля.
+          if (chatMessages.some((m) => m.id === message.id)) {
+            chatMessages.splice(tempMsgIndex, 1);
+          } else {
+            chatMessages[tempMsgIndex] = message;
+          }
           return;
         }
       }
@@ -117,7 +176,9 @@ const chatsSlice = createSlice({
 
       const existingIndex = chatMessages.findIndex((m) => m.id === message.id);
       if (existingIndex === -1) {
-        chatMessages.push(message);
+        if (!isBeforeLoadedHistory(state, chatId, message)) {
+          chatMessages.push(message);
+        }
         return;
       }
 
@@ -146,6 +207,7 @@ const chatsSlice = createSlice({
 export const {
   setMessages,
   setLoading,
+  prependMessages,
   setReplyToMessage,
   clearReplyToMessage,
   addMessage,
