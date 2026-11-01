@@ -5,6 +5,7 @@ import { Mic, MicOff, Phone, PhoneOff, Volume2 } from "lucide-react";
 import { useCall } from "@/components/call/CallProvider";
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 import { formatDuration } from "@/lib/duration";
 
 export default function AudioCallModal() {
@@ -42,7 +43,7 @@ export default function AudioCallModal() {
             className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center text-3xl font-semibold shadow-inner border-[2px] border-purple-950/30 overflow-hidden ${colorClass}`}
           >
             {peer.avatarUrl?.trim() ? (
-              <img src={peer.avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
+              <img src={resolveUploadUrl(peer.avatarUrl.trim())} alt="" className="w-full h-full object-cover" />
             ) : (
               initials
             )}

@@ -8,6 +8,7 @@ import AvatarUploader from "@/components/settings/componentsForSettings/AvatarUp
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 
 const inputBase =
   "w-full px-4 py-3 rounded-2xl bg-white/60 border border-white/60 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-300/70 focus:border-transparent transition";
@@ -160,7 +161,7 @@ export default function Profile() {
 
   const initials = initialsFromUsername(username || user?.username);
 
-  const avatarDisplayUrl = avatarObjectUrl ?? (!pendingAvatarRemove && savedAvatar ? savedAvatar : null);
+  const avatarDisplayUrl = avatarObjectUrl ?? (!pendingAvatarRemove && savedAvatar ? resolveUploadUrl(savedAvatar) : null);
 
   if (loading && !user) {
     return (

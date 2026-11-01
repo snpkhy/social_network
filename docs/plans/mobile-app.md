@@ -26,7 +26,7 @@ Related context: [`apps/client/AGENTS.md`](../../apps/client/AGENTS.md), [`apps/
 | SMS verification before register | API yes, flow **no** | Twilio Verify in `auth/`, but `register` does not check it and web never calls it → A3 |
 | Swappable SMS provider | DI token yes, dev provider **no** | `PHONE_VERIFICATION_SERVICE` in `auth.module.ts` → only `TwilioVerifyService`, which always calls Twilio; `.env.example` and CI use dummy Twilio values → A3 |
 | Chat key envelopes of older key versions | **no** | `ChatsService.getChatInclude` returns only the newest envelope (`take: 1`), so `resolveChatKey` cannot open messages of an older `keyVersion` after a page reload or on a new device — already a bug today → A6a |
-| Upload URLs that work from a phone | **no** | the 4 `*-storage.service.ts` store absolute `APP_URL` URLs (default `http://localhost:8000`) in the database → A9 |
+| Upload URLs that work from a phone | yes | the 4 `*-storage.service.ts` store `/uploads/...` paths relative to the API; web resolves them in `apps/web/src/lib/uploads.ts` (`resolveUploadUrl`) → A9 |
 | Recordings playable on iOS | **no** | `useVoiceRecorder.ts` / `useVideoRecorder.ts` prefer WebM (Chrome, Firefox); iOS `AVFoundation` (`expo-audio`, `expo-video`) cannot play WebM → S9 |
 | Redux state | yes, platform-agnostic | `apps/web/src/store/{chats,pinned,selection,settings,sidebar}Slice.ts` |
 | Chat hooks | yes, platform-agnostic | `apps/web/src/hooks/{useChatMessages,useMessageHistory,useMessageSubscriptions,usePinnedMessages,useSocket}.ts` |
@@ -250,7 +250,7 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 | A6c | `PUT /users/me/encryption-key` refuses to overwrite an existing key and checks the fingerprint. **Merge only after S8b is in production** — before that, today's web in a new browser has no way to restore and would be locked out of encryption | `apps/api/src/users/*` | — | S8b in production | 1 |
 | A7 | TURN server (coturn) + ICE servers delivered to clients via env/endpoint | `docker/`, `apps/api/src/calls/*` | — | — | 4–6 |
 | A8 | Move country detection to the API (`GET /location/country`); today's web switches to it | `apps/api`, `apps/web/src/app/api/location/country`, `apps/web/src/lib/phone/detectCountry.ts` | the Next.js route handler | — | 1–2 |
-| A9 | **[independent]** Store upload paths relative to the API (`/uploads/...`) instead of absolute `APP_URL` URLs (§3.7); data migration rewrites existing `avatarUrl` / `voiceUrl` / `videoUrl` / `mediaUrl`; today's web resolves them against `NEXT_PUBLIC_API_URL` | `apps/api/src/{users,voice-messages,video-messages,media-messages}/*-storage.service.ts`, `apps/api/prisma/`, `apps/web` (one `resolveUploadUrl` helper) | — | — | 2–4 |
+| A9 ✅ | **[independent]** Store upload paths relative to the API (`/uploads/...`) instead of absolute `APP_URL` URLs (§3.7); data migration rewrites existing `avatarUrl` / `voiceUrl` / `videoUrl` / `mediaUrl`; today's web resolves them against `NEXT_PUBLIC_API_URL` | `apps/api/src/{users,voice-messages,video-messages,media-messages}/*-storage.service.ts`, `apps/api/prisma/`, `apps/web` (one `resolveUploadUrl` helper) | — | — | 2–4 |
 
 ### Phase 2 — Shared core package (today's web keeps working after every task)
 
@@ -371,6 +371,7 @@ Open:
 
 Newest first. Date — who — task: done / next / blocked.
 
+- 2026-10-31 — Vitalii + Claude — A9: upload services store `/uploads/...` paths relative to the API (no more `APP_URL` / `localhost:${PORT}`); data migration `20261031120000_relative_upload_urls` rewrites absolute `avatarUrl` / `mediaUrl` / `voiceUrl` / `videoUrl` values whose path belongs to the row (avatar of that user, file of that chat), leaves the rest; web resolves them with `resolveUploadUrl` and still accepts absolute URLs. Deploy API and web together. Next: M7–M9 can use relative paths. Blocked: —.
 - 2026-10-31 — Vitalii + Claude — M0 ✅: `apps/mobile` renamed to `apps/client` with `git mv`; workspace / Nx project `client`, root scripts `pnpm client` / `client:ios` / `client:android`, CI job and `ci-changes.sh` output `client`, label `area: client`, commit scope `client`, Docker and docs paths. App behaviour unchanged; `app.json` `name` / `slug` stay `mobile` until M2 sets the app name. Next: M1 (needs P4, S1).
 - 2026-10-31 — Vitalii + Claude — A1 ✅: `X-Client: mobile` login / register return `{ accessToken, refreshToken, accessTokenExpiresAt }` with no cookies; refresh takes the token from the body (tokens in the body only then; native without a body token is refused, no cookie fallback); explicit token before cookie in `JwtStrategy` and `SocketAuthService`. Logout with a body token waits for A2. Next: A2 (after A0), A3a. Blocked: —.
 - 2026-10-31 — Vitalii + Claude — A0 ✅: Prisma client regenerated from scratch with Prisma 7.10.1 (adds the `PinnedMessage` unique constraint, drops the unused `query_compiler_bg.*` files); the commit skill now says the client is committed. Review baseline for the first checkpoint: `9f93b35` (merge of the plan PR). Next: A1, A6a, M0, A9, P4. Blocked: —.
