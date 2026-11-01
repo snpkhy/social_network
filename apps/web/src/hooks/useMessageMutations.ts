@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
 import { decryptMessagePayload, encryptMessagePayload, ensureChatKey } from "@/lib/e2ee";
 import { encryptMediaMessage } from "@/lib/audioCrypto";
+import { recordingFileName } from "@/lib/recordingFormat";
 import type { Chat, Message } from "@/types/chat";
 
 type SendMessageOptions = {
@@ -148,6 +149,7 @@ export function useMessageMutations(
           encryptionIv,
           encryptionVersion,
           keyVersion,
+          recordingFileName("voice", blob.type),
         );
       } catch (error) {
         console.error("Failed to send voice message", error);
@@ -197,6 +199,7 @@ export function useMessageMutations(
           encryptionIv,
           encryptionVersion,
           keyVersion,
+          recordingFileName("video", blob.type),
         );
       } catch (error) {
         console.error("Failed to send video message", error);

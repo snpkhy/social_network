@@ -23,6 +23,10 @@
 
 `encryptMediaMessage(blob, key)` / `decryptMediaMessage(...)` — AES-GCM for voice/video blobs (IV as hex). Used by `useMessageMutations` (encrypt before upload) and `useDecryptedMedia` (fetch → decrypt → object URL).
 
+## `recordingFormat.ts`
+
+Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` returns the first type `MediaRecorder` can record: AAC in MP4 / H.264 + AAC in MP4, then plain MP4, then WebM (and Ogg for voice); `undefined` lets the browser choose. `recordingFileName` gives the upload filename for the container (`voice.m4a`, `video.mp4`, `*.webm`, `*.ogg`). `canPlayMediaType` (cached `canPlayType`) and `isUnsupportedMediaError` drive the "can't play on this device" state in the voice/video bubbles. The encrypted upload is still `application/octet-stream` (stored as `.bin`); after decryption `sniffMediaMime` in `audioCrypto.ts` restores the type from magic bytes.
+
 ## `apiUrl.ts` and `uploads.ts` — API URL and upload links
 
 - `API_URL` — `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) without a trailing slash; `api.ts` uses it.

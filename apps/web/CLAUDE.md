@@ -14,7 +14,6 @@ src/
     (main)/home/page.tsx    main messenger screen: chat list + ChatView; subscribes to newChat, userOnline/Offline, chatKeyUpdated, newMessage, messageUpdated
     (main)/settings/page.tsx  settings sections
     (main)/demo/            UI playground
-    api/location/country    route handler: country detection for the phone input
   proxy.ts                  Next.js proxy (middleware): redirects /home and /settings to /auth/login when no auth cookies
   components/               UI by feature: chat, call, auth, settings, home, context-window, modal, online, main, ui
   hooks/                    chat/message/socket/recording logic                → hooks/CLAUDE.md
@@ -32,6 +31,10 @@ Feature folders with real logic have their own `CLAUDE.md`: `components/chat`, `
 2. `hooks/useSocket.ts` — one shared socket.io client per tab, cookies sent with the handshake.
 3. Server data lives in Redux (`chatsSlice`, `pinnedSlice`); hooks fetch via `api`, subscribe to socket events and dispatch.
 4. E2EE happens in the client before anything is sent (`lib/e2ee.ts`, `lib/audioCrypto.ts`).
+
+## Shared code
+
+`@repo/client-core` (`packages/client-core`) is a workspace dependency listed in `next.config.ts` → `transpilePackages`, because it ships TypeScript sources. Logic shared with the Expo app moves there (plan tasks S2–S7).
 
 ## Environment
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import { isMp4MimeType, pickRecordingMimeType } from "@/lib/recordingFormat";
 
 export interface VoiceRecorderReturn {
   isRecording: boolean;
@@ -57,20 +58,11 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      let mimeType = "audio/webm;codecs=opus";
-      if (typeof MediaRecorder.isTypeSupported === "function") {
-        if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
-          mimeType = "audio/webm;codecs=opus";
-        } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
-          mimeType = "audio/mp4"; // Safari fallback
-        } else if (MediaRecorder.isTypeSupported("audio/webm")) {
-          mimeType = "audio/webm";
-        } else if (MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")) {
-          mimeType = "audio/ogg;codecs=opus";
-        }
-      }
-
-      const mediaRecorder = new MediaRecorder(stream, { mimeType });
+      // MP4 (AAC) першим — його грає iOS; WebM/Ogg лише як fallback
+      const mimeType = pickRecordingMimeType("voice");
+      const mediaRecorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
 
       mediaRecorderRef.current = mediaRecorder;
       streamRef.current = stream;
@@ -78,7 +70,7 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
       audioChunksRef.current = [];
       onStopResolverRef.current = null;
 
-      const actualMimeType = mediaRecorder.mimeType || mimeType;
+      const actualMimeType = mediaRecorder.mimeType || mimeType || "audio/webm";
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data && event.data.size > 0) {
@@ -100,8 +92,8 @@ export function useVoiceRecorder(): VoiceRecorderReturn {
         }
       };
 
-      if (actualMimeType.includes("mp4")) {
-        mediaRecorder.start(); // Safari fallback
+      if (isMp4MimeType(actualMimeType)) {
+        mediaRecorder.start(); // Safari's MP4 recorder doesn't like a timeslice
       } else {
         mediaRecorder.start(100); // collect 100ms chunks of data
       }

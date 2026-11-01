@@ -232,9 +232,11 @@ export const api = {
     encryptionIv?: string,
     encryptionVersion?: number,
     keyVersion?: number,
+    /** Extension must match the recorded container, see `recordingFileName`. */
+    fileName = "voice.webm",
   ) {
     const form = new FormData();
-    form.append("file", audioBlob, "voice.webm");
+    form.append("file", audioBlob, fileName);
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
     if (encryptionIv) form.append("encryptionIv", encryptionIv);
@@ -263,9 +265,11 @@ export const api = {
     encryptionIv?: string,
     encryptionVersion?: number,
     keyVersion?: number,
+    /** Extension must match the recorded container, see `recordingFileName`. */
+    fileName = "video.webm",
   ) {
     const form = new FormData();
-    form.append("file", videoBlob, "video.webm");
+    form.append("file", videoBlob, fileName);
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
     if (encryptionIv) form.append("encryptionIv", encryptionIv);
@@ -342,6 +346,15 @@ export const api = {
 
   async unpinMessage(chatId: string, messageId: string) {
     return $api.delete(`/messages/${chatId}/pin/${messageId}`).then((res) => res.data);
+  },
+
+  async getDetectedCountry(refresh: boolean, signal?: AbortSignal) {
+    return $api
+      .get<{ countryCode?: string; detected?: boolean }>("/location/country", {
+        ...(refresh ? { params: { refresh: 1 } } : {}),
+        ...(signal ? { signal } : {}),
+      })
+      .then((res) => res.data);
   },
 };
 
