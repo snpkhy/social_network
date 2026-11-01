@@ -85,4 +85,64 @@ describe('chatsSlice history pages', () => {
 
     expect(ids(state)).toEqual(['m3', 'm4', 'm5']);
   });
+
+  it('keeps messages that arrived while the first page was loading', () => {
+    let state = reducer(
+      undefined,
+      addMessage({
+        chatId: 'chat-1',
+        message: { ...message('temp-1', 6), senderId: 'user-1' },
+      }),
+    );
+    state = reducer(
+      state,
+      addMessage({ chatId: 'chat-1', message: message('m5', 5) }),
+    );
+    state = reducer(
+      state,
+      setMessages({
+        chatId: 'chat-1',
+        messages: [message('m4', 4), message('m5', 5)],
+        olderCursor: 'cursor-1',
+      }),
+    );
+
+    expect(ids(state)).toEqual(['m4', 'm5', 'temp-1']);
+  });
+
+  it('drops the optimistic copy when the server message is already loaded', () => {
+    let state = reducer(
+      undefined,
+      addMessage({ chatId: 'chat-1', message: message('temp-1', 6) }),
+    );
+    state = reducer(
+      state,
+      setMessages({
+        chatId: 'chat-1',
+        messages: [message('m6', 6)],
+        olderCursor: null,
+      }),
+    );
+    state = reducer(
+      state,
+      addMessage({
+        chatId: 'chat-1',
+        message: { ...message('m6', 6), tempId: 'temp-1' },
+      }),
+    );
+
+    expect(ids(state)).toEqual(['m6']);
+  });
+
+  it('breaks createdAt ties by id when deciding what is older than the loaded pages', () => {
+    const state = reducer(
+      withNewestPage('cursor-1'),
+      upsertMessage({
+        chatId: 'chat-1',
+        message: { ...message('m2', 3) },
+      }),
+    );
+
+    expect(ids(state)).toEqual(['m3', 'm4']);
+  });
 });

@@ -22,7 +22,7 @@ export function useChatMessages(
   const isFirstTimeLoading = isLoading === undefined;
   const loading = isFirstTimeLoading || isLoading;
 
-  const history = useMessageHistory(chat, currentUserId, storedMessages);
+  const history = useMessageHistory(chat, currentUserId);
   useMessageSubscriptions(chat, currentUserId);
   const mutations = useMessageMutations(chat, currentUserId, storedMessages);
 

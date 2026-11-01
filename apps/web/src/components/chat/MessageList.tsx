@@ -5,6 +5,7 @@ import MessageBubble from '@/components/chat/MessageBubble';
 import type { Message } from '@/types/chat';
 
 interface MessageListProps {
+  chatId: string;
   messages: Message[];
   currentUserId: string | undefined;
   loading: boolean;
@@ -26,6 +27,7 @@ interface MessageListProps {
 const LOAD_OLDER_THRESHOLD_PX = 200;
 
 export default function MessageList({
+  chatId,
   messages,
   currentUserId,
   loading,
@@ -42,9 +44,13 @@ export default function MessageList({
   loadingOlderMessages = false,
   onLoadOlderMessages,
 }: MessageListProps) {
-  // Чат, для якого вже зробили початковий скрол донизу. Список не
-  // перемонтовується при зміні чату, тож прапорця "перше завантаження" замало.
-  const initialScrollChatIdRef = useRef<string | undefined>(undefined);
+  // Список не перемонтовується при зміні чату, тож початковий скрол донизу
+  // відстежуємо для кожного відкриття чату окремо.
+  const scrolledChatIdRef = useRef<string | null>(null);
+  const renderedChatIdRef = useRef<string | null>(null);
+  // Найстаріше повідомлення, для якого вже пробували автодовантаження: якщо
+  // запит упав, не повторюємо його в циклі, поки користувач не проскролить.
+  const autoFillAttemptRef = useRef<string | undefined>(undefined);
   const prevLengthRef = useRef(0);
   const prevLastIdRef = useRef<string | undefined>(undefined);
   const prevFirstRef = useRef<{ id?: string; chatId?: string }>({});
@@ -65,21 +71,26 @@ export default function MessageList({
     const container = containerRef.current;
     if (!container) return;
 
+    if (renderedChatIdRef.current !== chatId) {
+      renderedChatIdRef.current = chatId;
+      scrolledChatIdRef.current = null;
+      autoFillAttemptRef.current = undefined;
+      prevFirstRef.current = {};
+    }
+
     const prevFirst = prevFirstRef.current;
     const isFirstRenderOfChat =
-      firstMessage !== undefined &&
-      initialScrollChatIdRef.current !== firstMessage.chatId;
+      firstMessage !== undefined && scrolledChatIdRef.current !== chatId;
     const olderPagePrepended =
       !isFirstRenderOfChat &&
       firstMessage !== undefined &&
       prevFirst.id !== undefined &&
       prevFirst.id !== firstMessage.id &&
-      prevFirst.chatId === firstMessage.chatId &&
       messageById.has(prevFirst.id);
 
     if (isFirstRenderOfChat) {
       container.scrollTop = container.scrollHeight;
-      initialScrollChatIdRef.current = firstMessage.chatId;
+      scrolledChatIdRef.current = chatId;
     } else if (olderPagePrepended) {
       const anchor = scrollAnchorRef.current;
       container.scrollTop =
@@ -91,16 +102,21 @@ export default function MessageList({
       scrollHeight: container.scrollHeight,
       scrollTop: container.scrollTop,
     };
-  }, [firstMessage, messageById]);
+  }, [chatId, firstMessage, messageById]);
 
   // Перша сторінка не заповнила екран — скролу немає, тож довантажуємо одразу.
   useEffect(() => {
     const container = containerRef.current;
     if (!container || loading || !hasOlderMessages || loadingOlderMessages) return;
-    if (container.scrollHeight <= container.clientHeight) {
+    const attemptKey = `${chatId}:${firstMessage?.id}`;
+    if (
+      container.scrollHeight <= container.clientHeight &&
+      autoFillAttemptRef.current !== attemptKey
+    ) {
+      autoFillAttemptRef.current = attemptKey;
       onLoadOlderMessages?.();
     }
-  }, [messages, loading, hasOlderMessages, loadingOlderMessages, onLoadOlderMessages]);
+  }, [chatId, firstMessage, loading, hasOlderMessages, loadingOlderMessages, onLoadOlderMessages]);
 
   const handleScroll = () => {
     const container = containerRef.current;

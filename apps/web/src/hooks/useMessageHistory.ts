@@ -32,7 +32,6 @@ async function decryptPage(
 export function useMessageHistory(
   chat: Chat | undefined,
   currentUserId: string | undefined,
-  storedMessages: Message[]
 ) {
   const dispatch = useDispatch();
   const chatId = chat?.id;
@@ -40,6 +39,10 @@ export function useMessageHistory(
   const olderCursor = useSelector((state: RootState) =>
     chatId ? state.chats.olderCursorByChatId[chatId] : undefined,
   );
+  // Курсор з'являється (рядок або null) лише після першої сторінки. Не
+  // дивимося на кількість повідомлень: socket або оптимістичне повідомлення
+  // під час завантаження не має скасовувати першу сторінку.
+  const historyLoaded = olderCursor !== undefined;
   const [loadingOlderChatId, setLoadingOlderChatId] = useState<string | null>(
     null,
   );
@@ -54,7 +57,7 @@ export function useMessageHistory(
     if (!chatId || !currentUserId) {
       return;
     }
-    if (storedMessages.length > 0) {
+    if (historyLoaded) {
       return;
     }
 
@@ -98,7 +101,7 @@ export function useMessageHistory(
     return () => {
       cancelled = true;
     };
-  }, [chatId, currentUserId, dispatch, storedMessages.length]);
+  }, [chatId, currentUserId, dispatch, historyLoaded]);
 
   const loadOlderMessages = () => {
     if (!chatId || !currentUserId || !olderCursor) {

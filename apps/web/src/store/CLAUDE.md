@@ -4,7 +4,7 @@
 
 | Slice | State | Notable reducers |
 |-------|-------|------------------|
-| `chatsSlice` | messages per chat id (oldest → newest, only the loaded pages), loading flags, older-page cursor per chat (`null` = everything loaded), reply target | `setMessages` (newest page + cursor), `prependMessages` (older page, skips known ids), `addMessage` (replaces the optimistic message by `tempId`, ignores duplicates by `id`), `upsertMessage` (ignores unknown messages older than the loaded pages), `removeMessage`, `updateMessageReactions`, `setReplyToMessage` |
+| `chatsSlice` | messages per chat id (oldest → newest, only the loaded pages), loading flags, older-page cursor per chat (`null` = everything loaded), reply target | `setMessages` (newest page + cursor; keeps messages that arrived while it loaded), `prependMessages` (older page, skips known ids), `addMessage` (replaces the optimistic message by `tempId`, or drops it if the server message is already loaded; ignores duplicates by `id`), `upsertMessage` (ignores unknown messages older than the loaded pages), `removeMessage`, `updateMessageReactions`, `setReplyToMessage` |
 | `pinnedSlice` | pinned messages per chat, active pin index | `setPinnedMessages`, `setActiveIndex`, `cycleNextPinned` |
 | `selectionSlice` | multi-select mode and selected message ids | `enterSelectMode`, `toggleSelected`, `clearSelection` |
 | `settingsSlice` | active settings section | `setActiveSection` |

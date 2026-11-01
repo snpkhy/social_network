@@ -5,7 +5,7 @@
 | `useAuth` | Re-export of the `AuthProvider` context hook (current user, login/logout) |
 | `useSocket` | Shared socket.io client (singleton per tab, `withCredentials`) |
 | `useChatMessages` | Composes history + subscriptions + mutations for the open chat |
-| `useMessageHistory` | Loads the newest page of `GET /messages/:chatId` once per chat, decrypts it (incl. reply previews) into `chatsSlice`; `loadOlderMessages()` fetches the next older page with the stored cursor (`hasOlderMessages`, `loadingOlderMessages`) |
+| `useMessageHistory` | Loads the newest page of `GET /messages/:chatId` once per chat (until the chat has a cursor in the store — socket or optimistic messages don't cancel it), decrypts it (incl. reply previews) into `chatsSlice`; `loadOlderMessages()` fetches the next older page with the stored cursor (`hasOlderMessages`, `loadingOlderMessages`) |
 | `useMessageSubscriptions` | `joinChat`, listens to `newMessage`, `messageUpdated`, `messageReactionsUpdated` for the open chat and decrypts |
 | `useMessageMutations` | Send (socket `sendMessage` with `tempId` for optimistic UI), edit, delete, reactions, voice/video upload (encrypted via `encryptMediaForChat`), photo/file upload (not encrypted) |
 | `usePinnedMessages(chat, userId)` | Loads pins and listens to `pinnedMessagesUpdated`; decrypts each pin's message, because a pinned message may be older than the loaded pages |

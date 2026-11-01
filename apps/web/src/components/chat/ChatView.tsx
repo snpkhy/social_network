@@ -409,6 +409,7 @@ export default function ChatView({
         />
 
         <MessageList
+          chatId={chat.id}
           messages={messages}
           currentUserId={currentUserId}
           loading={loading}

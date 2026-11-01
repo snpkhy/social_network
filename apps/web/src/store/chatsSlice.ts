@@ -15,8 +15,12 @@ const initialState: ChatState = {
   olderCursorByChatId: {},
 };
 
-const compareByCreatedAt = (a: any, b: any) =>
-  Date.parse(a.createdAt) - Date.parse(b.createdAt);
+// Той самий порядок, що й в API: (createdAt, id).
+const compareHistoryOrder = (a: any, b: any) => {
+  const byTime = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  if (byTime !== 0) return byTime;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+};
 
 // Повідомлення старше за найстаріше завантажене, поки є незавантажені сторінки:
 // воно прийде разом зі своєю сторінкою, вставляти його зараз не можна.
@@ -26,7 +30,7 @@ const isBeforeLoadedHistory = (state: ChatState, chatId: string, message: any) =
   return Boolean(
     state.olderCursorByChatId[chatId] &&
       oldestLoaded &&
-      compareByCreatedAt(message, oldestLoaded) < 0,
+      compareHistoryOrder(message, oldestLoaded) < 0,
   );
 };
 
@@ -44,7 +48,13 @@ const chatsSlice = createSlice({
       }>,
     ) => {
       const { chatId, messages, olderCursor = null } = action.payload;
-      state.messagesByChatId[chatId] = messages;
+      // Повідомлення, що прийшли сокетом або були надіслані (оптимістично),
+      // поки сторінка завантажувалась, лишаються після неї.
+      const pageIds = new Set(messages.map((m) => m.id));
+      const arrivedWhileLoading = (state.messagesByChatId[chatId] ?? []).filter(
+        (m) => !pageIds.has(m.id),
+      );
+      state.messagesByChatId[chatId] = [...messages, ...arrivedWhileLoading];
       state.olderCursorByChatId[chatId] = olderCursor;
       state.loadingStates[chatId] = false;
     },
@@ -115,7 +125,13 @@ const chatsSlice = createSlice({
         }
 
         if (tempMsgIndex !== -1) {
-          chatMessages[tempMsgIndex] = message;
+          // Сервер уже повернув це повідомлення (напр. у першій сторінці
+          // історії) — прибираємо оптимістичне замість дубля.
+          if (chatMessages.some((m) => m.id === message.id)) {
+            chatMessages.splice(tempMsgIndex, 1);
+          } else {
+            chatMessages[tempMsgIndex] = message;
+          }
           return;
         }
       }

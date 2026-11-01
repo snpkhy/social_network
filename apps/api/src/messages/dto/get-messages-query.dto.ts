@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -15,6 +16,7 @@ export class GetMessagesQueryDto {
   // Непрозорий курсор з `nextCursor` попередньої сторінки.
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(200)
   before?: string;
 

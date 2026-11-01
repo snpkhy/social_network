@@ -6,7 +6,7 @@ import type { RootState } from "@/store/store";
 import { setPinnedMessages, cycleNextPinned, setActiveIndex } from "@/store/pinnedSlice";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
-import { decryptMessagePayload } from "@/lib/e2ee";
+import { decryptMessagePayload, getCachedChat } from "@/lib/e2ee";
 import type { Chat, PinnedMessage } from "@/types/chat";
 
 export function usePinnedMessages(
@@ -24,24 +24,29 @@ export function usePinnedMessages(
 
   // Закріплене повідомлення може бути старшим за завантажені сторінки історії,
   // тож прев'ю розшифровуємо тут, а не беремо зі списку повідомлень.
-  // Лічильник відкидає застарілий результат, якщо новіший список уже прийшов.
-  const storeSequenceRef = useRef(0);
+  // Лічильник (окремий для кожного чату) відкидає застарілий результат, якщо
+  // новіший список для того ж чату вже прийшов.
+  const storeSequenceRef = useRef<Record<string, number>>({});
   const storePinnedMessages = useCallback(
     async (targetChatId: string, pins: PinnedMessage[]) => {
-      const sequence = ++storeSequenceRef.current;
-      const chatMeta = chatRef.current;
-      const decryptedPins =
-        chatMeta && currentUserId
-          ? await Promise.all(
-              pins.map(async (pin) => ({
-                ...pin,
-                message: pin.message
-                  ? await decryptMessagePayload(chatMeta, pin.message, currentUserId)
-                  : pin.message,
-              })),
-            )
-          : pins;
-      if (sequence === storeSequenceRef.current) {
+      const sequence = (storeSequenceRef.current[targetChatId] ?? 0) + 1;
+      storeSequenceRef.current[targetChatId] = sequence;
+      // Відповідь може прийти вже після переходу в інший чат — ключ беремо
+      // саме для targetChatId, а не для відкритого зараз чату.
+      const chatMeta =
+        getCachedChat(targetChatId) ??
+        (chatRef.current?.id === targetChatId ? chatRef.current : targetChatId);
+      const decryptedPins = currentUserId
+        ? await Promise.all(
+            pins.map(async (pin) => ({
+              ...pin,
+              message: pin.message
+                ? await decryptMessagePayload(chatMeta, pin.message, currentUserId)
+                : pin.message,
+            })),
+          )
+        : pins;
+      if (sequence === storeSequenceRef.current[targetChatId]) {
         dispatch(setPinnedMessages({ chatId: targetChatId, pinnedMessages: decryptedPins }));
       }
     },

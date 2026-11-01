@@ -242,11 +242,14 @@ describe('GET /messages/:chatId history pagination (e2e)', () => {
     },
   );
 
-  it('rejects a malformed cursor', async () => {
-    await http()
-      .get(`/messages/${chatId}`)
-      .query({ before: 'not-a-cursor' })
-      .set('x-test-user', memberId)
-      .expect(400);
-  });
+  it.each([['not-a-cursor'], ['']])(
+    'rejects a malformed cursor %j',
+    async (before) => {
+      await http()
+        .get(`/messages/${chatId}`)
+        .query({ before })
+        .set('x-test-user', memberId)
+        .expect(400);
+    },
+  );
 });
