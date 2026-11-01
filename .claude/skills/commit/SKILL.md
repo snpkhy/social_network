@@ -43,7 +43,7 @@ Edge cases:
 Optional but preferred. One lowercase word or kebab-case. Choose the **narrowest** scope that covers the whole commit:
 
 - **Feature/domain** (preferred when the change is about one feature): `auth`, `chat`, `messages`, `calls`, `users`, `media`, `voice-messages`, `video-messages`, `realtime`, `pinning`, ...
-- **App/package** (when the change is app-wide or not feature-specific): `api`, `web`, `mobile`, `types`, `ui`, `e2e`
+- **App/package** (when the change is app-wide or not feature-specific): `api`, `web`, `client`, `types`, `ui`, `e2e`
 - **Infra:** `deps`, `deps-dev`, `ci`, `docker`, `prisma`
 
 If a commit truly spans several unrelated scopes, it is probably two commits — or omit the scope.
@@ -70,7 +70,7 @@ Add a body when the *why* is not obvious from the subject. Wrap at ~72 columns, 
 
 1. `git status` and `git diff` (plus `git diff --staged`) — read the actual changes before writing anything.
 2. Group changes into logical commits. One commit = one reason to change. Unrelated changes (e.g. a bug fix noticed while building a feature) go in separate commits; stage with `git add <paths>` or `git add -p`.
-3. Never commit `.env*` files (except `.env.example`), secrets, `node_modules`, build output, or generated Prisma client (`apps/api/src/generated/`). If you see one staged, stop and tell the user.
+3. Never commit `.env*` files (except `.env.example`), secrets, `node_modules` or build output. If you see one staged, stop and tell the user. The generated Prisma client (`apps/api/src/generated/prisma`) **is** committed: regenerate it with `pnpm exec prisma generate` in the same commit as the schema change, never edit it by hand.
 4. **Update docs in the same commit.** If the change adds/removes/renames a module, route, socket event, slice, hook or Prisma model/field, changes a flow, or adds an env var or convention, update the nearest `CLAUDE.md` (and the root one for cross-cutting changes) per "Keeping CLAUDE.md files up to date" in the root `CLAUDE.md`. Stage it with the code. If you created a new `CLAUDE.md` or a new skill in `.claude/skills/`, run `scripts/sync-agent-context.sh` and stage the symlinks it creates. If the change touches auth, uploads, socket handlers, raw SQL, access checks or crypto, run `project-security-review` on those files before committing.
 5. Write the message using a heredoc so the formatting survives:
    ```bash

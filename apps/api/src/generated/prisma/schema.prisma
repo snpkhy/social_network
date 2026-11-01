@@ -194,6 +194,7 @@ model PinnedMessage {
   pinner  User    @relation("PinnedByRelation", fields: [pinnedBy], references: [id], onDelete: Cascade)
   forUser User?   @relation("PinnedForUserRelation", fields: [forUserId], references: [id], onDelete: Cascade)
 
+  @@unique([chatId, messageId, forUserId])
   @@index([chatId, pinnedAt])
   @@index([chatId, forUserId])
 }

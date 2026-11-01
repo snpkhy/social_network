@@ -66,6 +66,7 @@ describe('AuthController', () => {
 
     const result = await controller.register(
       { phone: '+380501112233', username: 'alice', password: 'StrongPass123' },
+      { headers: {} } as any,
       response,
     );
 
@@ -83,8 +84,89 @@ describe('AuthController', () => {
 
   it('rejects refresh when the refresh cookie is missing', async () => {
     await expect(
-      controller.refresh({ cookies: {} } as any, { cookie: jest.fn() } as any),
+      controller.refresh(
+        {},
+        { headers: {}, cookies: {} } as any,
+        { cookie: jest.fn() } as any,
+      ),
     ).rejects.toBeInstanceOf(HttpException);
+  });
+
+  it('returns tokens in the body and sets no cookies for native clients', async () => {
+    authService.login.mockResolvedValue({
+      message: 'Login successful',
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+      user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
+    });
+
+    const result = await controller.login(
+      { phone: '+380501112233', password: 'StrongPass123' },
+      { headers: { 'x-client': 'mobile' } } as any,
+      { cookie: jest.fn() } as any,
+    );
+
+    expect(authCookieService.setAuthCookies).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      message: 'Login successful',
+      user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+  });
+
+  it('refreshes from the body token only, ignoring the cookie', async () => {
+    const tokens = {
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    };
+    authService.refresh.mockResolvedValue(tokens);
+
+    const result = await controller.refresh(
+      { refreshToken: 'body-refresh' },
+      { headers: {}, cookies: { refresh_token: 'cookie-refresh' } } as any,
+      { cookie: jest.fn() } as any,
+    );
+
+    expect(authService.refresh).toHaveBeenCalledWith('body-refresh');
+    expect(authCookieService.setAuthCookies).not.toHaveBeenCalled();
+    expect(result).toEqual({ message: 'Refreshed', ...tokens });
+  });
+
+  it('never returns tokens in the body for a cookie refresh', async () => {
+    authService.refresh.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+    const response = { cookie: jest.fn() } as any;
+
+    const result = await controller.refresh(
+      {},
+      { headers: {}, cookies: { refresh_token: 'cookie-refresh' } } as any,
+      response,
+    );
+
+    expect(authService.refresh).toHaveBeenCalledWith('cookie-refresh');
+    expect(authCookieService.setAuthCookies).toHaveBeenCalled();
+    expect(result).toEqual({ message: 'Refreshed' });
+  });
+
+  it('does not fall back to the cookie for a native client without a body token', async () => {
+    await expect(
+      controller.refresh(
+        {},
+        {
+          headers: { 'x-client': 'mobile' },
+          cookies: { refresh_token: 'cookie-refresh' },
+        } as any,
+        { cookie: jest.fn() } as any,
+      ),
+    ).rejects.toBeInstanceOf(HttpException);
+    expect(authService.refresh).not.toHaveBeenCalled();
   });
 
   it('clears auth cookies on logout', () => {
