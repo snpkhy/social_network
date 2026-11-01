@@ -58,8 +58,8 @@ reviews:
         never log keys or decrypted content.
         Avoid tight coupling between frontend and backend contracts.
 
-    # MOBILE — Expo / React Native
-    - path: "apps/mobile/**"
+    # CLIENT — Expo / React Native app (iOS, Android, web)
+    - path: "apps/client/**"
       instructions: >
         This is a React Native mobile application using Expo.
         Use functional components and modern React hooks.

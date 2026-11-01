@@ -55,7 +55,7 @@ services:
       - api_root_nm:/app/node_modules
       - api_web_nm:/app/apps/web/node_modules
       - api_api_nm:/app/apps/api/node_modules
-      - api_mobile_nm:/app/apps/mobile/node_modules
+      - api_client_nm:/app/apps/client/node_modules
       - api_ui_nm:/app/packages/ui/node_modules
       - api_eslint_nm:/app/packages/eslint-config/node_modules
       - api_types_nm:/app/packages/types/node_modules
@@ -85,7 +85,7 @@ services:
       - web_root_nm:/app/node_modules
       - web_web_nm:/app/apps/web/node_modules
       - web_api_nm:/app/apps/api/node_modules
-      - web_mobile_nm:/app/apps/mobile/node_modules
+      - web_client_nm:/app/apps/client/node_modules
       - web_ui_nm:/app/packages/ui/node_modules
       - web_eslint_nm:/app/packages/eslint-config/node_modules
       - web_types_nm:/app/packages/types/node_modules
@@ -99,14 +99,14 @@ volumes:
   api_root_nm:
   api_web_nm:
   api_api_nm:
-  api_mobile_nm:
+  api_client_nm:
   api_ui_nm:
   api_eslint_nm:
   api_types_nm:
   web_root_nm:
   web_web_nm:
   web_api_nm:
-  web_mobile_nm:
+  web_client_nm:
   web_ui_nm:
   web_eslint_nm:
   web_types_nm:

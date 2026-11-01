@@ -24,7 +24,11 @@ export class AuthTokensService {
       }),
     ]);
 
-    return { accessToken, refreshToken };
+    // exp береться з самого токена, щоб клієнт оновлював його за тим самим часом, що й сервер.
+    const { exp } = this.jwtService.decode<{ exp: number }>(accessToken);
+    const accessTokenExpiresAt = new Date(exp * 1000).toISOString();
+
+    return { accessToken, refreshToken, accessTokenExpiresAt };
   }
 
   async verifyAccessToken(token: string): Promise<AuthTokenPayload> {

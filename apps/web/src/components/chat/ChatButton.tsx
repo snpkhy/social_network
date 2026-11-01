@@ -2,6 +2,7 @@
 
 import { getAvatarColorClass } from "@/lib/avatarColors";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 import StatusOrb from "@/components/online/StatusOrb";
 import type { Chat, ChatMember } from "@/types/chat";
 
@@ -71,7 +72,7 @@ export default function ChatButton({
           >
             {otherMember?.user?.avatarUrl?.trim() ? (
               <img
-                src={otherMember.user.avatarUrl.trim()}
+                src={resolveUploadUrl(otherMember.user.avatarUrl.trim())}
                 alt=""
                 className="w-full h-full object-cover"
               />

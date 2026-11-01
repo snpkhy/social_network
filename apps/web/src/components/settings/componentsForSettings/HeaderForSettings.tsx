@@ -4,6 +4,7 @@ import { ArrowLeft, Settings } from "lucide-react";
 import { useSettingsChrome } from "@/components/settings/SettingsChromeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 
 export default function HeaderForSettings() {
     const { onMobileBack, mobileSectionTitle } = useSettingsChrome();
@@ -33,7 +34,7 @@ export default function HeaderForSettings() {
             </div>
             <div className="hidden sm:flex w-11 h-11 rounded-full overflow-hidden bg-linear-to-br from-violet-400 to-rose-400 items-center justify-center text-white text-sm font-semibold shadow-md shrink-0">
                 {avatar ? (
-                    <img src={avatar} alt="" className="w-full h-full object-cover" />
+                    <img src={resolveUploadUrl(avatar)} alt="" className="w-full h-full object-cover" />
                 ) : (
                     initials
                 )}

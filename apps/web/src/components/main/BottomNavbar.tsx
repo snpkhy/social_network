@@ -8,6 +8,7 @@ import { Brain, Phone, Settings, User } from "lucide-react";
 import { Tab } from "@/types/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 import { api } from "@/lib/api";
 
 interface ButtomNavbarProps {
@@ -116,7 +117,7 @@ export default function ButtomNavbar({
       <Link href="/home" className="relative shrink-0" title="Профіль">
         <div className="w-9 h-9 rounded-full bg-linear-to-br from-violet-400 to-rose-400 overflow-hidden shadow-lg border-2 border-white flex items-center justify-center text-[10px] font-bold text-white">
           {avatar ? (
-            <img src={avatar} alt="" className="w-full h-full object-cover" />
+            <img src={resolveUploadUrl(avatar)} alt="" className="w-full h-full object-cover" />
           ) : (
             initials
           )}
