@@ -17,8 +17,20 @@ import { AuthService } from './auth.service';
 import { RateLimitGuard } from './rate-limit.guard';
 import { PhoneStartDto } from './dto/phone-start.dto';
 import { PhoneVerifyDto } from './dto/phone-verify.dto';
+import { RefreshDto } from './dto/refresh.dto';
 import type { AuthenticatedRequest } from './auth.types';
 import { AuthCookieService } from './auth-cookie.service';
+
+type AuthSessionResult<TUser> = {
+  message: string;
+  user: TUser;
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: string;
+};
+
+const isNativeClient = (req: AuthenticatedRequest) =>
+  req.headers['x-client'] === 'mobile';
 
 const formatValidationErrors = (errors: ValidationError[]) => {
   const messages =
@@ -83,11 +95,11 @@ export class AuthController {
   )
   async register(
     @Body() dto: RegisterDto,
+    @Request() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.register(dto);
-    this.authCookieService.setAuthCookies(res, result);
-    return { message: result.message, user: result.user };
+    return this.respondWithSession(req, res, result);
   }
 
   @Post('login')
@@ -101,21 +113,44 @@ export class AuthController {
   )
   async login(
     @Body() dto: LoginDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const result = await this.authService.login(dto);
-    this.authCookieService.setAuthCookies(res, result);
-    return { message: result.message, user: result.user };
-  }
-
-  @Post('refresh')
-  async refresh(
     @Request() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const refreshToken = req.cookies?.['refresh_token'];
+    const result = await this.authService.login(dto);
+    return this.respondWithSession(req, res, result);
+  }
 
-    if (!refreshToken) {
+  @Post('refresh')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      exceptionFactory: formatValidationErrors,
+    }),
+  )
+  async refresh(
+    @Body() dto: RefreshDto,
+    @Request() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Токен у тілі → використовуємо лише його, cookie не чіпаємо, токени повертаємо в тілі.
+    if (dto.refreshToken) {
+      const tokens = await this.authService.refresh(dto.refreshToken);
+      return { message: 'Refreshed', ...tokens };
+    }
+
+    // Нативний клієнт не повинен оновлюватися через cookie з системного cookie jar.
+    if (isNativeClient(req)) {
+      throw new HttpException(
+        'Native clients must send refreshToken in the body',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    // Cookie-запит ніколи не отримує токени в тілі: XSS на вебі не зможе їх витягнути.
+    const refreshToken: unknown = req.cookies?.['refresh_token'];
+
+    if (typeof refreshToken !== 'string') {
       throw new HttpException(
         'No refresh token provided',
         HttpStatus.UNAUTHORIZED,
@@ -131,5 +166,26 @@ export class AuthController {
   logout(@Res({ passthrough: true }) res: Response) {
     this.authCookieService.clearAuthCookies(res);
     return { message: 'Logged out' };
+  }
+
+  // Нативні клієнти (X-Client: mobile) отримують токени в тілі і жодних cookie:
+  // системний cookie jar iOS/Android інакше надсилав би їх з кожним запитом.
+  private respondWithSession<TUser>(
+    req: AuthenticatedRequest,
+    res: Response,
+    result: AuthSessionResult<TUser>,
+  ) {
+    if (isNativeClient(req)) {
+      return {
+        message: result.message,
+        user: result.user,
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        accessTokenExpiresAt: result.accessTokenExpiresAt,
+      };
+    }
+
+    this.authCookieService.setAuthCookies(res, result);
+    return { message: result.message, user: result.user };
   }
 }
