@@ -2,6 +2,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { SocketAuthService } from './socket-auth.service';
 import type { AuthTokensService } from './auth-tokens.service';
 import type { SocketWithUser } from './auth.types';
+import type { Server } from 'socket.io';
 
 describe('SocketAuthService', () => {
   let verifyAccessToken: jest.Mock;
@@ -28,6 +29,7 @@ describe('SocketAuthService', () => {
       toUser: (payload: { sub: string; phone: string }) => ({
         id: payload.sub,
         phone: payload.phone,
+        sessionId: 'session-1',
       }),
     } as unknown as AuthTokensService);
   });
@@ -72,5 +74,40 @@ describe('SocketAuthService', () => {
     await expect(service.authenticate(socket({}))).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  it('handshake middleware passes a valid token through', async () => {
+    const next = jest.fn();
+    const client = socket({ auth: { token: 'explicit' } });
+
+    await service.handshakeMiddleware(client, next);
+
+    expect(next).toHaveBeenCalledWith();
+    expect(client.data.user?.id).toBe('user-of-explicit');
+  });
+
+  it('handshake middleware reports a failed handshake as a 401 connect error', async () => {
+    const next = jest.fn();
+    verifyAccessToken.mockRejectedValueOnce(new Error('jwt expired'));
+
+    await service.handshakeMiddleware(
+      socket({ auth: { token: 'expired' } }),
+      next,
+    );
+
+    const [error] = next.mock.calls[0] as [Error & { data?: unknown }];
+    expect(error.message).toBe('Unauthorized');
+    expect(error.data).toEqual({ status: 401 });
+  });
+
+  it('registers the handshake middleware once per server', () => {
+    const use = jest.fn();
+    const server = { use } as unknown as Server;
+
+    service.protectServer(server);
+    service.protectServer(server);
+
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(use).toHaveBeenCalledWith(service.handshakeMiddleware);
   });
 });

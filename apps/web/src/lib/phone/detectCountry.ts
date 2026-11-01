@@ -1,3 +1,4 @@
+import { api } from '@/lib/api';
 import { findCountryByCode, DEFAULT_COUNTRY_CODE } from './countries';
 
 const DETECTED_COUNTRY_CACHE_KEY = 'social-network:detected-country-code:v3';
@@ -149,21 +150,7 @@ async function fetchDetectedCountry(refresh = false): Promise<string> {
   const timeout = setTimeout(() => controller.abort(), 3000);
 
   try {
-    const url = refresh ? '/api/location/country?refresh=1' : '/api/location/country';
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-
-    if (!res.ok) {
-      if (storage) writeRetryAt(storage);
-      return DEFAULT_COUNTRY_CODE;
-    }
-
-    const data = (await res.json()) as {
-      countryCode?: string;
-      detected?: boolean;
-    };
+    const data = await api.getDetectedCountry(refresh, controller.signal);
     const code = data.countryCode?.toUpperCase();
     const detected = data.detected === true;
 

@@ -4,7 +4,7 @@
 - `ProtectedRoute` — client-side redirect to `/auth/login` when not authenticated.
 - `register-steps/` — `StepVerification` (code) → `StepPassword` → `SuccessStep`, after the shared phone step. **`StepVerification` is UI-only and does not call `/auth/phone-start` or `/auth/phone-verify`**; registration works without Twilio.
 - `login-steps/` — `StepVerification`, `StepPassword`.
-- `shared/` — `AuthLayout`, `AuthStepper`, `PhoneInputStep`, `CountryCodeSelector` (country detection via `/api/location/country` and `lib/phone`).
+- `shared/` — `AuthLayout`, `AuthStepper`, `PhoneInputStep`, `CountryCodeSelector` (country detection via `lib/phone/detectCountry.ts`: a browser-side lookup on localhost, then the API's `GET /location/country`).
 
 ## Rules
 

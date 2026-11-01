@@ -4,6 +4,7 @@
 
 - `$api` axios instance: `baseURL = API_URL` (from `apiUrl.ts`), `withCredentials: true`.
 - Response interceptor: on 401 (except for `/auth/refresh` itself) it refreshes once, queues parallel failed requests, then retries them. A failed refresh rejects them all.
+- The refresh runs under the Web Lock `social-network:auth-refresh` (`withRefreshLock`), so only one tab refreshes at a time and the next one sends the already rotated cookie. The API rotates the refresh token on every refresh and revokes the whole session when an old one comes back, so two tabs refreshing with the same cookie would log the user out. The refresh call has a 15 s timeout, so a hung request cannot hold the lock for every tab. Never call `/auth/refresh` outside this path.
 - `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Add new endpoints here, typed with `@repo/types` or `types/chat.ts`.
 
 ## `e2ee.ts` — end-to-end encryption
@@ -25,6 +26,10 @@
 
 `encryptMediaMessage(blob, key)` / `decryptMediaMessage(...)` — AES-GCM for voice/video blobs (IV as hex). Used by `useMessageMutations` (encrypt before upload) and `useDecryptedMedia` (fetch → decrypt → object URL).
 
+## `recordingFormat.ts`
+
+Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` returns the first type `MediaRecorder` can record: AAC in MP4 / H.264 + AAC in MP4, then plain MP4, then WebM (and Ogg for voice); `undefined` lets the browser choose. `recordingFileName` gives the upload filename for the container (`voice.m4a`, `video.mp4`, `*.webm`, `*.ogg`). `canPlayMediaType` (cached `canPlayType`) and `isUnsupportedMediaError` drive the "can't play on this device" state in the voice/video bubbles. The encrypted upload is still `application/octet-stream` (stored as `.bin`); after decryption `sniffMediaMime` in `audioCrypto.ts` restores the type from magic bytes.
+
 ## `apiUrl.ts` and `uploads.ts` — API URL and upload links
 
 - `API_URL` — `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) without a trailing slash; `api.ts` uses it.
@@ -32,7 +37,7 @@
 
 ## Other utilities
 
-`messageUtils.ts` (previews, grouping), `duration.ts`, `lastSeen.ts`, `userDisplay.ts`, `avatarColors.ts`, `emoji.ts`, `phone/` (country detection, formatting), `validators/` (form validation).
+`messageDecryption.ts` (`decryptMessageWithReplyPreview` — message + its encrypted reply quote, used for history pages and socket messages), `messageUtils.ts` (previews, grouping), `duration.ts`, `lastSeen.ts`, `userDisplay.ts`, `avatarColors.ts`, `emoji.ts`, `phone/` (country detection, formatting), `validators/` (form validation).
 
 ## Rules
 

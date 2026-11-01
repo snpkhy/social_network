@@ -12,6 +12,7 @@ import {
   withRekeyRetry,
 } from "@/lib/e2ee";
 import { encryptMediaMessage } from "@/lib/audioCrypto";
+import { recordingFileName } from "@/lib/recordingFormat";
 import type { Chat, Message } from "@/types/chat";
 
 type SendMessageOptions = {
@@ -251,6 +252,7 @@ export function useMessageMutations(
           encryptionIv,
           encryptionVersion,
           keyVersion,
+          recordingFileName("voice", blob.type),
         );
       };
       try {
@@ -302,6 +304,7 @@ export function useMessageMutations(
           encryptionIv,
           encryptionVersion,
           keyVersion,
+          recordingFileName("video", blob.type),
         );
       };
       try {

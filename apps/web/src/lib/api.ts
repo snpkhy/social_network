@@ -1,7 +1,7 @@
 import axios from "axios";
 import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
 import { API_URL } from "./apiUrl";
-import type { MyChatKeyEnvelope } from "@/types/chat";
+import type { MessagePage, MyChatKeyEnvelope } from "@/types/chat";
 
 const $api = axios.create({
   baseURL: API_URL,
@@ -16,6 +16,19 @@ let failedQueue: Array<{
   resolve: (value?: any) => void;
   reject: (reason?: any) => void;
 }> = [];
+
+// Refresh token ротується при кожному refresh, а повтор старого відкликає сесію.
+// Вкладки ділять одну cookie, тож дві одночасні спроби з різних вкладок виглядали б
+// як повтор. Web Locks пропускає по одній: друга вкладка чекає й надсилає вже нову cookie.
+const REFRESH_LOCK = "social-network:auth-refresh";
+
+export const withRefreshLock = <T>(refresh: () => Promise<T>): Promise<T> => {
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    return refresh();
+  }
+  // lib.dom типізує результат як Promise<Promise<T>>, хоча request чекає на проміс колбека.
+  return navigator.locks.request(REFRESH_LOCK, refresh) as Promise<T>;
+};
 
 const processQueue = (error: any) => {
   failedQueue.forEach((prom) => {
@@ -57,7 +70,10 @@ $api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        await $api.post("/auth/refresh");
+        // Таймаут, бо замок тримається весь запит: завислий refresh інакше блокував би всі вкладки.
+        await withRefreshLock(() =>
+          $api.post("/auth/refresh", undefined, { timeout: 15_000 }),
+        );
 
         processQueue(null);
         return $api(originalRequest);
@@ -150,8 +166,15 @@ export const api = {
     return $api.post(`/chats/${chatId}/read`).then((res) => res.data);
   },
 
-  async getMessages(chatId: string) {
-    return $api.get(`/messages/${chatId}`).then((res) => res.data);
+  // Сторінка історії: `items` від найновіших до старіших, `nextCursor` —
+  // для наступної (старшої) сторінки або `null`, якщо старіших немає.
+  async getMessages(
+    chatId: string,
+    params: { before?: string; limit?: number } = {},
+  ): Promise<MessagePage> {
+    return $api
+      .get(`/messages/${chatId}`, { params })
+      .then((res) => res.data);
   },
 
   async toggleMessageReaction(messageId: string, emoji: string) {
@@ -235,9 +258,11 @@ export const api = {
     encryptionIv?: string,
     encryptionVersion?: number,
     keyVersion?: number,
+    /** Extension must match the recorded container, see `recordingFileName`. */
+    fileName = "voice.webm",
   ) {
     const form = new FormData();
-    form.append("file", audioBlob, "voice.webm");
+    form.append("file", audioBlob, fileName);
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
     if (encryptionIv) form.append("encryptionIv", encryptionIv);
@@ -266,9 +291,11 @@ export const api = {
     encryptionIv?: string,
     encryptionVersion?: number,
     keyVersion?: number,
+    /** Extension must match the recorded container, see `recordingFileName`. */
+    fileName = "video.webm",
   ) {
     const form = new FormData();
-    form.append("file", videoBlob, "video.webm");
+    form.append("file", videoBlob, fileName);
     form.append("durationMs", String(durationMs));
     form.append("tempId", tempId);
     if (encryptionIv) form.append("encryptionIv", encryptionIv);
@@ -345,6 +372,15 @@ export const api = {
 
   async unpinMessage(chatId: string, messageId: string) {
     return $api.delete(`/messages/${chatId}/pin/${messageId}`).then((res) => res.data);
+  },
+
+  async getDetectedCountry(refresh: boolean, signal?: AbortSignal) {
+    return $api
+      .get<{ countryCode?: string; detected?: boolean }>("/location/country", {
+        ...(refresh ? { params: { refresh: 1 } } : {}),
+        ...(signal ? { signal } : {}),
+      })
+      .then((res) => res.data);
   },
 };
 

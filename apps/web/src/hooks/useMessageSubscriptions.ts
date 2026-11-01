@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { addMessage, updateMessageReactions, upsertMessage, removeMessage } from "@/store/chatsSlice";
 import { useSocket } from "@/hooks/useSocket";
-import { decryptMessagePayload, primeChatEncryption } from "@/lib/e2ee";
+import { primeChatEncryption } from "@/lib/e2ee";
+import { decryptMessageWithReplyPreview } from "@/lib/messageDecryption";
 import type { Chat, Message } from "@/types/chat";
 
 type MessageReactionsUpdatedPayload = {
@@ -35,7 +36,7 @@ export function useMessageSubscriptions(
         return;
       }
 
-      void decryptMessagePayload(chat, message, currentUserId).then(
+      void decryptMessageWithReplyPreview(chat, message, currentUserId).then(
         (decryptedMessage) => {
           dispatch(addMessage({ chatId, message: decryptedMessage }));
         },
@@ -73,7 +74,7 @@ export function useMessageSubscriptions(
         return;
       }
 
-      void decryptMessagePayload(chat, message, currentUserId).then(
+      void decryptMessageWithReplyPreview(chat, message, currentUserId).then(
         (decryptedMessage) => {
           dispatch(
             upsertMessage({

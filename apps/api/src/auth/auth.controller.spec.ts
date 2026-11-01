@@ -11,6 +11,7 @@ describe('AuthController', () => {
     login: jest.Mock;
     register: jest.Mock;
     refresh: jest.Mock;
+    logout: jest.Mock;
     phoneStart: jest.Mock;
     phoneVerify: jest.Mock;
   };
@@ -24,6 +25,7 @@ describe('AuthController', () => {
       login: jest.fn(),
       register: jest.fn(),
       refresh: jest.fn(),
+      logout: jest.fn(),
       phoneStart: jest.fn(),
       phoneVerify: jest.fn(),
     };
@@ -131,7 +133,10 @@ describe('AuthController', () => {
       { cookie: jest.fn() } as any,
     );
 
-    expect(authService.refresh).toHaveBeenCalledWith('body-refresh');
+    expect(authService.refresh).toHaveBeenCalledWith('body-refresh', {
+      platform: 'web',
+      deviceName: null,
+    });
     expect(authCookieService.setAuthCookies).not.toHaveBeenCalled();
     expect(result).toEqual({ message: 'Refreshed', ...tokens });
   });
@@ -150,7 +155,10 @@ describe('AuthController', () => {
       response,
     );
 
-    expect(authService.refresh).toHaveBeenCalledWith('cookie-refresh');
+    expect(authService.refresh).toHaveBeenCalledWith(
+      'cookie-refresh',
+      expect.objectContaining({ platform: 'web' }),
+    );
     expect(authCookieService.setAuthCookies).toHaveBeenCalled();
     expect(result).toEqual({ message: 'Refreshed' });
   });
@@ -169,12 +177,88 @@ describe('AuthController', () => {
     expect(authService.refresh).not.toHaveBeenCalled();
   });
 
-  it('clears auth cookies on logout', () => {
+  it('passes the client platform and User-Agent to the session on login', async () => {
+    authService.login.mockResolvedValue({
+      message: 'Login successful',
+      accessToken: 'a',
+      refreshToken: 'r',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+      user: { id: 'user-1' },
+    });
+
+    await controller.login(
+      { phone: '+380501112233', password: 'StrongPass123' },
+      {
+        headers: { 'x-client': 'mobile', 'user-agent': 'x'.repeat(300) },
+      } as any,
+      { cookie: jest.fn() } as any,
+    );
+
+    expect(authService.login).toHaveBeenCalledWith(expect.anything(), {
+      platform: 'mobile',
+      deviceName: 'x'.repeat(255),
+    });
+  });
+
+  it('revokes the cookie session and clears auth cookies on web logout', async () => {
     const response = {
       clearCookie: jest.fn(),
     } as any;
 
-    expect(controller.logout(response)).toEqual({ message: 'Logged out' });
+    await expect(
+      controller.logout(
+        {},
+        { headers: {}, cookies: { refresh_token: 'cookie-refresh' } } as any,
+        response,
+      ),
+    ).resolves.toEqual({ message: 'Logged out' });
+    expect(authService.logout).toHaveBeenCalledWith(
+      'cookie-refresh',
+      expect.objectContaining({ platform: 'web' }),
+    );
     expect(authCookieService.clearAuthCookies).toHaveBeenCalledWith(response);
+  });
+
+  it('clears cookies on web logout even without a refresh cookie', async () => {
+    const response = { clearCookie: jest.fn() } as any;
+
+    await controller.logout({}, { headers: {}, cookies: {} } as any, response);
+
+    expect(authService.logout).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ platform: 'web' }),
+    );
+    expect(authCookieService.clearAuthCookies).toHaveBeenCalledWith(response);
+  });
+
+  it('revokes the body token session and leaves cookies alone', async () => {
+    await expect(
+      controller.logout(
+        { refreshToken: 'body-refresh' },
+        {
+          headers: { 'x-client': 'mobile' },
+          cookies: { refresh_token: 'cookie-refresh' },
+        } as any,
+        { clearCookie: jest.fn() } as any,
+      ),
+    ).resolves.toEqual({ message: 'Logged out' });
+    expect(authService.logout).toHaveBeenCalledWith(
+      'body-refresh',
+      expect.objectContaining({ platform: 'mobile' }),
+    );
+    expect(authCookieService.clearAuthCookies).not.toHaveBeenCalled();
+  });
+
+  it('never revokes a session from the cookie jar of a native client', async () => {
+    await controller.logout(
+      {},
+      {
+        headers: { 'x-client': 'mobile' },
+        cookies: { refresh_token: 'cookie-refresh' },
+      } as any,
+      { clearCookie: jest.fn() } as any,
+    );
+
+    expect(authService.logout).not.toHaveBeenCalled();
   });
 });

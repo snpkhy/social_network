@@ -9,6 +9,20 @@ export class RealtimeService {
     this.servers.add(server);
   }
 
+  // Відкликана сесія не повинна далі отримувати події: сокет автентифікується лише
+  // на handshake, тож без цього він жив би до власного відключення.
+  async disconnectSession(userId: string, sessionId: string): Promise<void> {
+    for (const server of this.servers) {
+      const sockets = await server.in(userId).fetchSockets();
+      for (const socket of sockets) {
+        const data = socket.data as { user?: { sessionId?: string } };
+        if (data.user?.sessionId === sessionId) {
+          socket.disconnect(true);
+        }
+      }
+    }
+  }
+
   emitNewChat(userIds: string[], chat: unknown): void {
     for (const server of this.servers) {
       for (const userId of new Set(userIds)) {

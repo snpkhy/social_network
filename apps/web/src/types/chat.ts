@@ -50,14 +50,25 @@ export interface Message {
 
 export interface MessageReplyPreview {
   id: string;
+  chatId?: string;
   senderId: string;
   text?: string | null;
+  encryptedPayload?: string | null;
+  encryptionIv?: string | null;
+  encryptionVersion?: number;
+  keyVersion?: number;
   voiceUrl?: string | null;
   mediaUrl?: string | null;
   videoUrl?: string | null;
   createdAt: string;
   deletedAt?: string | null;
   sender?: ChatUser;
+}
+
+// Відповідь `GET /messages/:chatId`: `items` від найновіших до старіших.
+export interface MessagePage {
+  items: Message[];
+  nextCursor: string | null;
 }
 
 export interface MessageReaction {

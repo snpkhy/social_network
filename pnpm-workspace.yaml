@@ -23,3 +23,24 @@ packageExtensions:
 overrides:
   body-parser: ^2.4.0
   undici: ^7.30.1
+  # @nestjs/platform-express 11.x pins multer 2.4.0 (GHSA-q7qp-rjg7-q26m, fixed
+  # in 2.5.0). Remove once Nest 11 ships with multer >= 2.5.0 or we move to Nest 12.
+  "@nestjs/platform-express>multer": 2.5.0
+
+# pnpm refuses versions younger than its minimum release age. Expo 58.0.22 (its
+# @expo/cli 58.1.18 drops zod, GHSA-mrhx-c7xc-m3w5) and these companion packages
+# were published on 2026-10-31; exact versions only. Safe to delete this list
+# after 2026-11-02.
+minimumReleaseAgeExclude:
+  - "@expo/cli@58.1.18"
+  - "@expo/config@58.0.10"
+  - "@expo/fingerprint@0.21.8"
+  - "@expo/local-build-cache-provider@58.0.10"
+  - "@expo/log-box@58.0.14"
+  - "@expo/metro-config@58.0.20"
+  - "@expo/prebuild-config@58.0.18"
+  - "@expo/router-server@58.0.20"
+  - "@expo/schema-utils@58.0.3"
+  - babel-preset-expo@58.0.23
+  - expo-modules-core@58.0.29
+  - expo@58.0.22

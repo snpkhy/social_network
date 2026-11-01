@@ -8,11 +8,14 @@ import { JwtStrategy } from './jwt.strategy';
 import { JwtAuthGuard } from './auth.guard';
 import { RateLimitGuard } from './rate-limit.guard';
 import { UsersModule } from '../users/users.module';
+import { RealtimeModule } from '../realtime/realtime.module';
 import { TwilioVerifyService } from './twilio-verify.service';
 import { AuthConfigService } from './auth-config.service';
 import { AuthTokensService } from './auth-tokens.service';
 import { SocketAuthService } from './socket-auth.service';
 import { AuthCookieService } from './auth-cookie.service';
+import { SessionsService } from './sessions.service';
+import { SessionsController } from './sessions.controller';
 import { PHONE_VERIFICATION_SERVICE } from './phone-verification.service';
 
 @Module({
@@ -27,12 +30,14 @@ import { PHONE_VERIFICATION_SERVICE } from './phone-verification.service';
       }),
     }),
     UsersModule,
+    RealtimeModule,
   ],
   providers: [
     AuthConfigService,
     AuthService,
     AuthCookieService,
     AuthTokensService,
+    SessionsService,
     SocketAuthService,
     JwtStrategy,
     JwtAuthGuard,
@@ -43,7 +48,7 @@ import { PHONE_VERIFICATION_SERVICE } from './phone-verification.service';
       useExisting: TwilioVerifyService,
     },
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, SessionsController],
   exports: [JwtAuthGuard, SocketAuthService, AuthTokensService],
 })
 export class AuthModule {}
