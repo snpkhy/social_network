@@ -322,7 +322,7 @@ Spikes and decisions (P*, W3, R1) have no PR. M12a/b are v2 and get a tier when 
 
 | # | Task | Files | Pattern | Depends on | ~h |
 |---|---|---|---|---|---|
-| D1 | **[independent]** Replace the generated `MASTER.md` with the real web style (tokens, components, both layouts); drop `pages/feed.md` | `design-system/socialnetwork/*` | web components | — | 2–3 |
+| D1 ✅ | **[independent]** Replace the generated `MASTER.md` with the real web style (tokens, components, both layouts); drop `pages/feed.md` | `design-system/socialnetwork/*` | web components | — | 2–3 |
 | D2 | Keep `CLAUDE.md` files current as tasks land (`apps/client`, `packages`, `auth`, `messages`, new `notifications`, CI table) | — | — | every task | — |
 
 ## 6. Risks
