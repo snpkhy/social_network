@@ -100,6 +100,112 @@ describe('AuthController (e2e)', () => {
     ).toContain('Path=/');
   });
 
+  it('POST /auth/login with X-Client: mobile returns tokens and sets no cookies', async () => {
+    authService.login.mockResolvedValue({
+      message: 'Login successful',
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+      user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
+    });
+
+    const response = await request(app.getHttpAdapter().getInstance())
+      .post('/auth/login')
+      .set('X-Client', 'mobile')
+      .send({ phone: '+380501112233', password: 'StrongPass123' })
+      .expect(201);
+
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.body).toEqual({
+      message: 'Login successful',
+      user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+  });
+
+  it('POST /auth/register with X-Client: mobile returns tokens and sets no cookies', async () => {
+    authService.register.mockResolvedValue({
+      message: 'Account created successfully',
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+      user: { id: 'user-1', phone: '+380501112233', username: 'alice' },
+    });
+
+    const response = await request(app.getHttpAdapter().getInstance())
+      .post('/auth/register')
+      .set('X-Client', 'mobile')
+      .send({
+        phone: '+380501112233',
+        username: 'alice',
+        password: 'StrongPass123',
+      })
+      .expect(201);
+
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.body).toMatchObject({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+  });
+
+  it('POST /auth/refresh with a body token uses only it and sets no cookies', async () => {
+    authService.refresh.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+
+    const response = await request(app.getHttpAdapter().getInstance())
+      .post('/auth/refresh')
+      .set('Cookie', 'refresh_token=cookie-refresh')
+      .send({ refreshToken: 'body-refresh' })
+      .expect(201);
+
+    expect(authService.refresh).toHaveBeenCalledWith('body-refresh');
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.body).toEqual({
+      message: 'Refreshed',
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+  });
+
+  it('POST /auth/refresh with the cookie keeps tokens out of the body', async () => {
+    authService.refresh.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      accessTokenExpiresAt: '2026-10-31T12:15:00.000Z',
+    });
+
+    const response = await request(app.getHttpAdapter().getInstance())
+      .post('/auth/refresh')
+      .set('Cookie', 'refresh_token=cookie-refresh')
+      .expect(201);
+
+    expect(authService.refresh).toHaveBeenCalledWith('cookie-refresh');
+    expect(response.body).toEqual({ message: 'Refreshed' });
+    expect(response.headers['set-cookie']).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('auth_token=new-access'),
+        expect.stringContaining('refresh_token=new-refresh'),
+      ]),
+    );
+  });
+
+  it('POST /auth/refresh rejects an empty body token', async () => {
+    await request(app.getHttpAdapter().getInstance())
+      .post('/auth/refresh')
+      .send({ refreshToken: '' })
+      .expect(400);
+
+    expect(authService.refresh).not.toHaveBeenCalled();
+  });
+
   it('POST /auth/logout clears auth cookies', async () => {
     const response = await request(app.getHttpAdapter().getInstance())
       .post('/auth/logout')

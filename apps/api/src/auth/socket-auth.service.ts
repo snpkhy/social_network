@@ -23,13 +23,11 @@ export class SocketAuthService {
     return user;
   }
 
+  // Явний токен (handshake.auth, потім Authorization) має перевагу над cookie — як у JwtStrategy.
   private extractToken(client: SocketWithUser): string | null {
-    const cookieToken = this.getCookieValue(
-      client.handshake.headers.cookie,
-      'auth_token',
-    );
-    if (cookieToken) {
-      return cookieToken;
+    const authToken: unknown = client.handshake.auth?.token;
+    if (typeof authToken === 'string' && authToken.length > 0) {
+      return authToken;
     }
 
     const authorization = client.handshake.headers.authorization;
@@ -40,10 +38,7 @@ export class SocketAuthService {
       return authorization.slice('Bearer '.length);
     }
 
-    const authToken = client.handshake.auth.token;
-    return typeof authToken === 'string' && authToken.length > 0
-      ? authToken
-      : null;
+    return this.getCookieValue(client.handshake.headers.cookie, 'auth_token');
   }
 
   private getCookieValue(

@@ -9,7 +9,7 @@ Voice notes (Telegram-style hold-to-record on web).
 ## Flow
 
 1. Web encrypts the recorded blob with the chat's AES key (`useMessageMutations` → `encryptMediaMessage`) and uploads ciphertext.
-2. `VoiceStorageService` maps the base MIME type (codec params stripped) to an extension and writes `uploads/voice/<chatId>/<uuid>-<timestamp><ext>`.
+2. `VoiceStorageService` maps the base MIME type (codec params stripped) to an extension and writes `uploads/voice/<chatId>/<uuid>-<timestamp><ext>` and returns the path relative to the API (`/uploads/voice/...`).
 3. `VoiceMessagesService.createVoiceMessage` → `assertMember` → `Message` with `voiceUrl`, `voiceDurationMs`, `keyVersion`.
 4. Controller broadcasts `newMessage`.
 

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { decryptMediaMessage } from "../lib/audioCrypto";
 import { resolveChatKey } from "../lib/e2ee";
+import { resolveUploadUrl } from "../lib/uploads";
 
 interface UseDecryptedMediaOptions {
   chatId: string;
@@ -50,9 +51,11 @@ export function useDecryptedMedia(
         return;
       }
 
+      const sourceUrl = resolveUploadUrl(encryptedUrl);
+
       // Незашифроване медіа: старі повідомлення або локальний optimistic blob
       if (!ivHex || !keyVersion || keyVersion <= 0 || !currentUserId) {
-        setMediaUrl(encryptedUrl);
+        setMediaUrl(sourceUrl);
         setMimeType(null);
         setError(null);
         return;
@@ -64,7 +67,7 @@ export function useDecryptedMedia(
       try {
         const key = await resolveChatKey(chatId, keyVersion, currentUserId);
         const { url, mimeType: sniffedMimeType, revokeUrl } = await decryptMediaMessage(
-          encryptedUrl,
+          sourceUrl,
           key,
           ivHex,
           fallbackMimeType,

@@ -1,4 +1,5 @@
 import { initialsFromUsername } from "@/lib/userDisplay";
+import { resolveUploadUrl } from "@/lib/uploads";
 import StatusOrb from "@/components/online/StatusOrb";
 
 interface SidebarUserCardProps {
@@ -20,7 +21,7 @@ export default function SidebarUserCard({ user, loading }: SidebarUserCardProps)
       <div className="relative shrink-0">
         <div className="w-14 h-14 rounded-2xl overflow-hidden bg-linear-to-br from-violet-400 to-rose-400 flex items-center justify-center text-white font-semibold shadow-lg">
           {avatar ? (
-            <img src={avatar} alt="" className="w-full h-full object-cover" />
+            <img src={resolveUploadUrl(avatar)} alt="" className="w-full h-full object-cover" />
           ) : (
             loading ? '…' : initials
           )}

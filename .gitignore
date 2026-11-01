@@ -31,8 +31,8 @@ web-build/
 *.tsbuildinfo
 
 # Mobile Native Builds (Expo CNG)
-apps/mobile/ios/
-apps/mobile/android/
+apps/client/ios/
+apps/client/android/
 expo-env.d.ts
 
 
@@ -46,7 +46,7 @@ yarn-error.log*
 .DS_Store
 *.pem
 *.png
-!apps/mobile/assets/*.png
+!apps/client/assets/*.png
 
 # Python
 __pycache__/

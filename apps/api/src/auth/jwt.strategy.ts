@@ -13,14 +13,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly authTokensService: AuthTokensService,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromExtractors([
-        JwtStrategy.extractJWTFromCookie,
-        ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ]),
+      jwtFromRequest: JwtStrategy.extractToken,
       ignoreExpiration: false,
       secretOrKey: authConfig.accessTokenSecret,
     });
   }
+
+  // Явний токен першим: інакше cookie з системного cookie jar телефону
+  // перекрила б токен, який нативний клієнт надсилає сам.
+  static readonly extractToken = ExtractJwt.fromExtractors([
+    ExtractJwt.fromAuthHeaderAsBearerToken(),
+    JwtStrategy.extractJWTFromCookie,
+  ]);
 
   private static extractJWTFromCookie(req: Request): string | null {
     if (req.cookies && 'auth_token' in req.cookies) {
