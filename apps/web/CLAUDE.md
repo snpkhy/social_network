@@ -33,6 +33,10 @@ Feature folders with real logic have their own `CLAUDE.md`: `components/chat`, `
 3. Server data lives in Redux (`chatsSlice`, `pinnedSlice`); hooks fetch via `api`, subscribe to socket events and dispatch.
 4. E2EE happens in the client before anything is sent (`lib/e2ee.ts`, `lib/audioCrypto.ts`).
 
+## Shared code
+
+`@repo/client-core` (`packages/client-core`) is a workspace dependency listed in `next.config.ts` → `transpilePackages`, because it ships TypeScript sources. Logic shared with the Expo app moves there (plan tasks S2–S7).
+
 ## Environment
 
 - `NEXT_PUBLIC_API_URL` — API base URL for REST, Socket.IO and upload links (`lib/apiUrl.ts`, `lib/uploads.ts`). Baked in at build time.
