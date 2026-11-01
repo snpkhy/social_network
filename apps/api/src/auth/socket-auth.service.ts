@@ -1,10 +1,23 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthTokensService } from './auth-tokens.service';
+import type { Server } from 'socket.io';
 import type { AuthenticatedUser, SocketWithUser } from './auth.types';
 
 @Injectable()
 export class SocketAuthService {
+  private readonly protectedServers = new WeakSet<Server>();
+
   constructor(private readonly authTokensService: AuthTokensService) {}
+
+  // Кожен gateway викликає це в afterInit: сервер у них спільний, тож middleware
+  // реєструється один раз і не зникає, якщо котрийсь gateway приберуть.
+  protectServer(server: Server): void {
+    if (this.protectedServers.has(server)) {
+      return;
+    }
+    this.protectedServers.add(server);
+    server.use(this.handshakeMiddleware);
+  }
 
   async authenticate(client: SocketWithUser): Promise<AuthenticatedUser> {
     if (client.data.user) {
@@ -22,6 +35,21 @@ export class SocketAuthService {
 
     return user;
   }
+
+  // Middleware Socket.IO: невдалий handshake доходить до клієнта як `connect_error`
+  // з `data.status = 401`, тож клієнт може оновити токен і перепідключитися (§4.1).
+  readonly handshakeMiddleware = async (
+    socket: SocketWithUser,
+    next: (err?: Error) => void,
+  ): Promise<void> => {
+    try {
+      await this.authenticate(socket);
+    } catch {
+      next(Object.assign(new Error('Unauthorized'), { data: { status: 401 } }));
+      return;
+    }
+    next();
+  };
 
   // Явний токен (handshake.auth, потім Authorization) має перевагу над cookie — як у JwtStrategy.
   private extractToken(client: SocketWithUser): string | null {

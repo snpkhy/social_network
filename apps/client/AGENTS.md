@@ -60,7 +60,7 @@ Use the Expo skills (see the root `AGENTS.md` for how to install them in your ag
 ## Rules for porting web features
 
 - Talk to the same API (`apps/api`): REST + Socket.IO on port 8000. On a device/emulator `localhost` is the device itself — use the machine's LAN IP (or `10.0.2.2` on the Android emulator) via an env var, never hard-coded.
-- Auth uses httpOnly cookies on web. React Native has no browser cookie jar semantics by default; the API also accepts `Authorization: Bearer` (REST and socket handshake) — prefer that with tokens stored in `expo-secure-store`.
+- Auth (plan §4.1, `apps/api/src/auth/CLAUDE.md`): the **web build** uses the httpOnly cookies, exactly like today's Next.js web, and never sends `X-Client`. On **iOS / Android** send `X-Client: mobile` on `POST /auth/login` and `/auth/register` — only then does the API return `{ accessToken, refreshToken, accessTokenExpiresAt }` in the body and set no cookies (without it the phone's cookie jar keeps `Set-Cookie` and you get no tokens). Store the tokens in `expo-secure-store`, send `Authorization: Bearer` on REST and `io(API_URL, { auth: { token } })` on the socket, refresh with `{ refreshToken }` in the body of `POST /auth/refresh`. A rejected socket handshake arrives as `connect_error` with `err.data.status === 401`: refresh, then reconnect.
 - E2EE must stay compatible with web: RSA-OAEP-3072 identity keys, AES-GCM-256 chat keys, the same `keyVersion` / `ChatKeyEnvelope` model (see `apps/web/src/lib/AGENTS.md`). Never store private keys in AsyncStorage — use secure storage.
 - Reuse `@repo/types` DTOs instead of redefining request shapes.
 - `ios/` and `android/` are generated (CNG) and gitignored — configure via `app.json` and config plugins.

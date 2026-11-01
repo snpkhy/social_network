@@ -15,7 +15,8 @@ Direct chats, membership, unread counters and E2EE chat-key rotation. `ChatsServ
 
 ## Socket (`chats.gateway.ts`)
 
-- On connect: authenticate, join room `<userId>`, register presence. On disconnect: presence cleanup.
+- Handshake: every gateway's `afterInit` calls `SocketAuthService.protectServer(server)`, which registers `handshakeMiddleware` once for the namespace all three gateways share. Without a valid token the connection is refused, and the client gets `connect_error` with `data.status = 401` (native clients refresh and reconnect on it).
+- On connect: join room `<userId>`, register presence. On disconnect: presence cleanup.
 - `joinChat(chatId)` → `assertMember` → join room `<chatId>` → emits `joinedChat`.
 
 ## Key logic
