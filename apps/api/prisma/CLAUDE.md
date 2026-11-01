@@ -7,6 +7,7 @@ PostgreSQL 16, Prisma 7 with `prisma.config.ts` (reads `DATABASE_URL`). Client i
 | Model | Purpose |
 |-------|---------|
 | `User` | Phone (unique, normalized), username (unique), bcrypt hash, avatar (`avatarUrl`), bio, RSA public key + fingerprint, `online` / `lastSeen` |
+| `Session` | One login on one device: SHA-256 of the current refresh token (`tokenHash`), `platform`, `deviceName`, `lastUsedAt`, `revokedAt`. Rotation and reuse detection: `src/auth/CLAUDE.md` |
 | `Chat` | `DIRECT` or `GROUP` (no API for groups yet); `activeKeyVersion` for E2EE rotation |
 | `ChatMember` | User ↔ chat, `lastReadAt` for unread counts. Unique `(chatId, userId)` |
 | `Message` | Encrypted payload (`encryptedPayload`, `encryptionIv`, `encryptionVersion`, `keyVersion`) or media paths (`mediaUrl`, `voiceUrl`, `videoUrl` + durations); `replyToMessageId`, `editedAt`, `deletedAt` (soft delete), optional `callId`. Index `(chatId, createdAt, id)` serves the history cursor |

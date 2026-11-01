@@ -4,6 +4,7 @@
 
 - `$api` axios instance: `baseURL = API_URL` (from `apiUrl.ts`), `withCredentials: true`.
 - Response interceptor: on 401 (except for `/auth/refresh` itself) it refreshes once, queues parallel failed requests, then retries them. A failed refresh rejects them all.
+- The refresh runs under the Web Lock `social-network:auth-refresh` (`withRefreshLock`), so only one tab refreshes at a time and the next one sends the already rotated cookie. The API rotates the refresh token on every refresh and revokes the whole session when an old one comes back, so two tabs refreshing with the same cookie would log the user out. The refresh call has a 15 s timeout, so a hung request cannot hold the lock for every tab. Never call `/auth/refresh` outside this path.
 - `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Add new endpoints here, typed with `@repo/types` or `types/chat.ts`.
 
 ## `e2ee.ts` — end-to-end encryption

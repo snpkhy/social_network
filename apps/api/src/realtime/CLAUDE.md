@@ -16,6 +16,8 @@ Gateways register their `Server` in `afterInit`; `emit*` methods broadcast on al
 | `emitPinnedMessagesUpdatedForUser` | `pinnedMessagesUpdated` | one user id (payload differs per user) |
 | `emitChatKeyUpdated` | `chatKeyUpdated` | each member user id |
 
+`disconnectSession(userId, sessionId)` disconnects the sockets in the user room whose `data.user.sessionId` matches — called by `SessionsService.revoke` (logout, `DELETE /auth/sessions/:id`, refresh-token reuse).
+
 Events are sent to both the chat room and the user rooms, so clients may get duplicates — the web `chatsSlice` dedupes by message id (and replaces optimistic messages by `tempId`).
 
 ## UserPresenceService

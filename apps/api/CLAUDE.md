@@ -8,7 +8,7 @@ NestJS 11 on Express, Prisma 7 (`@prisma/adapter-pg`) + PostgreSQL 16, Socket.IO
 src/
   main.ts              bootstrap: CORS (CLIENT_URL list, credentials), static /uploads, cookie-parser, global ValidationPipe(whitelist, transform)
   app.module.ts        ConfigModule (global, .env or apps/api/.env), ThrottlerModule ("auth" throttler), feature modules
-  auth/                phone verification, register/login/refresh/logout, guards, socket auth      → auth/CLAUDE.md
+  auth/                phone verification, register/login/refresh/logout, sessions, guards, socket auth → auth/CLAUDE.md
   users/               profile, avatar upload, public encryption key, search                       → users/CLAUDE.md
   chats/               direct chats, membership checks, unread counts, E2EE key rotation           → chats/CLAUDE.md
   messages/            history, send (socket), edit/delete (single + bulk), reactions, pinning      → messages/CLAUDE.md
@@ -33,7 +33,7 @@ Read through `ConfigService` (never `process.env` in new code, except gateway de
 | Var | Required | Notes |
 |-----|----------|-------|
 | `DATABASE_URL` | yes | Also read by `prisma.config.ts` |
-| `JWT_SECRET`, `JWT_REFRESH_SECRET` | yes | ≥ 32 chars |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | yes | ≥ 32 chars, different from each other — the API refuses to start without `JWT_REFRESH_SECRET` or with the same value |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | yes (`getOrThrow`) | Dummy values work if you don't call `/auth/phone-*` |
 | `CLIENT_URL` | no | Comma-separated CORS origins, default `http://localhost:3000` |
 | `PORT` | no | Default 8000 |
