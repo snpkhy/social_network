@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { findCountryByCode, DEFAULT_COUNTRY_CODE } from './countries';
+import { findCountryByCode, DEFAULT_COUNTRY_CODE } from '@repo/client-core';
 
 const DETECTED_COUNTRY_CACHE_KEY = 'social-network:detected-country-code:v3';
 const DETECTED_COUNTRY_RETRY_KEY = 'social-network:detected-country-retry-at:v3';

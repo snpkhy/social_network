@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { MessageReaction } from "@/types/chat";
-import { initialsFromUsername } from "@/lib/userDisplay";
-import { getAvatarColorClass } from "@/lib/avatarColors";
+import { type MessageReaction, initialsFromUsername, getAvatarColorClass } from "@repo/client-core";
 
 type GroupedReaction = {
   emoji: string;

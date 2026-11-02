@@ -22,7 +22,7 @@ import LiveRecordingWaveform from "./LiveRecordingWaveform";
 import EmojiPickerPanel from "./EmojiPickerPanel";
 import VideoRecorderOverlay from "./VideoRecorderOverlay";
 import type { VideoOverlayMode } from "./VideoRecorderOverlay";
-import type { Message } from "@/types/chat";
+import type { Message } from "@repo/client-core";
 
 const LOCK_THRESHOLD_PX = 56;
 const CANCEL_THRESHOLD_PX = 80;

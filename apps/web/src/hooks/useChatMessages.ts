@@ -1,8 +1,7 @@
 "use client";
 
 import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
-import type { Chat, Message } from "@/types/chat";
+import { RootState, type Chat, type Message } from "@repo/client-core";
 import { useMessageHistory } from "./useMessageHistory";
 import { useMessageSubscriptions } from "./useMessageSubscriptions";
 import { useMessageMutations } from "./useMessageMutations";

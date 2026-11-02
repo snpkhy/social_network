@@ -3,16 +3,14 @@
 import { memo } from "react";
 import { useContextMenu } from "react-contexify";
 import { Reply } from "lucide-react";
-import type { Message } from "@/types/chat";
+import { type Message, isEmojiOnlyMessage, countEmojis, emojiSizeClass, formatTime, getReplyPreviewText } from "@repo/client-core";
 import VoiceMessageBubble from "./VoiceMessageBubble";
 import VideoMessageBubble from "./VideoMessageBubble";
 import MediaImageBubble, { MediaFileBubble } from "./MediaBubble";
 import { CONTEXT_MENU_ID } from "@/components/context-window/ContextWindowForChats";
 import { setContextMessage } from "@/components/context-window/contextMenuStore";
 import MessageReactions from "./MessageReactions";
-import { isEmojiOnlyMessage, countEmojis, emojiSizeClass } from "@/lib/emoji";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
-import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface MessageBubbleProps {
   message: Message;

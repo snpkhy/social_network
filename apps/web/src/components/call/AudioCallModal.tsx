@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { Mic, MicOff, Phone, PhoneOff, Volume2 } from "lucide-react";
 import { useCall } from "@/components/call/CallProvider";
-import { getAvatarColorClass } from "@/lib/avatarColors";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { getAvatarColorClass, initialsFromUsername, formatDuration } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
-import { formatDuration } from "@/lib/duration";
 
 export default function AudioCallModal() {
   const {

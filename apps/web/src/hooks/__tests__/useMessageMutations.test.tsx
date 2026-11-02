@@ -3,8 +3,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import chatsReducer from "@/store/chatsSlice";
-import type { Chat } from "@/types/chat";
+import { chatsReducer, type Chat } from "@repo/client-core";
 
 // Fake socket: records emits and lets the test fire server events.
 const socket = vi.hoisted(() => {

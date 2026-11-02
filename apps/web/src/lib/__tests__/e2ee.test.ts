@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Chat, Message } from '@/types/chat';
+import type { Chat, Message } from '@repo/client-core';
 
 // Fake API that keeps chat key envelopes like the server does: one row per
 // (member, keyVersion), the chat response carries only the newest one.

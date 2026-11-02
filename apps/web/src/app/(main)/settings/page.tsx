@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
+import { RootState } from "@repo/client-core";
 import Profile from "@/components/settings/Profile";
 import Privacy from "@/components/settings/Privacy";
 import GeneralSettings from "@/components/settings/GeneralSettings";

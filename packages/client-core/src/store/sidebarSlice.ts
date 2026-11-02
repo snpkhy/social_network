@@ -1,6 +1,6 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice } from "@reduxjs/toolkit";
 
-interface SidebarState {
+export interface SidebarState {
   isCollapsed: boolean;
   isInstant: boolean;
 }
@@ -11,7 +11,7 @@ const initialState: SidebarState = {
 };
 
 const sidebarSlice = createSlice({
-  name: 'sidebar',
+  name: "sidebar",
   initialState,
   reducers: {
     collapseSidebar(state) {
@@ -29,5 +29,6 @@ const sidebarSlice = createSlice({
   },
 });
 
-export const { collapseSidebar, expandSidebar, hydrateSidebar } = sidebarSlice.actions;
+export const { collapseSidebar, expandSidebar, hydrateSidebar } =
+  sidebarSlice.actions;
 export default sidebarSlice.reducer;

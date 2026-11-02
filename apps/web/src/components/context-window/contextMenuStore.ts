@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Message } from "@/types/chat";
+import type { Message } from "@repo/client-core";
 
 export interface ContextMenuState {
   message: Message | null;

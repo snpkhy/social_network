@@ -1,10 +1,8 @@
 "use client";
 
-import { getAvatarColorClass } from "@/lib/avatarColors";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { getAvatarColorClass, initialsFromUsername, type Chat, type ChatMember } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
 import StatusOrb from "@/components/online/StatusOrb";
-import type { Chat, ChatMember } from "@/types/chat";
 
 interface ChatButtonProps {
   chat: Chat;

@@ -1,8 +1,7 @@
 "use client";
 
 import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "@/store/store";
-import { setActiveSection } from "@/store/settingsSlice";
+import { RootState, setActiveSection } from "@repo/client-core";
 
 import {
   Settings2,

@@ -1,6 +1,6 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-interface SelectionState {
+export interface SelectionState {
   isSelecting: boolean;
   selectedIds: string[];
 }

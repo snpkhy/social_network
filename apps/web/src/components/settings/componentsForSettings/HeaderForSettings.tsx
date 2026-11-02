@@ -3,7 +3,7 @@
 import { ArrowLeft, Settings } from "lucide-react";
 import { useSettingsChrome } from "@/components/settings/SettingsChromeContext";
 import { useAuth } from "@/hooks/useAuth";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { initialsFromUsername } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
 
 export default function HeaderForSettings() {

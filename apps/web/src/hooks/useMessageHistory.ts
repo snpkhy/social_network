@@ -2,12 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { prependMessages, setMessages, setLoading } from "@/store/chatsSlice";
-import type { RootState } from "@/store/store";
+import { prependMessages, setMessages, setLoading, type RootState, type Chat, type Message } from "@repo/client-core";
 import { api } from "@/lib/api";
 import { getCachedChat, primeChatEncryption } from "@/lib/e2ee";
 import { decryptMessageWithReplyPreview } from "@/lib/messageDecryption";
-import type { Chat, Message } from "@/types/chat";
 
 // API повертає сторінку від найновіших до старіших; у сторі повідомлення
 // лежать від старших до новіших, як їх показує список.

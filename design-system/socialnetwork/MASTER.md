@@ -54,14 +54,14 @@ Light theme only. There is no dark mode, and the emoji pickers force `Theme.LIGH
 
 ### Avatars
 
-`lib/avatarColors.ts`: three gradients — violet-400→fuchsia-400, blue-400→indigo-400, pink-400→rose-400 — picked by `name.charCodeAt(0) % 3`. Chat avatars are squircles (`rounded-xl`); the navbar, calls and reactions use circles.
+`avatarColors.ts` in `@repo/client-core`: three gradients — violet-400→fuchsia-400, blue-400→indigo-400, pink-400→rose-400 — picked by `name.charCodeAt(0) % 3`. Chat avatars are squircles (`rounded-xl`); the navbar, calls and reactions use circles.
 
 ## 2. Typography
 
 - **Font:** Tailwind's default `ui-sans-serif, system-ui, sans-serif`. Geist and Geist Mono are loaded in `app/layout.tsx` as `--font-geist-sans` / `--font-geist-mono` but **never applied** (no `font-sans` mapping). The app must match what users see — the system font — unless the team decides to switch both apps to Geist.
 - Base headings (`globals.css`): h1 2.5rem / 700 / 1.2, h2 1.875rem / 700 / 1.3, h3 1.5rem / 600 / 1.4.
 - Common sizes: panel titles `text-2xl font-bold`; settings header `text-xl md:text-3xl font-bold`; chat name `text-sm font-semibold`; preview `text-sm line-clamp-1`; time `text-xs` (list) / `text-[10px]` (bubble); message text `text-[15px] leading-snug`; reply preview name `text-[11px]`, text `text-[12px]`; menu rows `text-[13px]`; section labels `text-xs uppercase tracking-[0.2em] text-gray-500`.
-- Emoji-only messages: 1–3 emoji `text-5xl`, 4–6 `text-4xl`, more `text-2xl` (`lib/emoji.ts`).
+- Emoji-only messages: 1–3 emoji `text-5xl`, 4–6 `text-4xl`, more `text-2xl` (`emoji.ts` in `@repo/client-core`).
 
 ## 3. Shape, depth, layering
 

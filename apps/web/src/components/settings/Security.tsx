@@ -12,7 +12,7 @@ import {
   BookKey,
   Ban
 } from "lucide-react";
-import { setActiveSection } from "@/store/settingsSlice";
+import { setActiveSection } from "@repo/client-core";
 import { useDispatch } from "react-redux";
 
 export default function Security() {

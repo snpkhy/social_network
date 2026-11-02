@@ -1,5 +1,8 @@
 /* @import "react-contexify/dist/ReactContexify.css"; */
 @import "tailwindcss";
+/* Class names returned by @repo/client-core (emojiSizeClass, AVATAR_COLORS);
+   Tailwind scans only this app by default. */
+@source "../../../../packages/client-core/src";
 
 /* react-contexify overrides for context menu design */
 .contexify {

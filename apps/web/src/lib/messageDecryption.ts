@@ -1,5 +1,5 @@
 import { decryptMessagePayload } from "@/lib/e2ee";
-import type { Chat, Message, MessageReplyPreview } from "@/types/chat";
+import type { Chat, Message, MessageReplyPreview } from "@repo/client-core";
 
 // Розшифровує повідомлення і прев'ю відповіді в ньому. Прев'ю потрібне, коли
 // повідомлення-ціль ще не завантажене (історія приходить сторінками).

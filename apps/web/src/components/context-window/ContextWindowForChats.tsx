@@ -19,7 +19,7 @@ import {
   useContextStore,
   clearContextMessage,
 } from "./contextMenuStore";
-import type { Message } from "@/types/chat";
+import type { Message } from "@repo/client-core";
 
 export const CONTEXT_MENU_ID = "message-context-menu";
 

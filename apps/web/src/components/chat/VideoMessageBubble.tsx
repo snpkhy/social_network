@@ -2,11 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Play, Pause, Loader2, VideoOff } from "lucide-react";
-import type { Message } from "@/types/chat";
+import { type Message, formatTime, getReplyPreviewText } from "@repo/client-core";
 import MessageReactions from "./MessageReactions";
 import { useDecryptedMedia } from "@/hooks/useDecryptedMedia";
 import { useMediaPlayability } from "@/hooks/useMediaPlayability";
-import { formatTime, getReplyPreviewText } from "@/lib/messageUtils";
 
 interface VideoMessageBubbleProps {
   message: Message;

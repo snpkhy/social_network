@@ -1,7 +1,7 @@
 import axios from "axios";
 import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
 import { API_URL } from "./apiUrl";
-import type { MessagePage, MyChatKeyEnvelope } from "@/types/chat";
+import type { MessagePage, MyChatKeyEnvelope } from "@repo/client-core";
 
 const $api = axios.create({
   baseURL: API_URL,

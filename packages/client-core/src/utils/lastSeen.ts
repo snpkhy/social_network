@@ -1,4 +1,6 @@
-export function formatLastSeen(input: string | null | undefined): string | null {
+export function formatLastSeen(
+  input: string | null | undefined,
+): string | null {
   if (!input) return null;
   const ts = new Date(input).getTime();
   if (Number.isNaN(ts)) return null;

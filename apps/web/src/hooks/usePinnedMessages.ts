@@ -2,12 +2,10 @@
 
 import { useEffect, useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "@/store/store";
-import { setPinnedMessages, cycleNextPinned, setActiveIndex } from "@/store/pinnedSlice";
+import { type RootState, setPinnedMessages, cycleNextPinned, setActiveIndex, type Chat, type PinnedMessage } from "@repo/client-core";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
 import { decryptMessagePayload, getCachedChat } from "@/lib/e2ee";
-import type { Chat, PinnedMessage } from "@/types/chat";
 
 export function usePinnedMessages(
   chat: Chat | undefined,
