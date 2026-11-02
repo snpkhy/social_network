@@ -10,7 +10,12 @@ import {
   DEFAULT_MESSAGE_PAGE_SIZE,
   GetMessagesQueryDto,
 } from './dto/get-messages-query.dto';
-import { decodeMessageCursor, encodeMessageCursor } from './message-cursor';
+import type { Prisma } from 'src/generated/prisma';
+import {
+  decodeMessageCursor,
+  encodeMessageCursor,
+  type MessageCursor,
+} from './message-cursor';
 
 type MessageEncryptionPayload = {
   encryptedPayload?: string;
@@ -100,9 +105,24 @@ export class MessagesService {
   async getMessages(
     chatId: string,
     userId: string,
-    { before, limit = DEFAULT_MESSAGE_PAGE_SIZE }: GetMessagesQueryDto = {},
+    {
+      before,
+      after,
+      around,
+      limit = DEFAULT_MESSAGE_PAGE_SIZE,
+    }: GetMessagesQueryDto = {},
   ) {
     await this.chatsService.assertMember(chatId, userId);
+
+    if ([before, after, around].filter(Boolean).length > 1) {
+      throw new BadRequestException('Use only one of before, after and around');
+    }
+    if (around) {
+      return this.getMessagesAround(chatId, around, limit);
+    }
+    if (after) {
+      return this.getNewerMessages(chatId, after, limit);
+    }
 
     const cursor = before ? decodeMessageCursor(before) : null;
 
@@ -127,10 +147,127 @@ export class MessagesService {
     const hasMore = rows.length > limit;
     const items = hasMore ? rows.slice(0, limit) : rows;
     const oldest = items[items.length - 1];
+    const newest = items[0];
 
     return {
       items,
       nextCursor: hasMore && oldest ? encodeMessageCursor(oldest) : null,
+      // Найновіша сторінка — новіших немає. Сторінка `before` лежить старше
+      // за повідомлення курсора, тож новіші є.
+      prevCursor: before
+        ? newest
+          ? encodeMessageCursor(newest)
+          : before
+        : null,
+    };
+  }
+
+  // Сторінка новіших за курсор, від найновіших до старіших, як і `before`.
+  private async getNewerMessages(chatId: string, after: string, limit: number) {
+    const cursor = decodeMessageCursor(after);
+
+    const rows = await this.prisma.message.findMany({
+      where: {
+        chatId,
+        deletedAt: null,
+        ...this.newerThan(cursor),
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      include: this.messageInclude,
+    });
+
+    const hasMore = rows.length > limit;
+    const oldestFirst = hasMore ? rows.slice(0, limit) : rows;
+    const newest = oldestFirst[oldestFirst.length - 1];
+    const oldest = oldestFirst[0];
+
+    return {
+      items: oldestFirst.reverse(),
+      // Повідомлення курсора (або старше) лежить перед цією сторінкою.
+      nextCursor: oldest ? encodeMessageCursor(oldest) : after,
+      prevCursor: hasMore && newest ? encodeMessageCursor(newest) : null,
+    };
+  }
+
+  // Вікно навколо повідомлення: саме повідомлення, половина сторінки новіших
+  // і решта старших. Біля кінця історії недобір з одного боку добирається з
+  // іншого. Курсори в обидва боки, `null` — далі повідомлень немає.
+  private async getMessagesAround(
+    chatId: string,
+    messageId: string,
+    limit: number,
+  ) {
+    // Чуже, видалене й неіснуюче повідомлення — однаково 404, щоб не
+    // розкривати, що id існує в іншому чаті.
+    const target = await this.prisma.message.findFirst({
+      where: { id: messageId, chatId, deletedAt: null },
+      include: this.messageInclude,
+    });
+    if (!target) {
+      throw new NotFoundException('Message not found');
+    }
+
+    // `limit` рядків з кожного боку вистачає і на добір, і на перевірку,
+    // чи є щось далі.
+    const [olderRows, newerRows] = await Promise.all([
+      this.prisma.message.findMany({
+        where: { chatId, deletedAt: null, ...this.olderThan(target) },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit,
+        include: this.messageInclude,
+      }),
+      this.prisma.message.findMany({
+        where: { chatId, deletedAt: null, ...this.newerThan(target) },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: limit,
+        include: this.messageInclude,
+      }),
+    ]);
+
+    const slots = limit - 1;
+    const newerCount = Math.min(
+      newerRows.length,
+      Math.max(Math.floor(slots / 2), slots - olderRows.length),
+    );
+    const olderCount = Math.min(olderRows.length, slots - newerCount);
+
+    const items = [
+      ...newerRows.slice(0, newerCount).reverse(),
+      target,
+      ...olderRows.slice(0, olderCount),
+    ];
+    const newest = items[0];
+    const oldest = items[items.length - 1];
+
+    return {
+      items,
+      nextCursor:
+        olderRows.length > olderCount ? encodeMessageCursor(oldest) : null,
+      prevCursor:
+        newerRows.length > newerCount ? encodeMessageCursor(newest) : null,
+    };
+  }
+
+  // Межа `createdAt` зайва для результату, але sargable: Postgres обмежує скан
+  // індексу (chatId, createdAt, id), а OR лише розбирає рівний createdAt.
+  private olderThan(cursor: MessageCursor): Prisma.MessageWhereInput {
+    return {
+      createdAt: { lte: cursor.createdAt },
+      OR: [
+        { createdAt: { lt: cursor.createdAt } },
+        { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+      ],
+    };
+  }
+
+  private newerThan(cursor: MessageCursor): Prisma.MessageWhereInput {
+    return {
+      createdAt: { gte: cursor.createdAt },
+      OR: [
+        { createdAt: { gt: cursor.createdAt } },
+        { createdAt: cursor.createdAt, id: { gt: cursor.id } },
+      ],
     };
   }
 

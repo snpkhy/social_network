@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import { ChevronDown } from 'lucide-react';
 import MessageBubble from '@/components/chat/MessageBubble';
 import type { Message } from '@/types/chat';
 
@@ -21,10 +22,17 @@ interface MessageListProps {
   hasOlderMessages?: boolean;
   loadingOlderMessages?: boolean;
   onLoadOlderMessages?: () => void;
+  // Відкрите вікно навколо старого повідомлення: новіші сторінки ще не завантажені.
+  hasNewerMessages?: boolean;
+  loadingNewerMessages?: boolean;
+  onLoadNewerMessages?: () => void;
+  onJumpToLatest?: () => void;
 }
 
-// Наскільки близько до верху треба доскролити, щоб підвантажити старші.
+// Наскільки близько до верху (низу) треба доскролити, щоб підвантажити
+// старші (новіші) повідомлення.
 const LOAD_OLDER_THRESHOLD_PX = 200;
+const LOAD_NEWER_THRESHOLD_PX = 200;
 
 export default function MessageList({
   chatId,
@@ -43,6 +51,10 @@ export default function MessageList({
   hasOlderMessages = false,
   loadingOlderMessages = false,
   onLoadOlderMessages,
+  hasNewerMessages = false,
+  loadingNewerMessages = false,
+  onLoadNewerMessages,
+  onJumpToLatest,
 }: MessageListProps) {
   // Список не перемонтовується при зміні чату, тож початковий скрол донизу
   // відстежуємо для кожного відкриття чату окремо.
@@ -54,6 +66,10 @@ export default function MessageList({
   const prevLengthRef = useRef(0);
   const prevLastIdRef = useRef<string | undefined>(undefined);
   const prevFirstRef = useRef<{ id?: string; chatId?: string }>({});
+  const prevHasNewerRef = useRef(false);
+  // Список щойно замінено вікном навколо повідомлення: до нього скролимо
+  // одразу, без плавної анімації через увесь новий контент.
+  const windowReplacedRef = useRef(false);
   // Розміри контейнера до останньої зміни DOM — щоб після додавання старшої
   // сторінки зверху лишити ті самі повідомлення на тому самому місці.
   const scrollAnchorRef = useRef({ scrollHeight: 0, scrollTop: 0 });
@@ -76,6 +92,7 @@ export default function MessageList({
       scrolledChatIdRef.current = null;
       autoFillAttemptRef.current = undefined;
       prevFirstRef.current = {};
+      prevHasNewerRef.current = false;
     }
 
     const prevFirst = prevFirstRef.current;
@@ -87,8 +104,17 @@ export default function MessageList({
       prevFirst.id !== undefined &&
       prevFirst.id !== firstMessage.id &&
       messageById.has(prevFirst.id);
+    windowReplacedRef.current =
+      !isFirstRenderOfChat &&
+      firstMessage !== undefined &&
+      prevFirst.id !== undefined &&
+      !messageById.has(prevFirst.id);
 
-    if (isFirstRenderOfChat) {
+    if (firstMessage === undefined) {
+      // Сторінки скинуто (повернення до кінця чату): коли найновіша сторінка
+      // прийде, список знову стане донизу, як при відкритті чату.
+      scrolledChatIdRef.current = null;
+    } else if (isFirstRenderOfChat) {
       container.scrollTop = container.scrollHeight;
       scrolledChatIdRef.current = chatId;
     } else if (olderPagePrepended) {
@@ -134,6 +160,16 @@ export default function MessageList({
     ) {
       onLoadOlderMessages?.();
     }
+
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    if (
+      hasNewerMessages &&
+      !loadingNewerMessages &&
+      distanceFromBottom < LOAD_NEWER_THRESHOLD_PX
+    ) {
+      onLoadNewerMessages?.();
+    }
   };
 
   useEffect(() => {
@@ -145,6 +181,12 @@ export default function MessageList({
     prevLengthRef.current = newCount;
     const previousLastId = prevLastIdRef.current;
     prevLastIdRef.current = lastMessageId;
+    const hadNewer = prevHasNewerRef.current;
+    prevHasNewerRef.current = hasNewerMessages;
+
+    // У вікні навколо старого повідомлення нові знизу — це новіша сторінка
+    // або саме вікно, а не щойно надіслане повідомлення.
+    if (hadNewer || hasNewerMessages) return;
 
     // Only auto-scroll when a NEW message appears at the bottom (length grew
     // and the last message changed — an older page prepended on top does not count).
@@ -157,18 +199,27 @@ export default function MessageList({
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, 0);
-  }, [messages, lastMessageId]);
+  }, [messages, lastMessageId, hasNewerMessages]);
 
-  // Handle scrolling to highlighted message
-  useEffect(() => {
+  // Handle scrolling to highlighted message. Layout effect: after the window
+  // replaces the list, the scroll event must already see the target position,
+  // or the clamped scrollTop near the bottom asks for a newer page.
+  useLayoutEffect(() => {
     if (!highlightedMessageId || !containerRef.current) return;
     const el = containerRef.current.querySelector<HTMLElement>(
       `[data-message-id="${highlightedMessageId}"]`,
     );
+    const behavior = windowReplacedRef.current ? 'auto' : 'smooth';
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({ behavior, block: 'center' });
     }
   }, [highlightedMessageId]);
+
+  // Прапорець заміни списку живе один коміт: layout-ефекти вище вже його
+  // прочитали, наступний перехід до завантаженого повідомлення — плавний.
+  useEffect(() => {
+    windowReplacedRef.current = false;
+  });
 
   return (
     <div
@@ -240,6 +291,28 @@ export default function MessageList({
         })
       )}
       <div ref={messagesEndRef} className="h-1" />
+      {loadingNewerMessages && (
+        <div className="sticky bottom-0 h-0 z-10 flex justify-center" aria-live="polite">
+          <div
+            role="status"
+            aria-label="Завантаження новіших повідомлень"
+            className="-translate-y-8 animate-spin rounded-full h-6 w-6 border-b-2 border-violet-400"
+          />
+        </div>
+      )}
+      {hasNewerMessages && onJumpToLatest && (
+        // h-0 + sticky: кнопка висить над списком і не змінює висоту контенту.
+        <div className="sticky bottom-0 h-0 z-10 flex justify-end">
+          <button
+            type="button"
+            onClick={onJumpToLatest}
+            aria-label="До останніх повідомлень"
+            className="-translate-y-14 w-10 h-10 rounded-full bg-white/80 backdrop-blur-xl shadow-lg border border-white/40 text-violet-600 flex items-center justify-center hover:bg-white transition-colors cursor-pointer"
+          >
+            <ChevronDown size={20} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

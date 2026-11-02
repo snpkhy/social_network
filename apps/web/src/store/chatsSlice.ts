@@ -6,6 +6,13 @@ interface ChatState {
   replyToByChatId: Record<string, any | null>;
   // Курсор наступної (старшої) сторінки історії; `null` — старіших немає.
   olderCursorByChatId: Record<string, string | null>;
+  // Курсор новішої сторінки, коли завантажене вікно навколо старого
+  // повідомлення (`around`); `null`/немає — завантажено до найновішого.
+  newerCursorByChatId: Record<string, string | null>;
+  // Живі повідомлення (сокет), новіші за відкрите вікно. Остання новіша
+  // сторінка могла бути запитана до них, тож вони доливаються в список,
+  // коли вікно доходить до найновішого (курсор стає `null`).
+  newerArrivalsByChatId: Record<string, any[]>;
 }
 
 const initialState: ChatState = {
@@ -13,6 +20,8 @@ const initialState: ChatState = {
   loadingStates: {},
   replyToByChatId: {},
   olderCursorByChatId: {},
+  newerCursorByChatId: {},
+  newerArrivalsByChatId: {},
 };
 
 // Той самий порядок, що й в API: (createdAt, id).
@@ -31,6 +40,42 @@ const isBeforeLoadedHistory = (state: ChatState, chatId: string, message: any) =
     state.olderCursorByChatId[chatId] &&
       oldestLoaded &&
       compareHistoryOrder(message, oldestLoaded) < 0,
+  );
+};
+
+// Вікно дійшло до найновішого: доливаємо живі повідомлення, що прийшли,
+// поки воно було відкрите (без дублікатів, у порядку історії).
+const mergeNewerArrivals = (state: ChatState, chatId: string) => {
+  if (state.newerCursorByChatId[chatId]) return;
+  const arrivals = state.newerArrivalsByChatId[chatId];
+  delete state.newerArrivalsByChatId[chatId];
+  if (!arrivals?.length) return;
+  const chatMessages = state.messagesByChatId[chatId] ?? [];
+  const loadedIds = new Set(chatMessages.map((m) => m.id));
+  state.messagesByChatId[chatId] = [
+    ...chatMessages,
+    ...arrivals.filter((m) => !loadedIds.has(m.id)),
+  ].sort(compareHistoryOrder);
+};
+
+// Живе повідомлення за відкритим вікном: запам'ятовуємо (або оновлюємо вже
+// запам'ятоване), щоб не загубити його, якщо остання сторінка його не має.
+const rememberNewerArrival = (state: ChatState, chatId: string, message: any) => {
+  const arrivals = (state.newerArrivalsByChatId[chatId] ??= []);
+  const index = arrivals.findIndex((m) => m.id === message.id);
+  if (index === -1) arrivals.push(message);
+  else arrivals[index] = message;
+};
+
+// Те саме з іншого боку: поки відкрите вікно навколо старого повідомлення,
+// новіші за нього повідомлення лежать за незавантаженими сторінками.
+const isAfterLoadedHistory = (state: ChatState, chatId: string, message: any) => {
+  const chatMessages = state.messagesByChatId[chatId];
+  const newestLoaded = chatMessages?.[chatMessages.length - 1];
+  return Boolean(
+    state.newerCursorByChatId[chatId] &&
+      newestLoaded &&
+      compareHistoryOrder(message, newestLoaded) > 0,
   );
 };
 
@@ -56,7 +101,58 @@ const chatsSlice = createSlice({
       );
       state.messagesByChatId[chatId] = [...messages, ...arrivedWhileLoading];
       state.olderCursorByChatId[chatId] = olderCursor;
+      state.newerCursorByChatId[chatId] = null;
+      delete state.newerArrivalsByChatId[chatId];
       state.loadingStates[chatId] = false;
+    },
+    // Вікно навколо повідомлення (`around`), від старших до новіших: замінює
+    // завантажені сторінки, бо між ними й вікном може бути розрив.
+    setMessageWindow: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        messages: any[];
+        olderCursor: string | null;
+        newerCursor: string | null;
+      }>,
+    ) => {
+      const { chatId, messages, olderCursor, newerCursor } = action.payload;
+      state.messagesByChatId[chatId] = messages;
+      state.olderCursorByChatId[chatId] = olderCursor;
+      state.newerCursorByChatId[chatId] = newerCursor;
+      state.loadingStates[chatId] = false;
+      mergeNewerArrivals(state, chatId);
+    },
+    // Новіша сторінка, від старших до новіших; дублікати за `id` пропускаються.
+    appendNewerMessages: (
+      state,
+      action: PayloadAction<{
+        chatId: string;
+        messages: any[];
+        newerCursor: string | null;
+      }>,
+    ) => {
+      const { chatId, messages, newerCursor } = action.payload;
+      const chatMessages = state.messagesByChatId[chatId] ?? [];
+      const loadedIds = new Set(chatMessages.map((m) => m.id));
+      state.messagesByChatId[chatId] = [
+        ...chatMessages,
+        ...messages.filter((m) => !loadedIds.has(m.id)),
+      ];
+      state.newerCursorByChatId[chatId] = newerCursor;
+      mergeNewerArrivals(state, chatId);
+    },
+    // Забуває завантажені сторінки: `useMessageHistory` знову завантажить
+    // найновішу (повернення з вікна `around` до кінця чату).
+    resetMessageHistory: (
+      state,
+      action: PayloadAction<{ chatId: string }>,
+    ) => {
+      const { chatId } = action.payload;
+      delete state.messagesByChatId[chatId];
+      delete state.olderCursorByChatId[chatId];
+      delete state.newerCursorByChatId[chatId];
+      delete state.newerArrivalsByChatId[chatId];
     },
     // Старша сторінка, від старших до новіших; дублікати за `id` пропускаються.
     prependMessages: (
@@ -136,9 +232,14 @@ const chatsSlice = createSlice({
         }
       }
 
-      if (!chatMessages.some((m) => m.id === message.id)) {
-        chatMessages.push(message);
+      if (chatMessages.some((m) => m.id === message.id)) {
+        return;
       }
+      if (isAfterLoadedHistory(state, chatId, message)) {
+        rememberNewerArrival(state, chatId, message);
+        return;
+      }
+      chatMessages.push(message);
     },
     updateMessageReactions: (
       state,
@@ -176,7 +277,14 @@ const chatsSlice = createSlice({
 
       const existingIndex = chatMessages.findIndex((m) => m.id === message.id);
       if (existingIndex === -1) {
-        if (!isBeforeLoadedHistory(state, chatId, message)) {
+        if (isAfterLoadedHistory(state, chatId, message)) {
+          // Оновлюємо лише вже запам'ятоване живе повідомлення.
+          if (
+            state.newerArrivalsByChatId[chatId]?.some((m) => m.id === message.id)
+          ) {
+            rememberNewerArrival(state, chatId, message);
+          }
+        } else if (!isBeforeLoadedHistory(state, chatId, message)) {
           chatMessages.push(message);
         }
         return;
@@ -206,6 +314,9 @@ const chatsSlice = createSlice({
 
 export const {
   setMessages,
+  setMessageWindow,
+  appendNewerMessages,
+  resetMessageHistory,
   setLoading,
   prependMessages,
   setReplyToMessage,

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
@@ -12,6 +16,7 @@ describe('MessagesService', () => {
     $transaction: jest.Mock;
     message: {
       findMany: jest.Mock;
+      findFirst: jest.Mock;
       findUnique: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
@@ -36,6 +41,7 @@ describe('MessagesService', () => {
       $transaction: jest.fn(),
       message: {
         findMany: jest.fn(),
+        findFirst: jest.fn(),
         findUnique: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
@@ -79,7 +85,11 @@ describe('MessagesService', () => {
         take: 51,
       }),
     );
-    expect(result).toEqual({ items: [{ id: 'message-1' }], nextCursor: null });
+    expect(result).toEqual({
+      items: [{ id: 'message-1' }],
+      nextCursor: null,
+      prevCursor: null,
+    });
   });
 
   it('does not read history when the user is not a member', async () => {
@@ -131,6 +141,182 @@ describe('MessagesService', () => {
         take: 11,
       }),
     );
+  });
+
+  it('points prevCursor of a before page at its newest item', async () => {
+    const createdAt = new Date('2026-11-01T10:00:00.000Z');
+    const before = encodeMessageCursor({
+      createdAt,
+      id: '00000000-0000-4000-8000-000000000009',
+    });
+    prisma.message.findMany.mockResolvedValue([
+      { id: '00000000-0000-4000-8000-000000000008', createdAt },
+      { id: '00000000-0000-4000-8000-000000000007', createdAt },
+    ]);
+
+    const result = await service.getMessages('chat-1', 'user-1', { before });
+
+    expect(decodeMessageCursor(result.prevCursor!)).toEqual({
+      createdAt,
+      id: '00000000-0000-4000-8000-000000000008',
+    });
+  });
+
+  it('pages strictly after the (createdAt, id) cursor, newest first', async () => {
+    const createdAt = new Date('2026-11-01T10:00:00.000Z');
+    const id = '00000000-0000-4000-8000-000000000002';
+    prisma.message.findMany.mockResolvedValue([
+      { id: '00000000-0000-4000-8000-000000000003', createdAt },
+      { id: '00000000-0000-4000-8000-000000000004', createdAt },
+      { id: '00000000-0000-4000-8000-000000000005', createdAt },
+    ]);
+
+    const result = await service.getMessages('chat-1', 'user-1', {
+      after: encodeMessageCursor({ createdAt, id }),
+      limit: 2,
+    });
+
+    expect(prisma.message.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          chatId: 'chat-1',
+          deletedAt: null,
+          createdAt: { gte: createdAt },
+          OR: [{ createdAt: { gt: createdAt } }, { createdAt, id: { gt: id } }],
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: 3,
+      }),
+    );
+    expect(result.items.map((m) => m.id)).toEqual([
+      '00000000-0000-4000-8000-000000000004',
+      '00000000-0000-4000-8000-000000000003',
+    ]);
+    expect(decodeMessageCursor(result.prevCursor!).id).toBe(
+      '00000000-0000-4000-8000-000000000004',
+    );
+    expect(decodeMessageCursor(result.nextCursor!).id).toBe(
+      '00000000-0000-4000-8000-000000000003',
+    );
+  });
+
+  it.each([
+    [{ before: 'x', after: 'y' }],
+    [{ before: 'x', around: '00000000-0000-4000-8000-000000000001' }],
+    [{ after: 'y', around: '00000000-0000-4000-8000-000000000001' }],
+  ])('rejects more than one of before/after/around: %j', async (query) => {
+    await expect(
+      service.getMessages('chat-1', 'user-1', query),
+    ).rejects.toThrow(BadRequestException);
+    expect(chatsService.assertMember).toHaveBeenCalled();
+    expect(prisma.message.findMany).not.toHaveBeenCalled();
+  });
+
+  describe('around', () => {
+    const createdAt = new Date('2026-11-01T10:00:00.000Z');
+    const targetId = '00000000-0000-4000-8000-000000000100';
+    const rows = (prefix: string, count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `00000000-0000-4000-8000-${prefix}${String(index).padStart(5, '0')}`,
+        createdAt,
+      }));
+
+    const mockSides = (older: number, newer: number) => {
+      prisma.message.findFirst.mockResolvedValue({ id: targetId, createdAt });
+      prisma.message.findMany.mockImplementation(
+        (args: { orderBy: Array<{ createdAt: string }> }) =>
+          Promise.resolve(
+            args.orderBy[0].createdAt === 'desc'
+              ? rows('0000000', older)
+              : rows('1000000', newer),
+          ),
+      );
+    };
+
+    it('returns 404 for a message that is not in this chat or is deleted', async () => {
+      prisma.message.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getMessages('chat-1', 'user-1', { around: targetId }),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.message.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: targetId, chatId: 'chat-1', deletedAt: null },
+        }),
+      );
+      expect(prisma.message.findMany).not.toHaveBeenCalled();
+    });
+
+    it('does not look up the message for a non-member', async () => {
+      chatsService.assertMember.mockRejectedValue(
+        new ForbiddenException('Access denied'),
+      );
+
+      await expect(
+        service.getMessages('chat-1', 'user-2', { around: targetId }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.message.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('splits the page around the message with cursors both ways', async () => {
+      mockSides(50, 50);
+
+      const result = await service.getMessages('chat-1', 'user-1', {
+        around: targetId,
+        limit: 10,
+      });
+
+      expect(result.items).toHaveLength(10);
+      // 4 новіших, ціль, 5 старших.
+      expect(result.items[4].id).toBe(targetId);
+      expect(decodeMessageCursor(result.prevCursor!).id).toBe(
+        result.items[0].id,
+      );
+      expect(decodeMessageCursor(result.nextCursor!).id).toBe(
+        result.items[9].id,
+      );
+    });
+
+    it('fills from the older side near the newest end', async () => {
+      mockSides(50, 2);
+
+      const result = await service.getMessages('chat-1', 'user-1', {
+        around: targetId,
+        limit: 10,
+      });
+
+      expect(result.items).toHaveLength(10);
+      expect(result.items[2].id).toBe(targetId);
+      expect(result.prevCursor).toBeNull();
+      expect(result.nextCursor).toEqual(expect.any(String));
+    });
+
+    it('fills from the newer side near the oldest end', async () => {
+      mockSides(1, 50);
+
+      const result = await service.getMessages('chat-1', 'user-1', {
+        around: targetId,
+        limit: 10,
+      });
+
+      expect(result.items).toHaveLength(10);
+      expect(result.items[8].id).toBe(targetId);
+      expect(result.nextCursor).toBeNull();
+      expect(result.prevCursor).toEqual(expect.any(String));
+    });
+
+    it('returns both cursors null when the whole chat fits', async () => {
+      mockSides(3, 3);
+
+      const result = await service.getMessages('chat-1', 'user-1', {
+        around: targetId,
+        limit: 10,
+      });
+
+      expect(result.items).toHaveLength(7);
+      expect(result.nextCursor).toBeNull();
+      expect(result.prevCursor).toBeNull();
+    });
   });
 
   it.each([

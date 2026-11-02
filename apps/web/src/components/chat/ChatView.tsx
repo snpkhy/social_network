@@ -52,6 +52,11 @@ export default function ChatView({
     hasOlderMessages,
     loadingOlderMessages,
     loadOlderMessages,
+    hasNewerMessages,
+    loadingNewerMessages,
+    loadNewerMessages,
+    jumpToMessage,
+    jumpToLatest,
     sendMessage,
     sendVoiceMessage,
     sendMediaFile,
@@ -229,26 +234,7 @@ export default function ChatView({
     [pinnedMessages],
   );
 
-  const handleSelectPinned = useCallback(
-    (pinned: PinnedMessage, targetIndex?: number) => {
-      setHighlightedMessageId(pinned.messageId);
-      if (typeof targetIndex === "number") {
-        setIndex(targetIndex);
-      } else {
-        cycleNext();
-      }
-
-      if (highlightTimeoutRef.current) {
-        clearTimeout(highlightTimeoutRef.current);
-      }
-      highlightTimeoutRef.current = setTimeout(() => {
-        setHighlightedMessageId(null);
-      }, 2000);
-    },
-    [cycleNext, setIndex],
-  );
-
-  const handleScrollToMessage = useCallback((messageId: string) => {
+  const highlightMessage = useCallback((messageId: string) => {
     setHighlightedMessageId(messageId);
     if (highlightTimeoutRef.current) {
       clearTimeout(highlightTimeoutRef.current);
@@ -257,6 +243,27 @@ export default function ChatView({
       setHighlightedMessageId(null);
     }, 2000);
   }, []);
+
+  // Ціль може бути поза завантаженими сторінками: спершу вікно навколо неї,
+  // потім підсвітка (MessageList скролить до підсвіченого повідомлення).
+  const handleScrollToMessage = useCallback(
+    (messageId: string) => {
+      void jumpToMessage(messageId, () => highlightMessage(messageId));
+    },
+    [jumpToMessage, highlightMessage],
+  );
+
+  const handleSelectPinned = useCallback(
+    (pinned: PinnedMessage, targetIndex?: number) => {
+      if (typeof targetIndex === "number") {
+        setIndex(targetIndex);
+      } else {
+        cycleNext();
+      }
+      handleScrollToMessage(pinned.messageId);
+    },
+    [cycleNext, setIndex, handleScrollToMessage],
+  );
 
   const handleForward = useCallback(() => {
     // TODO: integrate with forward API
@@ -426,6 +433,10 @@ export default function ChatView({
           hasOlderMessages={hasOlderMessages}
           loadingOlderMessages={loadingOlderMessages}
           onLoadOlderMessages={loadOlderMessages}
+          hasNewerMessages={hasNewerMessages}
+          loadingNewerMessages={loadingNewerMessages}
+          onLoadNewerMessages={loadNewerMessages}
+          onJumpToLatest={jumpToLatest}
         />
 
         {replyTo && !isSelecting && !editingMessage && (
