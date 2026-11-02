@@ -68,7 +68,10 @@ export interface MessageReplyPreview {
 // Відповідь `GET /messages/:chatId`: `items` від найновіших до старіших.
 export interface MessagePage {
   items: Message[];
+  // Курсор старшої сторінки (`before`); `null` — старіших немає.
   nextCursor: string | null;
+  // Курсор новішої сторінки (`after`); `null` — сторінка доходить до найновішого.
+  prevCursor: string | null;
 }
 
 export interface MessageReaction {

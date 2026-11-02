@@ -25,7 +25,9 @@ describe('GET /messages/:chatId history pagination (e2e)', () => {
   const peerId = randomUUID();
   const outsiderId = randomUUID();
   const chatId = randomUUID();
+  const foreignChatId = randomUUID();
   let deletedMessageId: string;
+  let foreignMessageId: string;
 
   const TOTAL_MESSAGES = 120;
   const SAME_MILLISECOND_GROUP = 3;
@@ -108,10 +110,32 @@ describe('GET /messages/:chatId history pagination (e2e)', () => {
       },
     });
     deletedMessageId = deleted.id;
+
+    // Чат, у якому member не бере участі: його повідомлення не має
+    // відкриватися через `around` у чаті member.
+    await prisma.chat.create({
+      data: {
+        id: foreignChatId,
+        members: { create: [{ userId: peerId }, { userId: outsiderId }] },
+      },
+    });
+    const foreign = await prisma.message.create({
+      data: {
+        chatId: foreignChatId,
+        senderId: peerId,
+        encryptedPayload: 'foreign',
+        encryptionIv: 'iv',
+        encryptionVersion: 1,
+        keyVersion: 1,
+      },
+    });
+    foreignMessageId = foreign.id;
   });
 
   afterAll(async () => {
-    await prisma.chat.deleteMany({ where: { id: chatId } });
+    await prisma.chat.deleteMany({
+      where: { id: { in: [chatId, foreignChatId] } },
+    });
     await prisma.user.deleteMany({
       where: { id: { in: [memberId, peerId, outsiderId] } },
     });
@@ -252,4 +276,133 @@ describe('GET /messages/:chatId history pagination (e2e)', () => {
         .expect(400);
     },
   );
+
+  describe('around=<messageId>', () => {
+    let allIds: string[];
+
+    beforeAll(async () => {
+      const all = await prisma.message.findMany({
+        where: { chatId, deletedAt: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      });
+      allIds = all.map((m) => m.id);
+    });
+
+    const getAround = (index: number, limit?: number) =>
+      http()
+        .get(`/messages/${chatId}`)
+        .query({ around: allIds[index], ...(limit ? { limit } : {}) })
+        .set('x-test-user', memberId);
+
+    const ids = (body: { items: Array<{ id: string }> }) =>
+      body.items.map((m) => m.id);
+
+    it('returns the window around a message in the middle, newest first', async () => {
+      // Індекс 61 — усередині групи з однаковим createdAt.
+      const response = await getAround(61, 11).expect(200);
+
+      expect(ids(response.body)).toEqual(allIds.slice(56, 67));
+      expect(typeof response.body.nextCursor).toBe('string');
+      expect(typeof response.body.prevCursor).toBe('string');
+    });
+
+    it('walks from the window to both ends without skipping or repeating', async () => {
+      const window = await getAround(61, 7).expect(200);
+      const seen = ids(window.body);
+
+      let before: string | null = window.body.nextCursor;
+      while (before) {
+        const page = await http()
+          .get(`/messages/${chatId}`)
+          .query({ before, limit: 7 })
+          .set('x-test-user', memberId)
+          .expect(200);
+        seen.push(...ids(page.body));
+        before = page.body.nextCursor;
+      }
+
+      let after: string | null = window.body.prevCursor;
+      while (after) {
+        const page = await http()
+          .get(`/messages/${chatId}`)
+          .query({ after, limit: 7 })
+          .set('x-test-user', memberId)
+          .expect(200);
+        expect(page.body.items.length).toBeLessThanOrEqual(7);
+        seen.unshift(...ids(page.body));
+        after = page.body.prevCursor;
+      }
+
+      expect(seen).toEqual(allIds);
+    });
+
+    it('fills from older messages near the newest end', async () => {
+      const response = await getAround(1).expect(200);
+
+      expect(ids(response.body)).toEqual(allIds.slice(0, 50));
+      expect(response.body.prevCursor).toBeNull();
+      expect(typeof response.body.nextCursor).toBe('string');
+    });
+
+    it('fills from newer messages near the oldest end', async () => {
+      const last = allIds.length - 1;
+      const response = await getAround(last - 2).expect(200);
+
+      expect(ids(response.body)).toEqual(allIds.slice(last - 49));
+      expect(response.body.nextCursor).toBeNull();
+      expect(typeof response.body.prevCursor).toBe('string');
+    });
+
+    it('returns the newest message with prevCursor null', async () => {
+      const response = await getAround(0, 5).expect(200);
+
+      expect(ids(response.body)).toEqual(allIds.slice(0, 5));
+      expect(response.body.prevCursor).toBeNull();
+    });
+
+    it.each([
+      ['a deleted message', () => deletedMessageId],
+      ['a message of another chat', () => foreignMessageId],
+      ['an unknown id', () => randomUUID()],
+    ])('returns 404 for %s', async (_label, messageId) => {
+      const response = await http()
+        .get(`/messages/${chatId}`)
+        .query({ around: messageId() })
+        .set('x-test-user', memberId)
+        .expect(404);
+
+      expect(response.body.items).toBeUndefined();
+    });
+
+    it('refuses a non-member before looking at the message', async () => {
+      await http()
+        .get(`/messages/${chatId}`)
+        .query({ around: allIds[10] })
+        .set('x-test-user', outsiderId)
+        .expect(403);
+    });
+
+    it('rejects a non-uuid id', async () => {
+      await http()
+        .get(`/messages/${chatId}`)
+        .query({ around: 'not-a-uuid' })
+        .set('x-test-user', memberId)
+        .expect(400);
+    });
+
+    it('rejects around together with before', async () => {
+      const page = await http()
+        .get(`/messages/${chatId}`)
+        .query({ limit: 5 })
+        .set('x-test-user', memberId)
+        .expect(200);
+
+      await http()
+        .get(`/messages/${chatId}`)
+        .query({ around: allIds[10], before: page.body.nextCursor })
+        .set('x-test-user', memberId)
+        .expect(400);
+    });
+  });
 });

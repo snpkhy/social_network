@@ -167,10 +167,16 @@ export const api = {
   },
 
   // Сторінка історії: `items` від найновіших до старіших, `nextCursor` —
-  // для наступної (старшої) сторінки або `null`, якщо старіших немає.
+  // для старшої сторінки (`before`), `prevCursor` — для новішої (`after`),
+  // `null` — далі повідомлень немає. `around` — вікно навколо повідомлення.
   async getMessages(
     chatId: string,
-    params: { before?: string; limit?: number } = {},
+    params: {
+      before?: string;
+      after?: string;
+      around?: string;
+      limit?: number;
+    } = {},
   ): Promise<MessagePage> {
     return $api
       .get(`/messages/${chatId}`, { params })

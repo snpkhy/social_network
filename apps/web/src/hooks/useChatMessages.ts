@@ -26,10 +26,24 @@ export function useChatMessages(
   useMessageSubscriptions(chat, currentUserId);
   const mutations = useMessageMutations(chat, currentUserId, storedMessages);
 
+  // Нове повідомлення має стати в кінець чату, а не в кінець вікна навколо
+  // старого повідомлення: спершу повертаємося до найновішої сторінки.
+  const { jumpToLatest } = history;
+  const leavingWindow =
+    <Args extends unknown[], Result>(send: (...args: Args) => Result) =>
+    (...args: Args) => {
+      jumpToLatest();
+      return send(...args);
+    };
+
   return {
     messages: storedMessages,
     loading,
     ...history,
     ...mutations,
+    sendMessage: leavingWindow(mutations.sendMessage),
+    sendVoiceMessage: leavingWindow(mutations.sendVoiceMessage),
+    sendVideoMessage: leavingWindow(mutations.sendVideoMessage),
+    sendMediaFile: leavingWindow(mutations.sendMediaFile),
   };
 }
