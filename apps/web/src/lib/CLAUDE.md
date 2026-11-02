@@ -35,6 +35,10 @@ Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` r
 - `API_URL` — `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) without a trailing slash; `api.ts` uses it.
 - `resolveUploadUrl(url)` — the API stores upload fields (`avatarUrl`, `mediaUrl`, `voiceUrl`, `videoUrl`) as paths relative to itself (`/uploads/...`); this prefixes them with `API_URL`. Everything else (absolute URLs from rows written before the migration, external avatars, `blob:` previews) is returned unchanged. Call it wherever one of these fields becomes an `src`, `href` or `fetch` URL — today: avatar `<img>`s, `MediaBubble`, the photo viewer in `ChatView`, `Profile`, `useDecryptedMedia`. Never render such a field raw: a relative path would load from the web origin.
 
+## `webMediaEngine.ts`
+
+Browser `MediaEngine` for the call controller in `@repo/client-core` (`navigator.mediaDevices.getUserMedia`, `RTCPeerConnection`); globals are read only inside its methods, so it is safe to import during SSR. Used by `components/call/CallProvider.tsx`.
+
 ## Other utilities
 
 `messageDecryption.ts` (`decryptMessageWithReplyPreview` — message + its encrypted reply quote, used for history pages and socket messages), `messageUtils.ts` (previews, grouping), `duration.ts`, `lastSeen.ts`, `userDisplay.ts`, `avatarColors.ts`, `emoji.ts`, `phone/` (country detection, formatting), `validators/` (form validation).
