@@ -187,4 +187,22 @@ describe("useMessageMutations — stale chat key", () => {
       expect.objectContaining({ keyVersion: 2, encryptedPayload: "edited@v2" }),
     );
   });
+
+  it.each(["sendVoiceMessage", "sendVideoMessage"] as const)(
+    "%s drops the optimistic note when encryption fails",
+    async (send) => {
+      const createObjectURL = vi.fn(() => "blob:local");
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+      e2ee.ensureChatKey.mockRejectedValueOnce(new Error("member has no key"));
+      const { result, messages } = renderMutations();
+
+      await act(() => result.current[send](new Blob(["note"]), 1000));
+
+      expect(messages()).toEqual([]);
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:local");
+      expect(result.current.sendError).toBe("member has no key");
+      vi.unstubAllGlobals();
+    },
+  );
 });
