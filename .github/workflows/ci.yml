@@ -23,6 +23,9 @@ env:
   DATABASE_URL: postgresql://user:password@localhost:5432/social_network
   JWT_SECRET: test-secret-key-at-least-32-characters-long-123456
   JWT_REFRESH_SECRET: test-refresh-secret-key-at-least-32-characters-long
+  # Dev SMS provider (fixed code 000000, no SMS) for the API e2e and Playwright jobs. CI never
+  # sets NODE_ENV=production, where the API refuses it; the Docker image job doesn't pass it.
+  PHONE_VERIFICATION_PROVIDER: dev
   TWILIO_ACCOUNT_SID: ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   TWILIO_AUTH_TOKEN: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   TWILIO_VERIFY_SERVICE_SID: VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

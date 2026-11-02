@@ -19,6 +19,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type User = $Result.DefaultSelection<Prisma.$UserPayload>
 /**
+ * Model UsedPhoneVerificationToken
+ * 
+ */
+export type UsedPhoneVerificationToken = $Result.DefaultSelection<Prisma.$UsedPhoneVerificationTokenPayload>
+/**
  * Model Session
  * 
  */
@@ -240,6 +245,16 @@ export class PrismaClient<
     * ```
     */
   get user(): Prisma.UserDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.usedPhoneVerificationToken`: Exposes CRUD operations for the **UsedPhoneVerificationToken** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UsedPhoneVerificationTokens
+    * const usedPhoneVerificationTokens = await prisma.usedPhoneVerificationToken.findMany()
+    * ```
+    */
+  get usedPhoneVerificationToken(): Prisma.UsedPhoneVerificationTokenDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.session`: Exposes CRUD operations for the **Session** model.
@@ -778,6 +793,7 @@ export namespace Prisma {
 
   export const ModelName: {
     User: 'User',
+    UsedPhoneVerificationToken: 'UsedPhoneVerificationToken',
     Session: 'Session',
     Chat: 'Chat',
     ChatMember: 'ChatMember',
@@ -802,7 +818,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "session" | "chat" | "chatMember" | "message" | "messageReaction" | "chatKeyEnvelope" | "media" | "call" | "pinnedMessage"
+      modelProps: "user" | "usedPhoneVerificationToken" | "session" | "chat" | "chatMember" | "message" | "messageReaction" | "chatKeyEnvelope" | "media" | "call" | "pinnedMessage"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -877,6 +893,80 @@ export namespace Prisma {
           count: {
             args: Prisma.UserCountArgs<ExtArgs>
             result: $Utils.Optional<UserCountAggregateOutputType> | number
+          }
+        }
+      }
+      UsedPhoneVerificationToken: {
+        payload: Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>
+        fields: Prisma.UsedPhoneVerificationTokenFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UsedPhoneVerificationTokenFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UsedPhoneVerificationTokenFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>
+          }
+          findFirst: {
+            args: Prisma.UsedPhoneVerificationTokenFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UsedPhoneVerificationTokenFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>
+          }
+          findMany: {
+            args: Prisma.UsedPhoneVerificationTokenFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>[]
+          }
+          create: {
+            args: Prisma.UsedPhoneVerificationTokenCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>
+          }
+          createMany: {
+            args: Prisma.UsedPhoneVerificationTokenCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UsedPhoneVerificationTokenCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>[]
+          }
+          delete: {
+            args: Prisma.UsedPhoneVerificationTokenDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>
+          }
+          update: {
+            args: Prisma.UsedPhoneVerificationTokenUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>
+          }
+          deleteMany: {
+            args: Prisma.UsedPhoneVerificationTokenDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UsedPhoneVerificationTokenUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.UsedPhoneVerificationTokenUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>[]
+          }
+          upsert: {
+            args: Prisma.UsedPhoneVerificationTokenUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsedPhoneVerificationTokenPayload>
+          }
+          aggregate: {
+            args: Prisma.UsedPhoneVerificationTokenAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUsedPhoneVerificationToken>
+          }
+          groupBy: {
+            args: Prisma.UsedPhoneVerificationTokenGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UsedPhoneVerificationTokenGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UsedPhoneVerificationTokenCountArgs<ExtArgs>
+            result: $Utils.Optional<UsedPhoneVerificationTokenCountAggregateOutputType> | number
           }
         }
       }
@@ -1670,6 +1760,7 @@ export namespace Prisma {
   }
   export type GlobalOmitConfig = {
     user?: UserOmit
+    usedPhoneVerificationToken?: UsedPhoneVerificationTokenOmit
     session?: SessionOmit
     chat?: ChatOmit
     chatMember?: ChatMemberOmit
@@ -3414,6 +3505,993 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: UserInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model UsedPhoneVerificationToken
+   */
+
+  export type AggregateUsedPhoneVerificationToken = {
+    _count: UsedPhoneVerificationTokenCountAggregateOutputType | null
+    _min: UsedPhoneVerificationTokenMinAggregateOutputType | null
+    _max: UsedPhoneVerificationTokenMaxAggregateOutputType | null
+  }
+
+  export type UsedPhoneVerificationTokenMinAggregateOutputType = {
+    jti: string | null
+    purpose: string | null
+    usedAt: Date | null
+    expiresAt: Date | null
+  }
+
+  export type UsedPhoneVerificationTokenMaxAggregateOutputType = {
+    jti: string | null
+    purpose: string | null
+    usedAt: Date | null
+    expiresAt: Date | null
+  }
+
+  export type UsedPhoneVerificationTokenCountAggregateOutputType = {
+    jti: number
+    purpose: number
+    usedAt: number
+    expiresAt: number
+    _all: number
+  }
+
+
+  export type UsedPhoneVerificationTokenMinAggregateInputType = {
+    jti?: true
+    purpose?: true
+    usedAt?: true
+    expiresAt?: true
+  }
+
+  export type UsedPhoneVerificationTokenMaxAggregateInputType = {
+    jti?: true
+    purpose?: true
+    usedAt?: true
+    expiresAt?: true
+  }
+
+  export type UsedPhoneVerificationTokenCountAggregateInputType = {
+    jti?: true
+    purpose?: true
+    usedAt?: true
+    expiresAt?: true
+    _all?: true
+  }
+
+  export type UsedPhoneVerificationTokenAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UsedPhoneVerificationToken to aggregate.
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsedPhoneVerificationTokens to fetch.
+     */
+    orderBy?: UsedPhoneVerificationTokenOrderByWithRelationInput | UsedPhoneVerificationTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UsedPhoneVerificationTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsedPhoneVerificationTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsedPhoneVerificationTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned UsedPhoneVerificationTokens
+    **/
+    _count?: true | UsedPhoneVerificationTokenCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UsedPhoneVerificationTokenMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UsedPhoneVerificationTokenMaxAggregateInputType
+  }
+
+  export type GetUsedPhoneVerificationTokenAggregateType<T extends UsedPhoneVerificationTokenAggregateArgs> = {
+        [P in keyof T & keyof AggregateUsedPhoneVerificationToken]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUsedPhoneVerificationToken[P]>
+      : GetScalarType<T[P], AggregateUsedPhoneVerificationToken[P]>
+  }
+
+
+
+
+  export type UsedPhoneVerificationTokenGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UsedPhoneVerificationTokenWhereInput
+    orderBy?: UsedPhoneVerificationTokenOrderByWithAggregationInput | UsedPhoneVerificationTokenOrderByWithAggregationInput[]
+    by: UsedPhoneVerificationTokenScalarFieldEnum[] | UsedPhoneVerificationTokenScalarFieldEnum
+    having?: UsedPhoneVerificationTokenScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UsedPhoneVerificationTokenCountAggregateInputType | true
+    _min?: UsedPhoneVerificationTokenMinAggregateInputType
+    _max?: UsedPhoneVerificationTokenMaxAggregateInputType
+  }
+
+  export type UsedPhoneVerificationTokenGroupByOutputType = {
+    jti: string
+    purpose: string
+    usedAt: Date
+    expiresAt: Date
+    _count: UsedPhoneVerificationTokenCountAggregateOutputType | null
+    _min: UsedPhoneVerificationTokenMinAggregateOutputType | null
+    _max: UsedPhoneVerificationTokenMaxAggregateOutputType | null
+  }
+
+  type GetUsedPhoneVerificationTokenGroupByPayload<T extends UsedPhoneVerificationTokenGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UsedPhoneVerificationTokenGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UsedPhoneVerificationTokenGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UsedPhoneVerificationTokenGroupByOutputType[P]>
+            : GetScalarType<T[P], UsedPhoneVerificationTokenGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UsedPhoneVerificationTokenSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    jti?: boolean
+    purpose?: boolean
+    usedAt?: boolean
+    expiresAt?: boolean
+  }, ExtArgs["result"]["usedPhoneVerificationToken"]>
+
+  export type UsedPhoneVerificationTokenSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    jti?: boolean
+    purpose?: boolean
+    usedAt?: boolean
+    expiresAt?: boolean
+  }, ExtArgs["result"]["usedPhoneVerificationToken"]>
+
+  export type UsedPhoneVerificationTokenSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    jti?: boolean
+    purpose?: boolean
+    usedAt?: boolean
+    expiresAt?: boolean
+  }, ExtArgs["result"]["usedPhoneVerificationToken"]>
+
+  export type UsedPhoneVerificationTokenSelectScalar = {
+    jti?: boolean
+    purpose?: boolean
+    usedAt?: boolean
+    expiresAt?: boolean
+  }
+
+  export type UsedPhoneVerificationTokenOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"jti" | "purpose" | "usedAt" | "expiresAt", ExtArgs["result"]["usedPhoneVerificationToken"]>
+
+  export type $UsedPhoneVerificationTokenPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "UsedPhoneVerificationToken"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      jti: string
+      purpose: string
+      usedAt: Date
+      expiresAt: Date
+    }, ExtArgs["result"]["usedPhoneVerificationToken"]>
+    composites: {}
+  }
+
+  type UsedPhoneVerificationTokenGetPayload<S extends boolean | null | undefined | UsedPhoneVerificationTokenDefaultArgs> = $Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload, S>
+
+  type UsedPhoneVerificationTokenCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<UsedPhoneVerificationTokenFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: UsedPhoneVerificationTokenCountAggregateInputType | true
+    }
+
+  export interface UsedPhoneVerificationTokenDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['UsedPhoneVerificationToken'], meta: { name: 'UsedPhoneVerificationToken' } }
+    /**
+     * Find zero or one UsedPhoneVerificationToken that matches the filter.
+     * @param {UsedPhoneVerificationTokenFindUniqueArgs} args - Arguments to find a UsedPhoneVerificationToken
+     * @example
+     * // Get one UsedPhoneVerificationToken
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UsedPhoneVerificationTokenFindUniqueArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenFindUniqueArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one UsedPhoneVerificationToken that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {UsedPhoneVerificationTokenFindUniqueOrThrowArgs} args - Arguments to find a UsedPhoneVerificationToken
+     * @example
+     * // Get one UsedPhoneVerificationToken
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UsedPhoneVerificationTokenFindUniqueOrThrowArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UsedPhoneVerificationToken that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenFindFirstArgs} args - Arguments to find a UsedPhoneVerificationToken
+     * @example
+     * // Get one UsedPhoneVerificationToken
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UsedPhoneVerificationTokenFindFirstArgs>(args?: SelectSubset<T, UsedPhoneVerificationTokenFindFirstArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UsedPhoneVerificationToken that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenFindFirstOrThrowArgs} args - Arguments to find a UsedPhoneVerificationToken
+     * @example
+     * // Get one UsedPhoneVerificationToken
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UsedPhoneVerificationTokenFindFirstOrThrowArgs>(args?: SelectSubset<T, UsedPhoneVerificationTokenFindFirstOrThrowArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more UsedPhoneVerificationTokens that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all UsedPhoneVerificationTokens
+     * const usedPhoneVerificationTokens = await prisma.usedPhoneVerificationToken.findMany()
+     * 
+     * // Get first 10 UsedPhoneVerificationTokens
+     * const usedPhoneVerificationTokens = await prisma.usedPhoneVerificationToken.findMany({ take: 10 })
+     * 
+     * // Only select the `jti`
+     * const usedPhoneVerificationTokenWithJtiOnly = await prisma.usedPhoneVerificationToken.findMany({ select: { jti: true } })
+     * 
+     */
+    findMany<T extends UsedPhoneVerificationTokenFindManyArgs>(args?: SelectSubset<T, UsedPhoneVerificationTokenFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a UsedPhoneVerificationToken.
+     * @param {UsedPhoneVerificationTokenCreateArgs} args - Arguments to create a UsedPhoneVerificationToken.
+     * @example
+     * // Create one UsedPhoneVerificationToken
+     * const UsedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.create({
+     *   data: {
+     *     // ... data to create a UsedPhoneVerificationToken
+     *   }
+     * })
+     * 
+     */
+    create<T extends UsedPhoneVerificationTokenCreateArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenCreateArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many UsedPhoneVerificationTokens.
+     * @param {UsedPhoneVerificationTokenCreateManyArgs} args - Arguments to create many UsedPhoneVerificationTokens.
+     * @example
+     * // Create many UsedPhoneVerificationTokens
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UsedPhoneVerificationTokenCreateManyArgs>(args?: SelectSubset<T, UsedPhoneVerificationTokenCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many UsedPhoneVerificationTokens and returns the data saved in the database.
+     * @param {UsedPhoneVerificationTokenCreateManyAndReturnArgs} args - Arguments to create many UsedPhoneVerificationTokens.
+     * @example
+     * // Create many UsedPhoneVerificationTokens
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many UsedPhoneVerificationTokens and only return the `jti`
+     * const usedPhoneVerificationTokenWithJtiOnly = await prisma.usedPhoneVerificationToken.createManyAndReturn({
+     *   select: { jti: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UsedPhoneVerificationTokenCreateManyAndReturnArgs>(args?: SelectSubset<T, UsedPhoneVerificationTokenCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a UsedPhoneVerificationToken.
+     * @param {UsedPhoneVerificationTokenDeleteArgs} args - Arguments to delete one UsedPhoneVerificationToken.
+     * @example
+     * // Delete one UsedPhoneVerificationToken
+     * const UsedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.delete({
+     *   where: {
+     *     // ... filter to delete one UsedPhoneVerificationToken
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UsedPhoneVerificationTokenDeleteArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenDeleteArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one UsedPhoneVerificationToken.
+     * @param {UsedPhoneVerificationTokenUpdateArgs} args - Arguments to update one UsedPhoneVerificationToken.
+     * @example
+     * // Update one UsedPhoneVerificationToken
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UsedPhoneVerificationTokenUpdateArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenUpdateArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more UsedPhoneVerificationTokens.
+     * @param {UsedPhoneVerificationTokenDeleteManyArgs} args - Arguments to filter UsedPhoneVerificationTokens to delete.
+     * @example
+     * // Delete a few UsedPhoneVerificationTokens
+     * const { count } = await prisma.usedPhoneVerificationToken.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UsedPhoneVerificationTokenDeleteManyArgs>(args?: SelectSubset<T, UsedPhoneVerificationTokenDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UsedPhoneVerificationTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many UsedPhoneVerificationTokens
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UsedPhoneVerificationTokenUpdateManyArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UsedPhoneVerificationTokens and returns the data updated in the database.
+     * @param {UsedPhoneVerificationTokenUpdateManyAndReturnArgs} args - Arguments to update many UsedPhoneVerificationTokens.
+     * @example
+     * // Update many UsedPhoneVerificationTokens
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more UsedPhoneVerificationTokens and only return the `jti`
+     * const usedPhoneVerificationTokenWithJtiOnly = await prisma.usedPhoneVerificationToken.updateManyAndReturn({
+     *   select: { jti: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends UsedPhoneVerificationTokenUpdateManyAndReturnArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one UsedPhoneVerificationToken.
+     * @param {UsedPhoneVerificationTokenUpsertArgs} args - Arguments to update or create a UsedPhoneVerificationToken.
+     * @example
+     * // Update or create a UsedPhoneVerificationToken
+     * const usedPhoneVerificationToken = await prisma.usedPhoneVerificationToken.upsert({
+     *   create: {
+     *     // ... data to create a UsedPhoneVerificationToken
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the UsedPhoneVerificationToken we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UsedPhoneVerificationTokenUpsertArgs>(args: SelectSubset<T, UsedPhoneVerificationTokenUpsertArgs<ExtArgs>>): Prisma__UsedPhoneVerificationTokenClient<$Result.GetResult<Prisma.$UsedPhoneVerificationTokenPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of UsedPhoneVerificationTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenCountArgs} args - Arguments to filter UsedPhoneVerificationTokens to count.
+     * @example
+     * // Count the number of UsedPhoneVerificationTokens
+     * const count = await prisma.usedPhoneVerificationToken.count({
+     *   where: {
+     *     // ... the filter for the UsedPhoneVerificationTokens we want to count
+     *   }
+     * })
+    **/
+    count<T extends UsedPhoneVerificationTokenCountArgs>(
+      args?: Subset<T, UsedPhoneVerificationTokenCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UsedPhoneVerificationTokenCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a UsedPhoneVerificationToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UsedPhoneVerificationTokenAggregateArgs>(args: Subset<T, UsedPhoneVerificationTokenAggregateArgs>): Prisma.PrismaPromise<GetUsedPhoneVerificationTokenAggregateType<T>>
+
+    /**
+     * Group by UsedPhoneVerificationToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsedPhoneVerificationTokenGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UsedPhoneVerificationTokenGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UsedPhoneVerificationTokenGroupByArgs['orderBy'] }
+        : { orderBy?: UsedPhoneVerificationTokenGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UsedPhoneVerificationTokenGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUsedPhoneVerificationTokenGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the UsedPhoneVerificationToken model
+   */
+  readonly fields: UsedPhoneVerificationTokenFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for UsedPhoneVerificationToken.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UsedPhoneVerificationTokenClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the UsedPhoneVerificationToken model
+   */
+  interface UsedPhoneVerificationTokenFieldRefs {
+    readonly jti: FieldRef<"UsedPhoneVerificationToken", 'String'>
+    readonly purpose: FieldRef<"UsedPhoneVerificationToken", 'String'>
+    readonly usedAt: FieldRef<"UsedPhoneVerificationToken", 'DateTime'>
+    readonly expiresAt: FieldRef<"UsedPhoneVerificationToken", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * UsedPhoneVerificationToken findUnique
+   */
+  export type UsedPhoneVerificationTokenFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * Filter, which UsedPhoneVerificationToken to fetch.
+     */
+    where: UsedPhoneVerificationTokenWhereUniqueInput
+  }
+
+  /**
+   * UsedPhoneVerificationToken findUniqueOrThrow
+   */
+  export type UsedPhoneVerificationTokenFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * Filter, which UsedPhoneVerificationToken to fetch.
+     */
+    where: UsedPhoneVerificationTokenWhereUniqueInput
+  }
+
+  /**
+   * UsedPhoneVerificationToken findFirst
+   */
+  export type UsedPhoneVerificationTokenFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * Filter, which UsedPhoneVerificationToken to fetch.
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsedPhoneVerificationTokens to fetch.
+     */
+    orderBy?: UsedPhoneVerificationTokenOrderByWithRelationInput | UsedPhoneVerificationTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UsedPhoneVerificationTokens.
+     */
+    cursor?: UsedPhoneVerificationTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsedPhoneVerificationTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsedPhoneVerificationTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UsedPhoneVerificationTokens.
+     */
+    distinct?: UsedPhoneVerificationTokenScalarFieldEnum | UsedPhoneVerificationTokenScalarFieldEnum[]
+  }
+
+  /**
+   * UsedPhoneVerificationToken findFirstOrThrow
+   */
+  export type UsedPhoneVerificationTokenFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * Filter, which UsedPhoneVerificationToken to fetch.
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsedPhoneVerificationTokens to fetch.
+     */
+    orderBy?: UsedPhoneVerificationTokenOrderByWithRelationInput | UsedPhoneVerificationTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UsedPhoneVerificationTokens.
+     */
+    cursor?: UsedPhoneVerificationTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsedPhoneVerificationTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsedPhoneVerificationTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UsedPhoneVerificationTokens.
+     */
+    distinct?: UsedPhoneVerificationTokenScalarFieldEnum | UsedPhoneVerificationTokenScalarFieldEnum[]
+  }
+
+  /**
+   * UsedPhoneVerificationToken findMany
+   */
+  export type UsedPhoneVerificationTokenFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * Filter, which UsedPhoneVerificationTokens to fetch.
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsedPhoneVerificationTokens to fetch.
+     */
+    orderBy?: UsedPhoneVerificationTokenOrderByWithRelationInput | UsedPhoneVerificationTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing UsedPhoneVerificationTokens.
+     */
+    cursor?: UsedPhoneVerificationTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsedPhoneVerificationTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsedPhoneVerificationTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UsedPhoneVerificationTokens.
+     */
+    distinct?: UsedPhoneVerificationTokenScalarFieldEnum | UsedPhoneVerificationTokenScalarFieldEnum[]
+  }
+
+  /**
+   * UsedPhoneVerificationToken create
+   */
+  export type UsedPhoneVerificationTokenCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * The data needed to create a UsedPhoneVerificationToken.
+     */
+    data: XOR<UsedPhoneVerificationTokenCreateInput, UsedPhoneVerificationTokenUncheckedCreateInput>
+  }
+
+  /**
+   * UsedPhoneVerificationToken createMany
+   */
+  export type UsedPhoneVerificationTokenCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many UsedPhoneVerificationTokens.
+     */
+    data: UsedPhoneVerificationTokenCreateManyInput | UsedPhoneVerificationTokenCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UsedPhoneVerificationToken createManyAndReturn
+   */
+  export type UsedPhoneVerificationTokenCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * The data used to create many UsedPhoneVerificationTokens.
+     */
+    data: UsedPhoneVerificationTokenCreateManyInput | UsedPhoneVerificationTokenCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UsedPhoneVerificationToken update
+   */
+  export type UsedPhoneVerificationTokenUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * The data needed to update a UsedPhoneVerificationToken.
+     */
+    data: XOR<UsedPhoneVerificationTokenUpdateInput, UsedPhoneVerificationTokenUncheckedUpdateInput>
+    /**
+     * Choose, which UsedPhoneVerificationToken to update.
+     */
+    where: UsedPhoneVerificationTokenWhereUniqueInput
+  }
+
+  /**
+   * UsedPhoneVerificationToken updateMany
+   */
+  export type UsedPhoneVerificationTokenUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update UsedPhoneVerificationTokens.
+     */
+    data: XOR<UsedPhoneVerificationTokenUpdateManyMutationInput, UsedPhoneVerificationTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which UsedPhoneVerificationTokens to update
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * Limit how many UsedPhoneVerificationTokens to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * UsedPhoneVerificationToken updateManyAndReturn
+   */
+  export type UsedPhoneVerificationTokenUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * The data used to update UsedPhoneVerificationTokens.
+     */
+    data: XOR<UsedPhoneVerificationTokenUpdateManyMutationInput, UsedPhoneVerificationTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which UsedPhoneVerificationTokens to update
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * Limit how many UsedPhoneVerificationTokens to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * UsedPhoneVerificationToken upsert
+   */
+  export type UsedPhoneVerificationTokenUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * The filter to search for the UsedPhoneVerificationToken to update in case it exists.
+     */
+    where: UsedPhoneVerificationTokenWhereUniqueInput
+    /**
+     * In case the UsedPhoneVerificationToken found by the `where` argument doesn't exist, create a new UsedPhoneVerificationToken with this data.
+     */
+    create: XOR<UsedPhoneVerificationTokenCreateInput, UsedPhoneVerificationTokenUncheckedCreateInput>
+    /**
+     * In case the UsedPhoneVerificationToken was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UsedPhoneVerificationTokenUpdateInput, UsedPhoneVerificationTokenUncheckedUpdateInput>
+  }
+
+  /**
+   * UsedPhoneVerificationToken delete
+   */
+  export type UsedPhoneVerificationTokenDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
+    /**
+     * Filter which UsedPhoneVerificationToken to delete.
+     */
+    where: UsedPhoneVerificationTokenWhereUniqueInput
+  }
+
+  /**
+   * UsedPhoneVerificationToken deleteMany
+   */
+  export type UsedPhoneVerificationTokenDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UsedPhoneVerificationTokens to delete
+     */
+    where?: UsedPhoneVerificationTokenWhereInput
+    /**
+     * Limit how many UsedPhoneVerificationTokens to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * UsedPhoneVerificationToken without action
+   */
+  export type UsedPhoneVerificationTokenDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsedPhoneVerificationToken
+     */
+    select?: UsedPhoneVerificationTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsedPhoneVerificationToken
+     */
+    omit?: UsedPhoneVerificationTokenOmit<ExtArgs> | null
   }
 
 
@@ -13842,6 +14920,16 @@ export namespace Prisma {
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
+  export const UsedPhoneVerificationTokenScalarFieldEnum: {
+    jti: 'jti',
+    purpose: 'purpose',
+    usedAt: 'usedAt',
+    expiresAt: 'expiresAt'
+  };
+
+  export type UsedPhoneVerificationTokenScalarFieldEnum = (typeof UsedPhoneVerificationTokenScalarFieldEnum)[keyof typeof UsedPhoneVerificationTokenScalarFieldEnum]
+
+
   export const SessionScalarFieldEnum: {
     id: 'id',
     userId: 'userId',
@@ -14221,6 +15309,53 @@ export namespace Prisma {
     lastSeen?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
+  }
+
+  export type UsedPhoneVerificationTokenWhereInput = {
+    AND?: UsedPhoneVerificationTokenWhereInput | UsedPhoneVerificationTokenWhereInput[]
+    OR?: UsedPhoneVerificationTokenWhereInput[]
+    NOT?: UsedPhoneVerificationTokenWhereInput | UsedPhoneVerificationTokenWhereInput[]
+    jti?: StringFilter<"UsedPhoneVerificationToken"> | string
+    purpose?: StringFilter<"UsedPhoneVerificationToken"> | string
+    usedAt?: DateTimeFilter<"UsedPhoneVerificationToken"> | Date | string
+    expiresAt?: DateTimeFilter<"UsedPhoneVerificationToken"> | Date | string
+  }
+
+  export type UsedPhoneVerificationTokenOrderByWithRelationInput = {
+    jti?: SortOrder
+    purpose?: SortOrder
+    usedAt?: SortOrder
+    expiresAt?: SortOrder
+  }
+
+  export type UsedPhoneVerificationTokenWhereUniqueInput = Prisma.AtLeast<{
+    jti?: string
+    AND?: UsedPhoneVerificationTokenWhereInput | UsedPhoneVerificationTokenWhereInput[]
+    OR?: UsedPhoneVerificationTokenWhereInput[]
+    NOT?: UsedPhoneVerificationTokenWhereInput | UsedPhoneVerificationTokenWhereInput[]
+    purpose?: StringFilter<"UsedPhoneVerificationToken"> | string
+    usedAt?: DateTimeFilter<"UsedPhoneVerificationToken"> | Date | string
+    expiresAt?: DateTimeFilter<"UsedPhoneVerificationToken"> | Date | string
+  }, "jti">
+
+  export type UsedPhoneVerificationTokenOrderByWithAggregationInput = {
+    jti?: SortOrder
+    purpose?: SortOrder
+    usedAt?: SortOrder
+    expiresAt?: SortOrder
+    _count?: UsedPhoneVerificationTokenCountOrderByAggregateInput
+    _max?: UsedPhoneVerificationTokenMaxOrderByAggregateInput
+    _min?: UsedPhoneVerificationTokenMinOrderByAggregateInput
+  }
+
+  export type UsedPhoneVerificationTokenScalarWhereWithAggregatesInput = {
+    AND?: UsedPhoneVerificationTokenScalarWhereWithAggregatesInput | UsedPhoneVerificationTokenScalarWhereWithAggregatesInput[]
+    OR?: UsedPhoneVerificationTokenScalarWhereWithAggregatesInput[]
+    NOT?: UsedPhoneVerificationTokenScalarWhereWithAggregatesInput | UsedPhoneVerificationTokenScalarWhereWithAggregatesInput[]
+    jti?: StringWithAggregatesFilter<"UsedPhoneVerificationToken"> | string
+    purpose?: StringWithAggregatesFilter<"UsedPhoneVerificationToken"> | string
+    usedAt?: DateTimeWithAggregatesFilter<"UsedPhoneVerificationToken"> | Date | string
+    expiresAt?: DateTimeWithAggregatesFilter<"UsedPhoneVerificationToken"> | Date | string
   }
 
   export type SessionWhereInput = {
@@ -15052,6 +16187,55 @@ export namespace Prisma {
     lastSeen?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsedPhoneVerificationTokenCreateInput = {
+    jti: string
+    purpose: string
+    usedAt?: Date | string
+    expiresAt: Date | string
+  }
+
+  export type UsedPhoneVerificationTokenUncheckedCreateInput = {
+    jti: string
+    purpose: string
+    usedAt?: Date | string
+    expiresAt: Date | string
+  }
+
+  export type UsedPhoneVerificationTokenUpdateInput = {
+    jti?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    usedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsedPhoneVerificationTokenUncheckedUpdateInput = {
+    jti?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    usedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsedPhoneVerificationTokenCreateManyInput = {
+    jti: string
+    purpose: string
+    usedAt?: Date | string
+    expiresAt: Date | string
+  }
+
+  export type UsedPhoneVerificationTokenUpdateManyMutationInput = {
+    jti?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    usedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsedPhoneVerificationTokenUncheckedUpdateManyInput = {
+    jti?: StringFieldUpdateOperationsInput | string
+    purpose?: StringFieldUpdateOperationsInput | string
+    usedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type SessionCreateInput = {
@@ -15996,6 +17180,27 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedDateTimeFilter<$PrismaModel>
     _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type UsedPhoneVerificationTokenCountOrderByAggregateInput = {
+    jti?: SortOrder
+    purpose?: SortOrder
+    usedAt?: SortOrder
+    expiresAt?: SortOrder
+  }
+
+  export type UsedPhoneVerificationTokenMaxOrderByAggregateInput = {
+    jti?: SortOrder
+    purpose?: SortOrder
+    usedAt?: SortOrder
+    expiresAt?: SortOrder
+  }
+
+  export type UsedPhoneVerificationTokenMinOrderByAggregateInput = {
+    jti?: SortOrder
+    purpose?: SortOrder
+    usedAt?: SortOrder
+    expiresAt?: SortOrder
   }
 
   export type UserScalarRelationFilter = {

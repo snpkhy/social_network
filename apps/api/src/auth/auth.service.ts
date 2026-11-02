@@ -8,12 +8,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
-import { LoginDto, RegisterDto } from '@repo/types';
+import { LoginDto } from '@repo/types';
 import { AuthTokensService } from './auth-tokens.service';
 import {
   PHONE_VERIFICATION_SERVICE,
+  type PhoneVerificationPurpose,
   type PhoneVerificationService,
 } from './phone-verification.service';
+import { PhoneVerificationTokensService } from './phone-verification-tokens.service';
+import type { RegisterRequestDto } from './dto/register.dto';
 import { PasswordService } from 'src/users/password.service';
 import { SessionsService } from './sessions.service';
 import type {
@@ -46,6 +49,7 @@ export class AuthService {
     private readonly authTokensService: AuthTokensService,
     private readonly sessionsService: SessionsService,
     private readonly passwordService: PasswordService,
+    private readonly phoneVerificationTokens: PhoneVerificationTokensService,
     @Inject(PHONE_VERIFICATION_SERVICE)
     private readonly phoneVerificationService: PhoneVerificationService,
   ) {}
@@ -65,30 +69,57 @@ export class AuthService {
     }
   }
 
-  async phoneVerify(phone: string, code: string) {
+  async phoneVerify(
+    phone: string,
+    code: string,
+    purpose: PhoneVerificationPurpose,
+  ) {
     try {
       const res = await this.phoneVerificationService.checkCode(phone, code);
       if (!res?.valid) {
         throw new BadRequestException('Invalid code');
       }
-      return { ok: true };
     } catch (error) {
       if (error instanceof BadRequestException) {
         throw error;
       }
       throw new BadGatewayException('SMS provider error');
     }
+
+    const verificationToken = await this.phoneVerificationTokens.issue(
+      phone,
+      purpose,
+    );
+    return { ok: true, verificationToken };
   }
 
-  async register(dto: RegisterDto, client: SessionClient) {
-    const user = await this.usersService.create(dto);
-    const tokens = await this.startSession(user, client);
+  // Токен з phone-verify поки необов'язковий (сьогоднішній веб його не надсилає);
+  // якщо він є, то мусить бути для register і цього телефону, і використовується один раз.
+  async register(dto: RegisterRequestDto, client: SessionClient) {
+    const { verificationToken, ...account } = dto;
 
-    return {
-      message: 'Account created successfully',
-      user: user,
-      ...tokens,
-    };
+    if (verificationToken === undefined) {
+      return this.startAccountSession(
+        await this.usersService.create(account),
+        client,
+      );
+    }
+
+    const { jti } = await this.phoneVerificationTokens.consume(
+      verificationToken,
+      { purpose: 'register', phone: account.phone },
+    );
+
+    let user: Awaited<ReturnType<UsersService['create']>>;
+    try {
+      user = await this.usersService.create(account);
+    } catch (error) {
+      // Акаунт не створено (наприклад, ім'я зайняте) — телефон лишається підтвердженим.
+      await this.phoneVerificationTokens.release(jti);
+      throw error;
+    }
+
+    return this.startAccountSession(user, client);
   }
 
   async login(dto: LoginDto, client: SessionClient) {
@@ -187,6 +218,19 @@ export class AuthService {
         client,
       );
     }
+  }
+
+  private async startAccountSession(
+    user: Awaited<ReturnType<UsersService['create']>>,
+    client: SessionClient,
+  ) {
+    const tokens = await this.startSession(user, client);
+
+    return {
+      message: 'Account created successfully',
+      user: user,
+      ...tokens,
+    };
   }
 
   private async startSession(

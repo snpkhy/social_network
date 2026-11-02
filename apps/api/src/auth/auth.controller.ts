@@ -12,12 +12,13 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { ValidationError } from 'class-validator';
-import { LoginDto, RegisterDto } from '@repo/types';
+import { LoginDto } from '@repo/types';
 import { AuthService } from './auth.service';
 import { RateLimitGuard } from './rate-limit.guard';
 import { PhoneStartDto } from './dto/phone-start.dto';
 import { PhoneVerifyDto } from './dto/phone-verify.dto';
 import { RefreshDto } from './dto/refresh.dto';
+import { RegisterRequestDto } from './dto/register.dto';
 import type { AuthenticatedRequest, SessionClient } from './auth.types';
 import { AuthCookieService } from './auth-cookie.service';
 
@@ -96,7 +97,7 @@ export class AuthController {
     }),
   )
   async phoneVerify(@Body() dto: PhoneVerifyDto) {
-    return this.authService.phoneVerify(dto.phone, dto.code);
+    return this.authService.phoneVerify(dto.phone, dto.code, dto.purpose);
   }
 
   @Post('register')
@@ -108,7 +109,7 @@ export class AuthController {
     }),
   )
   async register(
-    @Body() dto: RegisterDto,
+    @Body() dto: RegisterRequestDto,
     @Request() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {

@@ -38,6 +38,17 @@ model User {
   updatedAt DateTime @updatedAt
 }
 
+// Використані токени phone-verify: токен одноразовий, тож jti записується при використанні.
+// Рядки після expiresAt нічого не захищають (прострочений токен відхиляє сам JWT) і видаляються.
+model UsedPhoneVerificationToken {
+  jti       String   @id
+  purpose   String
+  usedAt    DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
 // Одна сесія = один логін на одному пристрої. tokenHash — SHA-256 поточного refresh token;
 // кожен refresh його замінює, а повтор уже заміненого токена відкликає всю сесію.
 model Session {

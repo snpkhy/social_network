@@ -19,10 +19,10 @@ src/
   voice-messages/      voice note upload                                                          → voice-messages/CLAUDE.md
   video-messages/      round video note upload                                                    → video-messages/CLAUDE.md
   prisma/              PrismaModule (global) + PrismaService (Prisma client with the pg adapter)
-  common/utils/        mime.utils.ts — MIME → extension map shared by upload services
+  common/utils/        mime.utils.ts — MIME → extension map shared by upload services; phone.utils.ts — phone normalization
   generated/prisma/    Prisma client output — generated, never edit or review
 prisma/                schema.prisma + migrations                                                → prisma/CLAUDE.md
-test/                  Jest e2e specs (auth, chats with mocked services; messages-history and chat-key-envelopes against the real DB) — jest-e2e.json
+test/                  Jest e2e specs (auth, chats with mocked services; messages-history, chat-key-envelopes, sessions and phone-verification against the real DB; helpers/) — jest-e2e.json
 uploads/               runtime file storage (gitignored, Docker volume api_uploads)
 ```
 
@@ -34,10 +34,11 @@ Read through `ConfigService` (never `process.env` in new code, except gateway de
 |-----|----------|-------|
 | `DATABASE_URL` | yes | Also read by `prisma.config.ts` |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | yes | ≥ 32 chars, different from each other — the API refuses to start without `JWT_REFRESH_SECRET` or with the same value |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | yes (`getOrThrow`) | Dummy values work if you don't call `/auth/phone-*` |
+| `PHONE_VERIFICATION_PROVIDER` | no | `twilio` (default) or `dev` (no SMS, fixed code `000000`; local dev and CI). The API refuses to start with `dev` when `NODE_ENV=production`, or with any other value — see `src/auth/CLAUDE.md` |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | with `twilio` | Read only when Twilio is the provider; dummy values work if you don't call `/auth/phone-*` |
 | `CLIENT_URL` | no | Comma-separated CORS origins, default `http://localhost:3000` |
 | `PORT` | no | Default 8000 |
-| `NODE_ENV` | no | `production` → secure cookies, stricter auth throttling |
+| `NODE_ENV` | no | `production` → secure cookies, stricter auth throttling, dev SMS provider refused |
 
 See `apps/api/.env.example`.
 
@@ -61,7 +62,7 @@ See `apps/api/.env.example`.
 ## Testing
 
 - Unit: `pnpm --filter api-nest test` (Jest, `*.spec.ts` next to the code).
-- E2E: `pnpm --filter api-nest test:e2e` (needs a running Postgres + env, see CI).
+- E2E: `pnpm --filter api-nest test:e2e` (needs a running Postgres + env incl. `PHONE_VERIFICATION_PROVIDER=dev`, see CI).
 - `lint` only reports; `pnpm --filter api-nest lint:fix` auto-fixes.
 
 ## Known gaps
