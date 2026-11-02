@@ -5,7 +5,7 @@
 - `$api` axios instance: `baseURL = API_URL` (from `apiUrl.ts`), `withCredentials: true`.
 - Response interceptor: on 401 (except for `/auth/refresh` itself) it refreshes once, queues parallel failed requests, then retries them. A failed refresh rejects them all.
 - The refresh runs under the Web Lock `social-network:auth-refresh` (`withRefreshLock`), so only one tab refreshes at a time and the next one sends the already rotated cookie. The API rotates the refresh token on every refresh and revokes the whole session when an old one comes back, so two tabs refreshing with the same cookie would log the user out. The refresh call has a 15 s timeout, so a hung request cannot hold the lock for every tab. Never call `/auth/refresh` outside this path.
-- `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Add new endpoints here, typed with `@repo/types` or `types/chat.ts`.
+- `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Add new endpoints here, typed with `@repo/types` or the types from `@repo/client-core`.
 
 ## `e2ee.ts` — end-to-end encryption
 
@@ -37,7 +37,9 @@ Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` r
 
 ## Other utilities
 
-`messageDecryption.ts` (`decryptMessageWithReplyPreview` — message + its encrypted reply quote, used for history pages and socket messages), `messageUtils.ts` (previews, grouping), `duration.ts`, `lastSeen.ts`, `userDisplay.ts`, `avatarColors.ts`, `emoji.ts`, `phone/` (country detection, formatting), `validators/` (form validation).
+`messageDecryption.ts` (`decryptMessageWithReplyPreview` — message + its encrypted reply quote, used for history pages and socket messages), `phone/detectCountry.ts` (country for the phone input: `localStorage` cache, API, browser geolocation).
+
+Platform-free utilities live in `@repo/client-core` (see `packages/CLAUDE.md`): message previews and time, last seen, durations, emoji, initials and avatar colors, the country list (`COUNTRIES`), form validators. Add new pure helpers there; code that needs `window`, `localStorage`, `navigator` or `process.env` stays here.
 
 ## Rules
 

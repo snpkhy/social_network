@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '@/lib/api';
-import { DEFAULT_COUNTRY_CODE } from '../countries';
+import { DEFAULT_COUNTRY_CODE } from '@repo/client-core';
 import { detectCountryByIP } from '../detectCountry';
 
 vi.mock('@/lib/api', () => ({

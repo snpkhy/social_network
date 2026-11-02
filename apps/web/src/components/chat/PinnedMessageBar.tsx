@@ -1,8 +1,7 @@
 "use client";
 
 import { Pin, X } from "lucide-react";
-import type { PinnedMessage, Message } from "@/types/chat";
-import { getReplyPreviewText } from "@/lib/messageUtils";
+import { type PinnedMessage, type Message, getReplyPreviewText } from "@repo/client-core";
 
 interface PinnedMessageBarProps {
   pinnedMessages: PinnedMessage[];

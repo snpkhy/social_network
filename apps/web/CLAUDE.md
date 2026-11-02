@@ -17,9 +17,9 @@ src/
   proxy.ts                  Next.js proxy (middleware): redirects /home and /settings to /auth/login when no auth cookies
   components/               UI by feature: chat, call, auth, settings, home, context-window, modal, online, main, ui
   hooks/                    chat/message/socket/recording logic                → hooks/CLAUDE.md
-  lib/                      api client, E2EE, crypto, formatting utils         → lib/CLAUDE.md
-  store/                    Redux slices                                       → store/CLAUDE.md
-  types/                    chat.ts (Chat, Message, …), navigation.ts
+  lib/                      api client, E2EE, crypto, country detection        → lib/CLAUDE.md
+  store/                    StoreProvider (slices are in @repo/client-core)    → store/CLAUDE.md
+  types/                    navigation.ts (chat types are in @repo/client-core)
   test/setup.ts, __tests__/  Vitest setup and tests
 ```
 
@@ -29,12 +29,12 @@ Feature folders with real logic have their own `CLAUDE.md`: `components/chat`, `
 
 1. `lib/api.ts` — axios instance (`NEXT_PUBLIC_API_URL`, default http://localhost:8000, `withCredentials`). On 401 it calls `/auth/refresh` once (queued for parallel requests) and retries.
 2. `hooks/useSocket.ts` — one shared socket.io client per tab, cookies sent with the handshake.
-3. Server data lives in Redux (`chatsSlice`, `pinnedSlice`); hooks fetch via `api`, subscribe to socket events and dispatch.
+3. Server data lives in Redux (`chatsSlice`, `pinnedSlice` from `@repo/client-core`); hooks fetch via `api`, subscribe to socket events and dispatch.
 4. E2EE happens in the client before anything is sent (`lib/e2ee.ts`, `lib/audioCrypto.ts`).
 
 ## Shared code
 
-`@repo/client-core` (`packages/client-core`) is a workspace dependency listed in `next.config.ts` → `transpilePackages`, because it ships TypeScript sources. Logic shared with the Expo app moves there (plan tasks S2–S7).
+`@repo/client-core` (`packages/client-core`) is a workspace dependency listed in `next.config.ts` → `transpilePackages`, because it ships TypeScript sources. It holds the chat types (`Message`, `Chat`, …), the pure utilities (previews, time and duration formatting, emoji, avatars, countries, validators) and the Redux slices with `makeStore()` — import them from `@repo/client-core`, not from `@/…`. More moves there in plan tasks S4–S7. `src/app/globals.css` lists the package as a Tailwind `@source`, because some of its helpers return class names (`emojiSizeClass`, `AVATAR_COLORS`).
 
 ## Environment
 

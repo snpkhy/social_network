@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { decryptMessagePayload } from '@/lib/e2ee';
 import { decryptMessageWithReplyPreview } from '../messageDecryption';
-import type { Message } from '@/types/chat';
+import type { Message } from '@repo/client-core';
 
 vi.mock('@/lib/e2ee', () => ({
   decryptMessagePayload: vi.fn(),

@@ -18,6 +18,8 @@
  *
  * This is intentionally broad to avoid false negatives on newer emoji.
  */
+// ZWJ / VS16 in the character classes are meant as single code points.
+/* eslint-disable no-misleading-character-class */
 const EMOJI_REGEX =
   /\p{RI}\p{RI}|\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F\u20E3?|[\u200D\uFE0F](?:\p{Emoji}|\p{Emoji_Component}))*(?:\u200D(?:\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F\u20E3?|[\u200D\uFE0F](?:\p{Emoji}|\p{Emoji_Component}))*))*|[\u200D\uFE0F]/gu;
 
@@ -71,7 +73,10 @@ export function countEmojis(text: string): number {
 
   // Filter out lone ZWJ / variation selectors that leaked as separate matches
   return matches.filter(
-    (m) => m !== "\u200D" && m !== "\uFE0F" && (m.length > 1 || m.charCodeAt(0) > 0xff),
+    (m) =>
+      m !== "\u200D" &&
+      m !== "\uFE0F" &&
+      (m.length > 1 || m.charCodeAt(0) > 0xff),
   ).length;
 }
 

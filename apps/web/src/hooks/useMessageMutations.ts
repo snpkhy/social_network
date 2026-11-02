@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import { addMessage, updateMessageReactions, upsertMessage, removeMessage } from "@/store/chatsSlice";
+import { addMessage, updateMessageReactions, upsertMessage, removeMessage, type Chat, type Message } from "@repo/client-core";
 import { api } from "@/lib/api";
 import { useSocket } from "@/hooks/useSocket";
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/lib/e2ee";
 import { encryptMediaMessage } from "@/lib/audioCrypto";
 import { recordingFileName } from "@/lib/recordingFormat";
-import type { Chat, Message } from "@/types/chat";
 
 type SendMessageOptions = {
   replyToMessageId?: string | undefined;

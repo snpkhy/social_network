@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { COUNTRIES, type CountryInfo } from '@/lib/phone/countries';
+import { COUNTRIES, type CountryInfo } from '@repo/client-core';
 
 interface CountryCodeSelectorProps {
   selected: CountryInfo;

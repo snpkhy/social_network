@@ -20,6 +20,7 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /app/packages/types/node_modules ./packages/types/node_modules
+COPY --from=deps /app/packages/client-core/node_modules ./packages/client-core/node_modules
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/types ./packages/types
 COPY packages/client-core ./packages/client-core

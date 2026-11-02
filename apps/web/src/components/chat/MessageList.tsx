@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import MessageBubble from '@/components/chat/MessageBubble';
-import type { Message } from '@/types/chat';
+import type { Message } from '@repo/client-core';
 
 interface MessageListProps {
   chatId: string;

@@ -14,7 +14,7 @@ import {
   primeChatEncryption,
   updateCachedChatKeyEnvelope,
 } from "@/lib/e2ee";
-import type { Chat, ChatKeyEnvelope, Message } from "@/types/chat";
+import type { Chat, ChatKeyEnvelope, Message } from "@repo/client-core";
 
 type ChatKeyUpdatePayload = {
   chatId: string;

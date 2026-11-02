@@ -2,11 +2,10 @@
 
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { addMessage, updateMessageReactions, upsertMessage, removeMessage } from "@/store/chatsSlice";
+import { addMessage, updateMessageReactions, upsertMessage, removeMessage, type Chat, type Message } from "@repo/client-core";
 import { useSocket } from "@/hooks/useSocket";
 import { primeChatEncryption } from "@/lib/e2ee";
 import { decryptMessageWithReplyPreview } from "@/lib/messageDecryption";
-import type { Chat, Message } from "@/types/chat";
 
 type MessageReactionsUpdatedPayload = {
   chatId: string;

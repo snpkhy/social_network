@@ -1,7 +1,7 @@
-import { COUNTRIES } from '@/lib/phone/countries';
+import { COUNTRIES } from "../phone/countries";
 
 export const validatePhone = (phone: string): boolean => {
-  const digits = phone.replace(/\D/g, '');
+  const digits = phone.replace(/\D/g, "");
 
   if (digits.length < 7) return false;
 
@@ -29,6 +29,6 @@ export const validatePasswordStrength = (password: string) => {
     number: /[0-9]/.test(password),
     get isValid() {
       return this.length && this.uppercase && this.lowercase && this.number;
-    }
+    },
   };
 };

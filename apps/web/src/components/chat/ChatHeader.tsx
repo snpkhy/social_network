@@ -1,11 +1,8 @@
 'use client';
 
 import { X, Phone, Video, MoreVertical, ArrowLeft } from 'lucide-react';
-import { getAvatarColorClass } from '@/lib/avatarColors';
-import { initialsFromUsername } from '@/lib/userDisplay';
+import { getAvatarColorClass, initialsFromUsername, formatLastSeen, type ChatMember } from '@repo/client-core';
 import { resolveUploadUrl } from '@/lib/uploads';
-import { formatLastSeen } from '@/lib/lastSeen';
-import type { ChatMember } from '@/types/chat';
 
 interface ChatHeaderProps {
   displayName: string;

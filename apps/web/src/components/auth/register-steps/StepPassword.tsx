@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Lock, Eye, EyeOff, ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 
-import { validatePasswordStrength } from '@/lib/validators/auth';
+import { validatePasswordStrength } from '@repo/client-core';
 
 interface StepPasswordProps {
   password: string;

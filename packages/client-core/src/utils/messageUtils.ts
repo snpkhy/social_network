@@ -1,4 +1,4 @@
-import type { Message, MessageReplyPreview } from "@/types/chat";
+import type { Message, MessageReplyPreview } from "../types/chat";
 
 export function formatTime(dateStr: string): string {
   return new Date(dateStr).toLocaleTimeString("uk-UA", {
@@ -52,4 +52,3 @@ export function getReplyPreviewText(
 
   return "[Зашифроване повідомлення]";
 }
-

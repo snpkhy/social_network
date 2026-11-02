@@ -108,4 +108,3 @@ export interface PinnedMessage {
   pinnedAt: string;
   message: Message;
 }
-

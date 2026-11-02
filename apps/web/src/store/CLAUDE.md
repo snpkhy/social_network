@@ -1,19 +1,12 @@
 # web/src/store — Redux Toolkit
 
-`store.ts` configures the store; `StoreProvider.tsx` wraps the app in `app/layout.tsx`. Use the `RootState` / `AppDispatch` types from `store.ts`.
+The slices and the store factory live in `@repo/client-core` (`packages/client-core/src/store`; slice table and rules in [`packages/CLAUDE.md`](../../../../packages/CLAUDE.md)). Import actions, reducers and the `RootState` / `AppDispatch` types from `@repo/client-core`.
 
-| Slice | State | Notable reducers |
-|-------|-------|------------------|
-| `chatsSlice` | messages per chat id (oldest → newest, only the loaded pages), loading flags, older-page cursor per chat (`null` = everything loaded), reply target | `setMessages` (newest page + cursor; keeps messages that arrived while it loaded), `prependMessages` (older page, skips known ids), `addMessage` (replaces the optimistic message by `tempId`, or drops it if the server message is already loaded; ignores duplicates by `id`), `upsertMessage` (ignores unknown messages older than the loaded pages), `removeMessage`, `updateMessageReactions`, `setReplyToMessage` |
-| `pinnedSlice` | pinned messages per chat, active pin index | `setPinnedMessages`, `setActiveIndex`, `cycleNextPinned` |
-| `selectionSlice` | multi-select mode and selected message ids | `enterSelectMode`, `toggleSelected`, `clearSelection` |
-| `settingsSlice` | active settings section | `setActiveSection` |
-| `sidebarSlice` | sidebar collapsed/width state | — |
+`StoreProvider.tsx` creates the store with `makeStore()` once per mount (`useState`) and wraps the app in `app/layout.tsx`.
 
 Not in Redux: the chat list and presence (local state in `app/(main)/home/page.tsx`), the context menu (`components/context-window/contextMenuStore.ts`, an external store for `useSyncExternalStore` — its `getSnapshot` must return a cached object), and call state (`CallProvider`).
 
 ## Rules
 
 - Messages in the store hold **decrypted** content for rendering — never persist the store (no redux-persist / localStorage).
-- Socket events can arrive twice (chat room + user room): reducers must stay idempotent by message `id`.
-- New slice → add it to `store.ts` and to the table above.
+- New slices go into the package (see `packages/CLAUDE.md`), not here.

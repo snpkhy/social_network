@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SideBarSettings from '../SideBarSettings';
 import { useAuth } from '@/hooks/useAuth';
 import * as reactRedux from 'react-redux';
-import { setActiveSection } from '@/store/settingsSlice';
+import { setActiveSection } from '@repo/client-core';
 
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: vi.fn(),

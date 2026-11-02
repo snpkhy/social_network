@@ -1,9 +1,17 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-interface ChatState {
-  messagesByChatId: Record<string, any[]>;
+import type { Message, MessageReaction } from "../types/chat";
+
+// Повідомлення з сервера, що відповідає на оптимістичне, несе його `tempId`.
+type IncomingMessage = Message & { tempId?: string };
+
+// Порядок у історії: лише (createdAt, id).
+type HistoryOrderKey = Pick<Message, "id" | "createdAt">;
+
+export interface ChatState {
+  messagesByChatId: Record<string, Message[]>;
   loadingStates: Record<string, boolean>;
-  replyToByChatId: Record<string, any | null>;
+  replyToByChatId: Record<string, Message | null>;
   // Курсор наступної (старшої) сторінки історії; `null` — старіших немає.
   olderCursorByChatId: Record<string, string | null>;
 }
@@ -16,7 +24,7 @@ const initialState: ChatState = {
 };
 
 // Той самий порядок, що й в API: (createdAt, id).
-const compareHistoryOrder = (a: any, b: any) => {
+const compareHistoryOrder = (a: HistoryOrderKey, b: HistoryOrderKey) => {
   const byTime = Date.parse(a.createdAt) - Date.parse(b.createdAt);
   if (byTime !== 0) return byTime;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -24,13 +32,17 @@ const compareHistoryOrder = (a: any, b: any) => {
 
 // Повідомлення старше за найстаріше завантажене, поки є незавантажені сторінки:
 // воно прийде разом зі своєю сторінкою, вставляти його зараз не можна.
-const isBeforeLoadedHistory = (state: ChatState, chatId: string, message: any) => {
+const isBeforeLoadedHistory = (
+  state: ChatState,
+  chatId: string,
+  message: HistoryOrderKey,
+) => {
   const chatMessages = state.messagesByChatId[chatId];
   const oldestLoaded = chatMessages?.[0];
   return Boolean(
     state.olderCursorByChatId[chatId] &&
-      oldestLoaded &&
-      compareHistoryOrder(message, oldestLoaded) < 0,
+    oldestLoaded &&
+    compareHistoryOrder(message, oldestLoaded) < 0,
   );
 };
 
@@ -43,7 +55,7 @@ const chatsSlice = createSlice({
       state,
       action: PayloadAction<{
         chatId: string;
-        messages: any[];
+        messages: Message[];
         olderCursor?: string | null;
       }>,
     ) => {
@@ -63,7 +75,7 @@ const chatsSlice = createSlice({
       state,
       action: PayloadAction<{
         chatId: string;
-        messages: any[];
+        messages: Message[];
         olderCursor: string | null;
       }>,
     ) => {
@@ -84,19 +96,16 @@ const chatsSlice = createSlice({
     },
     setReplyToMessage: (
       state,
-      action: PayloadAction<{ chatId: string; message: any | null }>,
+      action: PayloadAction<{ chatId: string; message: Message | null }>,
     ) => {
       state.replyToByChatId[action.payload.chatId] = action.payload.message;
     },
-    clearReplyToMessage: (
-      state,
-      action: PayloadAction<{ chatId: string }>,
-    ) => {
+    clearReplyToMessage: (state, action: PayloadAction<{ chatId: string }>) => {
       state.replyToByChatId[action.payload.chatId] = null;
     },
     addMessage: (
       state,
-      action: PayloadAction<{ chatId: string; message: any }>,
+      action: PayloadAction<{ chatId: string; message: IncomingMessage }>,
     ) => {
       const { chatId, message } = action.payload;
       if (!state.messagesByChatId[chatId]) {
@@ -145,7 +154,7 @@ const chatsSlice = createSlice({
       action: PayloadAction<{
         chatId: string;
         messageId: string;
-        reactions: any[];
+        reactions: MessageReaction[];
       }>,
     ) => {
       const { chatId, messageId, reactions } = action.payload;
@@ -165,7 +174,7 @@ const chatsSlice = createSlice({
       state,
       action: PayloadAction<{
         chatId: string;
-        message: any;
+        message: Message;
       }>,
     ) => {
       const { chatId, message } = action.payload;

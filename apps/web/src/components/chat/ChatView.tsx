@@ -13,19 +13,11 @@ import PinConfirmModal from "@/components/chat/PinConfirmModal";
 import { useChatMessages } from "@/hooks/useChatMessages";
 import { usePinnedMessages } from "@/hooks/usePinnedMessages";
 import { useCall } from "@/components/call/CallProvider";
-import type { Chat, ChatMember, Message, PinnedMessage } from "@/types/chat";
-import { setReplyToMessage, clearReplyToMessage } from "@/store/chatsSlice";
+import { type Chat, type ChatMember, type Message, type PinnedMessage, setReplyToMessage, clearReplyToMessage, enterSelectMode, toggleSelected, clearSelection, getReplyPreviewText, type RootState } from "@repo/client-core";
 import ContextWindowForChats from "@/components/context-window/ContextWindowForChats";
 import type { ContextMenuActions } from "@/components/context-window/ContextWindowForChats";
 import CopyToast from "@/components/modal/CopyToast";
-import {
-  enterSelectMode,
-  toggleSelected,
-  clearSelection,
-} from "@/store/selectionSlice";
-import { getReplyPreviewText } from "@/lib/messageUtils";
 import { resolveUploadUrl } from "@/lib/uploads";
-import type { RootState } from "@/store/store";
 
 interface ChatViewProps {
   chat: Chat;

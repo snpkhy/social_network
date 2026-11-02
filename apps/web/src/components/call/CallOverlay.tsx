@@ -6,10 +6,8 @@ import { useCall } from "@/components/call/CallProvider";
 import BaseCallModal from "@/components/call/BaseCallModal";
 import AudioCallModal from "@/components/call/AudioCallModal";
 import VideoCallModal from "@/components/call/VideoCallModal";
-import { getAvatarColorClass } from "@/lib/avatarColors";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { getAvatarColorClass, initialsFromUsername, formatDuration } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
-import { formatDuration } from "@/lib/duration";
 
 function MinimizedCallContent({ onExpand }: { onExpand: () => void }) {
   const { status, peer, isMuted, toggleMute, endCall, elapsed } = useCall();

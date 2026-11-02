@@ -2,12 +2,7 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import type { RootState } from "@/store/store";
-import {
-  collapseSidebar as collapseAction,
-  expandSidebar as expandAction,
-  hydrateSidebar,
-} from "@/store/sidebarSlice";
+import { type RootState, collapseSidebar as collapseAction, expandSidebar as expandAction, hydrateSidebar } from "@repo/client-core";
 
 const STORAGE_KEY = "chat:sidebar-collapsed";
 const SWIPE_THRESHOLD_PX = 20;

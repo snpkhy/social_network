@@ -1,4 +1,4 @@
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { initialsFromUsername } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
 import StatusOrb from "@/components/online/StatusOrb";
 

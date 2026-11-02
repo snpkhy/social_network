@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Pin, X } from "lucide-react";
-import type { Message } from "@/types/chat";
+import type { Message } from "@repo/client-core";
 import { getMessagePreviewText } from "./PinnedMessageBar";
 
 interface PinConfirmModalProps {

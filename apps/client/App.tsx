@@ -1,12 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
-import { CLIENT_CORE_PACKAGE } from '@repo/client-core';
+import { makeStore } from '@repo/client-core';
+
+// Checks that Metro resolves the shared package and its Redux dependency.
+const sharedSlices = Object.keys(makeStore().getState()).join(', ');
 
 export default function App() {
   return (
     <View style={styles.container}>
       <Text>Open up App.tsx to start working on your app!</Text>
-      <Text>Shared code: {CLIENT_CORE_PACKAGE}</Text>
+      <Text>Shared slices: {sharedSlices}</Text>
       <StatusBar style="auto" />
     </View>
   );

@@ -1,7 +1,7 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { PinnedMessage } from "@/types/chat";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { PinnedMessage } from "../types/chat";
 
-interface PinnedState {
+export interface PinnedState {
   pinnedByChatId: Record<string, PinnedMessage[]>;
   activeIndexByChatId: Record<string, number>;
 }
@@ -17,7 +17,10 @@ const pinnedSlice = createSlice({
   reducers: {
     setPinnedMessages: (
       state,
-      action: PayloadAction<{ chatId: string; pinnedMessages: PinnedMessage[] }>,
+      action: PayloadAction<{
+        chatId: string;
+        pinnedMessages: PinnedMessage[];
+      }>,
     ) => {
       const { chatId, pinnedMessages } = action.payload;
       state.pinnedByChatId[chatId] = pinnedMessages;
@@ -34,10 +37,7 @@ const pinnedSlice = createSlice({
       const { chatId, index } = action.payload;
       state.activeIndexByChatId[chatId] = index;
     },
-    cycleNextPinned: (
-      state,
-      action: PayloadAction<{ chatId: string }>,
-    ) => {
+    cycleNextPinned: (state, action: PayloadAction<{ chatId: string }>) => {
       const { chatId } = action.payload;
       const pinned = state.pinnedByChatId[chatId] || [];
       if (pinned.length === 0) return;

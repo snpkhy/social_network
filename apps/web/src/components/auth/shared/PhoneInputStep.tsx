@@ -4,14 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Phone, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import CountryCodeSelector from "./CountryCodeSelector";
-import {
-  COUNTRIES,
-  DEFAULT_COUNTRY_CODE,
-  findCountryByCode,
-  getMaxPhoneLength,
-  isValidLocalLength,
-  type CountryInfo,
-} from "@/lib/phone/countries";
+import { COUNTRIES, DEFAULT_COUNTRY_CODE, findCountryByCode, getMaxPhoneLength, isValidLocalLength, type CountryInfo } from "@repo/client-core";
 import { detectCountryByIP, invalidateCountryCache } from "@/lib/phone/detectCountry";
 
 interface PhoneInputStepProps {

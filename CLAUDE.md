@@ -14,7 +14,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 | `apps/web` | Next.js 16 (App Router, React 19, React Compiler), Redux Toolkit, socket.io-client | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md) |
 | `apps/client` | Expo 58 / React Native 0.88 app (early skeleton) | [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) |
 | `packages/types` | Shared DTO classes (`class-validator`) used by api and web | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
-| `packages/client-core` | Platform-free client logic shared by web and the Expo app (filled by plan tasks S2–S7) | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
+| `packages/client-core` | Platform-free client logic shared by web and the Expo app: chat types, pure utilities, Redux slices + `makeStore()` (more in plan tasks S4–S7) | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `packages/ui`, `packages/eslint-config`, `packages/typescript-config` | Shared UI stubs and tooling config | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `tests/` | Playwright e2e tests (run against web on :3000) | — |
 | `design-system/socialnetwork/` | Design rules: `MASTER.md` + per-page overrides in `pages/` | — |

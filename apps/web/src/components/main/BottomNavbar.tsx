@@ -7,7 +7,7 @@ import { Brain, Phone, Settings, User } from "lucide-react";
 
 import { Tab } from "@/types/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { initialsFromUsername } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
 import { api } from "@/lib/api";
 

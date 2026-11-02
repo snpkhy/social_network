@@ -12,10 +12,14 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@reduxjs/toolkit": "^2.13.0",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "eslint": "^9.39.2",
     "typescript": "5.9.3",
     "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "@reduxjs/toolkit": "^2.13.0"
   }
 }

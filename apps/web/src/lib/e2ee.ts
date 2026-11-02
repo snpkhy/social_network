@@ -1,12 +1,7 @@
 "use client";
 
 import { api } from "@/lib/api";
-import type {
-  Chat,
-  ChatKeyEnvelope,
-  Message,
-  MyChatKeyEnvelope,
-} from "@/types/chat";
+import type { Chat, ChatKeyEnvelope, Message, MyChatKeyEnvelope } from "@repo/client-core";
 
 type EncryptionAwareUser = {
   id: string;

@@ -7,7 +7,7 @@ import SettingsContentLayout from "@/components/settings/componentsForSettings/S
 import AvatarUploader from "@/components/settings/componentsForSettings/AvatarUploader";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
-import { initialsFromUsername } from "@/lib/userDisplay";
+import { initialsFromUsername } from "@repo/client-core";
 import { resolveUploadUrl } from "@/lib/uploads";
 
 const inputBase =
