@@ -115,29 +115,29 @@ docker compose up --build
 - [x] **План та контракти (§4):** Узгоджено архітектуру єдиного клієнта, контракти API/сокетів, схему PIN-бекапу ключів та 4 рівні рев'ю *(PR #206 влито в `main`)*.
 - [x] **P1:** Прийнято рішення Q1 — один ключ ідентичності на користувача + PIN-зашифрований бекап на сервері (§4.6).
 - [x] **P2:** Прийнято рішення Q2 — єдиний застосунок Expo для iOS, Android та Web з адаптивним мобільним (`< 768px`) і десктопним (`≥ 768px`) лейаутами.
-- [ ] **P3** `[незалежна]`: Спайк WebCrypto у React Native (`react-native-quick-crypto`: сумісність `RSA-OAEP-3072`, `AES-GCM-256`, `PBKDF2` 600k ітерацій ≤ 1 с на реальному пристрої, `HKDF`, `HMAC`).
-- [ ] **P4** `[незалежна]`: Спайк NativeWind на Expo 58 (Tailwind v4 vs v3.4, перевірка `expo export -p web`, порівняння скріншотів чату на 375px та 1280px).
-- [ ] **P5**: Спайк нативного сховища ключів (256-бітний AES ключ у `expo-secure-store` + зашифрований приватний JWK у `expo-file-system`, оскільки iOS Keychain/SecureStore має ліміт ~2 КБ).
+- [x] **P3** `[незалежна]` *(✅ спайк, висновки в плані, PR #223)*: Спайк WebCrypto у React Native (`react-native-quick-crypto`: сумісність `RSA-OAEP-3072`, `AES-GCM-256`, `PBKDF2` 600k ітерацій ≤ 1 с на реальному пристрої, `HKDF`, `HMAC`).
+- [x] **P4** `[незалежна]` *(✅ спайк, висновки в плані, PR #216)*: Спайк NativeWind на Expo 58 (Tailwind v4 vs v3.4, перевірка `expo export -p web`, порівняння скріншотів чату на 375px та 1280px).
+- [x] **P5** *(✅ спайк, висновки в плані, PR #223)*: Спайк нативного сховища ключів (256-бітний AES ключ у `expo-secure-store` + зашифрований приватний JWK у `expo-file-system`, оскільки iOS Keychain/SecureStore має ліміт ~2 КБ).
 - [ ] **P6** `[незалежна]`: Реєстрація акаунтів розробника (Expo EAS, Apple Developer Program, Google Play Console, Firebase FCM + APNs ключ).
 
 #### Фаза 1 — Підготовка API та бази даних (`apps/api`)
 - [x] **A0** `[незалежна]` *(✅ PR #207 змерджено)*: Регенерація закоміченого Prisma-клієнта під `7.10.1` (`PinnedMessage` unique constraint), оновлення правил комітів і `lint-staged`.
 - [x] **A1** `[незалежна]` *(✅ PR #210 змерджено)*: Повернення `{ accessToken, refreshToken, accessTokenExpiresAt }` у тілі відповіді без встановлення cookies для нативних клієнтів (`X-Client: mobile`), підтримка `refreshToken` у тілі `POST /auth/refresh`, пріоритет явного Bearer-токена над cookie у `JwtStrategy` та `SocketAuthService`.
-- [ ] **A2** *(залежить від A1)*: Серверні сесії (`Session`) з ротацією токенів та відкликанням (`GET /auth/sessions`, `DELETE /auth/sessions/:id`) + обов'язковий окремий `JWT_REFRESH_SECRET` і перевірка `typ: 'access' | 'refresh'`.
+- [x] **A2** *(залежить від A1)* *(✅ PR #221 змерджено)*: Серверні сесії (`Session`) з ротацією токенів та відкликанням (`GET /auth/sessions`, `DELETE /auth/sessions/:id`) + обов'язковий окремий `JWT_REFRESH_SECRET` і перевірка `typ: 'access' | 'refresh'`.
 - [ ] **A3a** `[незалежна]`: SMS-верифікація на боці API — видача короткоживучого JWT-токена верифікації (`purpose: 'phone-verified'`, `phone`, `jti`) у `POST /phone-verification/confirm`, `DevPhoneVerificationService` для dev/CI (`PHONE_VERIFICATION_PROVIDER=dev|twilio`).
 - [ ] **A3b** *(залежить від A3a)*: Обов'язковий `verificationToken` у `POST /auth/register` (одноразове погашення `jti` в таблиці `ConsumedVerificationToken` всередині транзакції створення юзера) + підключення на поточному вебі та в E2E тестах.
-- [ ] **A4a** `[незалежна]`: Курсорна пагінація історії повідомлень за композитним курсором `(createdAt, id)` (`limit`, `before`, `after`, `hasMoreBefore`, `hasMoreAfter`) + довантаження старих сторінок при скролі вгору на вебі.
-- [ ] **A4b** *(залежить від A4a)*: Параметр `around=<messageId>` у `GET /chats/:chatId/messages` для переходу до закріплених повідомлень і цитат поза межами завантажених сторінок.
+- [x] **A4a** `[незалежна]` *(✅ PR #217 змерджено)*: Курсорна пагінація історії повідомлень за композитним курсором `(createdAt, id)`: `GET /messages/:chatId?before=&limit=` → `{ items, nextCursor }` + довантаження старих сторінок при скролі вгору на вебі.
+- [ ] **A4b** *(залежить від A4a)*: Параметр `around=<messageId>` у `GET /messages/:chatId` для переходу до закріплених повідомлень і цитат поза межами завантажених сторінок.
 - [ ] **A5** *(залежить від A2)*: Прив'язка push-токенів до сесій (`PUT/DELETE /users/me/push-token`) + відправка сповіщень через `expo-server-sdk` при `newMessage` та `call:incoming`.
-- [ ] **A6a** `[незалежна]`: Ендпоінт `GET /chats/:chatId/key-envelopes`, nullable `recipientKeyFingerprint` у `ChatKeyEnvelope`, прапорець `rekeyRequired` у `Chat`, блокування небезпечної відправки (`409 chat_rekey_required` для тексту/голосу/відео та сокет-подія `messageSendFailed`).
+- [x] **A6a** `[незалежна]` *(✅ PR #222 змерджено)*: Ендпоінт `GET /chats/:chatId/key-envelopes`, nullable `recipientKeyFingerprint` у `ChatKeyEnvelope`, прапорець `rekeyRequired` у `Chat`, блокування небезпечної відправки (`409 chat_rekey_required` для тексту/голосу/відео та сокет-подія `messageSendFailed`).
 - [ ] **A6b** *(залежить від A3a, A6a)*: Серверна частина PIN-бекапу ключів (`UserKeyBackup`, `KeyBackupChallenge`, ендпоінти `/users/me/key-backup`, `/challenge`, `/retrieve`, `/reset`, версіонований `KEY_BACKUP_SECRET_V1`).
 - [ ] **A6c** *(залежить від A6b та виходу S8b у продакшн)*: Заборона перезапису вже встановленого публічного ключа в `PUT /users/me/encryption-key` (`409 encryption_key_already_set` — ротація лише через `/key-backup/reset`).
 - [ ] **A7** `[незалежна]`: TURN-сервер (`coturn` у Docker Compose) та генерація тимчасових TURN-облікових даних для WebRTC дзвінків через NAT/мобільні мережі.
-- [ ] **A8** `[незалежна]`: Перенесення визначення країни за IP із Next.js Route Handler у API (`GET /location/country`).
+- [x] **A8** `[незалежна]` *(✅ PR #215 змерджено)*: Перенесення визначення країни за IP із Next.js Route Handler у API (`GET /location/country`).
 - [x] **A9** `[незалежна]` *(✅ PR #209 змерджено)*: Збереження відносних шляхів завантажень (`/uploads/...`) замість `http://localhost:8000/uploads/...` у всіх 4 storage-сервісах, SQL дата-міграція та хелпер `resolveUploadUrl` на вебі.
 
 #### Фаза 2 — Спільний пакет `@repo/client-core` та бекап ключів у вебі
-- [ ] **S1** `[незалежна]`: Створення пакета `packages/client-core` (`@repo/client-core`: `package.json` з `exports`, `tsconfig.json`, ESLint з забороною імпортів `next/*` і `react-native`, Vitest).
+- [x] **S1** `[незалежна]` *(✅ PR #216 змерджено)*: Створення пакета `packages/client-core` (`@repo/client-core`: `package.json` з `exports`, `tsconfig.json`, ESLint з забороною імпортів `next/*` і `react-native`, Vitest).
 - [ ] **S2** *(залежить від S1, A9)*: Перенесення типів `types/chat.ts` та чистих утиліт (`resolveUploadUrl`, форматування часу, прев'ю повідомлень) у `@repo/client-core`.
 - [ ] **S3** *(в одному PR із S2)*: Перенесення Redux-слайсів (`authSlice`, `chatSlice`, `callSlice`, `uiSlice`) та фабрики `createAppStore()` у `@repo/client-core`.
 - [ ] **S4** *(залежить від S1)*: Фабрика API-клієнта `createApiClient({ baseUrl, authTransport, fileUploadAdapter })` із підтримкою як cookies (веб), так і Bearer-токенів з чергою оновлення (native).
@@ -147,7 +147,7 @@ docker compose up --build
 - [ ] **S7** *(залежить від S3, S4)*: Винесення стейт-машини сигналінгу дзвінків (`idle → outgoing → incoming → connecting → active → ended`) із `CallProvider.tsx` у `@repo/client-core` за інтерфейс `MediaEngine`.
 - [ ] **S8a** *(залежить від A3b, A6b, S5b)*: Екрани створення та зміни PIN-коду бекапу ключів у поточному Next.js вебі (флоу 1 — реєстрація, флоу 3 — існуючий користувач із ключем у браузері, флоу 4 — зміна PIN у налаштуваннях).
 - [ ] **S8b** *(залежить від S8a)*: Екрани відновлення ключів за PIN-кодом на новому пристрої та скидання ключів через SMS у поточному Next.js вебі (флоу 2 та флоу 5) — після релізу розблоковує `A6c`.
-- [ ] **S9** `[незалежна]`: Перехід запису голосових та відеоповідомлень на вебі на пріоритетний формат MP4/AAC (`audio/mp4`, `video/mp4` з fallback на `webm`), щоб записи з браузера відтворювалися на iOS.
+- [x] **S9** `[незалежна]` *(✅ PR #214 змерджено)*: Перехід запису голосових та відеоповідомлень на вебі на пріоритетний формат MP4/AAC (`audio/mp4`, `video/mp4` з fallback на `webm`), щоб записи з браузера відтворювалися на iOS.
 
 #### Фаза 3 — MVP застосунку (`apps/client`): Базові екрани та текстові чати
 - [x] **M0** `[незалежна]` *(✅ PR #208 змерджено)*: Перейменування `apps/mobile` у `apps/client` по всьому монорепозиторію, скриптах, Docker та CI.
@@ -181,7 +181,7 @@ docker compose up --build
 #### Фаза 7 — Реліз у стори та Документація
 - [ ] **R1** *(залежить від P6, M11b)*: Оформлення сторінок у App Store та Google Play, політика конфіденційності, скріншоти, декларація використання шифрування та дозволів (камера, мікрофон, контакти).
 - [ ] **R2** *(залежить від R1)*: Збірка продакшн-білдів через EAS Build та публікація у TestFlight і Google Play Internal Testing (`eas submit`).
-- [ ] **D1** `[незалежна]`: Заміна згенерованого `design-system/socialnetwork/MASTER.md` реальними дизайн-токенами поточного інтерфейсу.
+- [x] **D1** `[незалежна]` *(✅ PR #218 змерджено)*: Заміна згенерованого `design-system/socialnetwork/MASTER.md` реальними дизайн-токенами поточного інтерфейсу.
 - [ ] **D2** *(постійно з кожним PR)*: Підтримка актуальності всіх `CLAUDE.md` / `AGENTS.md` файлів у монорепозиторії.
 
 ---
