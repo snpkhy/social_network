@@ -7,6 +7,8 @@ packages:
 allowBuilds:
   "@parcel/watcher": true
   "@prisma/engines": true
+  # Tailwind 4.1.12 (pinned by NativeWind 5 RC in apps/client) has a postinstall it doesn't need.
+  "@tailwindcss/oxide": false
   fsevents: true
   nx: true
   prisma: true
@@ -26,6 +28,11 @@ overrides:
   # @nestjs/platform-express 11.x pins multer 2.4.0 (GHSA-q7qp-rjg7-q26m, fixed
   # in 2.5.0). Remove once Nest 11 ships with multer >= 2.5.0 or we move to Nest 12.
   "@nestjs/platform-express>multer": 2.5.0
+  # NativeWind 5 RC (apps/client): react-native-css loads lightningcss through
+  # @expo/metro-config; 1.33 fails Android bundling with "failed to deserialize ...
+  # Specifier". Scoped, so Next.js keeps its own lightningcss.
+  "@expo/metro-config>lightningcss": 1.30.1
+  "react-native-css>lightningcss": 1.30.1
 
 # pnpm refuses versions younger than its minimum release age. Expo 58.0.22 (its
 # @expo/cli 58.1.18 drops zod, GHSA-mrhx-c7xc-m3w5) and these companion packages
