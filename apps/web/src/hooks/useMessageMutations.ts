@@ -241,6 +241,7 @@ export function useMessageMutations(
       setSending(true);
 
       const tempId = `temp-voice-${Date.now()}`;
+      const localUrl = URL.createObjectURL(blob); // local unencrypted URL for optimistic rendering
       const upload = async (forceRekey: boolean) => {
         const { encryptedBlob, encryptionIv, encryptionVersion, keyVersion } =
           await encryptMediaForChat(chat, currentUserId, blob, forceRekey);
@@ -260,7 +261,7 @@ export function useMessageMutations(
           id: tempId,
           chatId: chat.id,
           senderId: currentUserId,
-          voiceUrl: URL.createObjectURL(blob), // local unencrypted URL for optimistic rendering
+          voiceUrl: localUrl,
           voiceDurationMs: durationMs,
           createdAt: new Date().toISOString(),
           sender: { id: currentUserId, username: "Ви" },
@@ -271,6 +272,8 @@ export function useMessageMutations(
         await withRekeyRetry(upload);
       } catch (error) {
         console.error("Failed to send voice message", error);
+        dispatch(removeMessage({ chatId: chat.id, messageId: tempId }));
+        URL.revokeObjectURL(localUrl);
         setSendError(
           error instanceof Error
             ? error.message
@@ -293,6 +296,7 @@ export function useMessageMutations(
       setSending(true);
 
       const tempId = `temp-video-${Date.now()}`;
+      const localUrl = URL.createObjectURL(blob); // local unencrypted URL for optimistic rendering
       const upload = async (forceRekey: boolean) => {
         const { encryptedBlob, encryptionIv, encryptionVersion, keyVersion } =
           await encryptMediaForChat(chat, currentUserId, blob, forceRekey);
@@ -312,7 +316,7 @@ export function useMessageMutations(
           id: tempId,
           chatId: chat.id,
           senderId: currentUserId,
-          videoUrl: URL.createObjectURL(blob), // local unencrypted URL for optimistic rendering
+          videoUrl: localUrl,
           videoDurationMs: durationMs,
           createdAt: new Date().toISOString(),
           sender: { id: currentUserId, username: "Ви" },
@@ -323,6 +327,8 @@ export function useMessageMutations(
         await withRekeyRetry(upload);
       } catch (error) {
         console.error("Failed to send video message", error);
+        dispatch(removeMessage({ chatId: chat.id, messageId: tempId }));
+        URL.revokeObjectURL(localUrl);
         setSendError(
           error instanceof Error
             ? error.message
