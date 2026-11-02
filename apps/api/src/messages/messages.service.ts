@@ -11,6 +11,7 @@ import {
   GetMessagesQueryDto,
 } from './dto/get-messages-query.dto';
 import { decodeMessageCursor, encodeMessageCursor } from './message-cursor';
+import { replyPreviewSelect } from './reply-preview.select';
 
 type MessageEncryptionPayload = {
   encryptedPayload?: string;
@@ -54,24 +55,7 @@ export class MessagesService {
 
   // Шифровані поля потрібні, щоб клієнт розшифрував прев'ю відповіді, коли
   // повідомлення-ціль ще не завантажене (історія посторінкова).
-  private readonly replyPreviewSelect = {
-    id: true,
-    chatId: true,
-    senderId: true,
-    text: true,
-    encryptedPayload: true,
-    encryptionIv: true,
-    encryptionVersion: true,
-    keyVersion: true,
-    voiceUrl: true,
-    mediaUrl: true,
-    videoUrl: true,
-    createdAt: true,
-    deletedAt: true,
-    sender: {
-      select: this.senderSelect,
-    },
-  } as const;
+  private readonly replyPreviewSelect = replyPreviewSelect;
 
   private readonly messageInclude = {
     sender: {

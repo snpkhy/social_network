@@ -4,6 +4,7 @@ import { ChatsService } from 'src/chats/chats.service';
 import { MediaStorageService } from './media-storage.service';
 import { isImageMimeType } from 'src/common/utils/mime.utils';
 import type { MemoryUploadedFile } from '../users/uploaded-file.type';
+import { replyPreviewSelect } from 'src/messages/reply-preview.select';
 
 /**
  * Responsible solely for creating media-message records in the database.
@@ -34,24 +35,7 @@ export class MediaMessagesService {
     lastSeen: true,
   } as const;
 
-  private readonly replyPreviewSelect = {
-    id: true,
-    senderId: true,
-    text: true,
-    voiceUrl: true,
-    mediaUrl: true,
-    createdAt: true,
-    deletedAt: true,
-    sender: {
-      select: {
-        id: true,
-        username: true,
-        avatarUrl: true,
-        online: true,
-        lastSeen: true,
-      },
-    },
-  } as const;
+  private readonly replyPreviewSelect = replyPreviewSelect;
 
   constructor(
     private readonly prisma: PrismaService,

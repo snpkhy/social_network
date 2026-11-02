@@ -26,7 +26,7 @@ Bulk operations are capped at 100 messages.
 
 - `createMessage` stores only the encryption fields — `text` and `mediaUrl` are forced to `undefined`. Do not add plaintext columns back.
 - **History cursor (`message-cursor.ts`):** base64url of `createdAt ISO|id`, opaque to clients. Order is `createdAt desc, id desc` and the next page is `createdAt < c OR (createdAt = c AND id < cursorId)` — `id` breaks ties between messages created in the same millisecond. Backed by the index `Message(chatId, createdAt, id)`. A malformed cursor is a 400; membership is checked before the cursor is parsed.
-- `replyToMessage` previews include the encrypted fields (`encryptedPayload`, `encryptionIv`, `keyVersion`, `chatId`) so clients can decrypt the quote when the target is not on a loaded page.
+- `replyToMessage` previews include the encrypted fields (`encryptedPayload`, `encryptionIv`, `keyVersion`, `chatId`) so clients can decrypt the quote when the target is not on a loaded page. One select for every message creator — text, photo/file, voice, video: `reply-preview.select.ts`; use it in new upload modules too.
 - `assertReplyTarget` — a reply must point to a message in the same chat.
 - Send, edit and bulk edit call `ChatsService.assertChatKeyCurrent(chatId, keyVersion)` before writing — `409 chat_rekey_required` when some member cannot open that key version (see `chats/CLAUDE.md`).
 - `getOwnedMessage` — edits and normal deletes only by the sender.

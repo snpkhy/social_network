@@ -71,4 +71,34 @@ describe('MediaMessagesService', () => {
       }),
     );
   });
+
+  it('broadcasts the encrypted reply preview, so clients can decrypt the quote', async () => {
+    prisma.message.findUnique.mockResolvedValue({ chatId: 'chat-1' });
+    prisma.message.create.mockResolvedValue({ id: 'message-2' });
+
+    await service.createMediaMessage(
+      'chat-1',
+      'user-1',
+      file,
+      file.originalname,
+      undefined,
+      'message-1',
+    );
+
+    expect(prisma.message.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          replyToMessage: expect.objectContaining({
+            select: expect.objectContaining({
+              chatId: true,
+              encryptedPayload: true,
+              encryptionIv: true,
+              encryptionVersion: true,
+              keyVersion: true,
+            }),
+          }),
+        }),
+      }),
+    );
+  });
 });
