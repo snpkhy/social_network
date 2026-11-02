@@ -8,7 +8,7 @@
 #   quality   lint / type-check / unit tests (nx affected)
 #   api_e2e   API e2e + Prisma migration drift
 #   web_e2e   production build + Playwright (web talks to the real API, so API changes count)
-#   client    expo-doctor
+#   client    Expo web export + expo-doctor (lint / types / tests of the app run in "quality")
 #
 # Set FULL=true (push to main, or the "ci: full" label) to run everything.
 

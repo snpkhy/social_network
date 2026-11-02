@@ -1,5 +1,8 @@
 const config = {
-  '*.{ts,tsx,js,mjs}': ['eslint --no-warn-ignored --fix', 'prettier --write'],
+  '*.{ts,tsx,mts,js,cjs,mjs}': [
+    'eslint --no-warn-ignored --fix',
+    'prettier --write',
+  ],
   '*.json': 'prettier --write',
 };
 

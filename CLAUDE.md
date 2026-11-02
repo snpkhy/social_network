@@ -12,7 +12,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 |------|------|---------|
 | `apps/api` | NestJS 11 REST + Socket.IO API, Prisma 7 + PostgreSQL 16 | [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md) |
 | `apps/web` | Next.js 16 (App Router, React 19, React Compiler), Redux Toolkit, socket.io-client | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md) |
-| `apps/client` | Expo 58 / React Native 0.88 app (early skeleton) | [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) |
+| `apps/client` | Expo 58 / React Native 0.88 app for iOS, Android and web (app shell: expo-router, NativeWind, auth guard) | [`apps/client/CLAUDE.md`](apps/client/CLAUDE.md) |
 | `packages/types` | Shared DTO classes (`class-validator`) used by api and web | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `packages/client-core` | Platform-free client logic shared by web and the Expo app (filled by plan tasks S2–S7) | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | `packages/ui`, `packages/eslint-config`, `packages/typescript-config` | Shared UI stubs and tooling config | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
@@ -29,7 +29,7 @@ pnpm workspaces + [Nx](https://nx.dev) (`nx.json`). Nx runs each workspace's `pa
 ```bash
 docker compose -f docker-compose.dev.yml up      # full stack with hot reload: postgres :5432, api :8000, web :3000
 pnpm dev                                      # api + web locally (needs postgres + apps/api/.env)
-pnpm client | client:ios | client:android     # Expo dev server (apps/client)
+pnpm client | client:ios | client:android     # Expo dev server (apps/client; copy apps/client/.env.example to .env)
 pnpm lint && pnpm check-types && pnpm test   # lint only reports; api auto-fix: pnpm --filter api-nest lint:fix
 pnpm nx affected -t lint check-types test --base=origin/main   # only affected projects (same as the pre-push hook)
 pnpm nx run web:dev | pnpm nx run api-nest:test:e2e                 # one target of one project
@@ -59,7 +59,7 @@ Parallel jobs on every PR and push to `main` (a newer push cancels the PR's prev
 | Lint, types, unit tests | `nx affected -t lint check-types test` on PRs (changed projects + dependents), `nx run-many` for all on `main` |
 | API e2e + migration drift | `prisma migrate diff` fails if `schema.prisma` changed without a migration, then API e2e tests |
 | Build + Playwright e2e | production build of api + web, Playwright against them |
-| Client (Expo doctor) | informational only — Expo patch releases would otherwise turn CI red |
+| Client (Expo web export) | `nx run client:export:web` (`expo export -p web`) must build; `expo-doctor` is informational only — Expo patch releases would otherwise turn CI red. The app's lint / types / unit tests run in the job above |
 
 Which jobs a PR runs:
 

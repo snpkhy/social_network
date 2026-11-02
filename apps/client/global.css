@@ -1,0 +1,74 @@
+/* Тема NativeWind: дефолтний Tailwind, як у apps/web (там немає власних токенів,
+   див. design-system/socialnetwork/MASTER.md). Не голий `@import "tailwindcss"` —
+   NativeWind 5 потребує шарів окремо. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+@import "nativewind/theme";
+
+/* Класи зі спільного пакета (аватарки, розмір емодзі) */
+@source "../../packages/client-core/src";
+
+/* react-native-css бере rem звідси: інакше на телефонах rem = 14px
+   (усе на 12.5% менше, ніж на вебі, а `md:` спрацьовує з 672). */
+:root {
+  font-size: 16px;
+}
+
+/* Палітра Tailwind у hex: з oklch NativeWind 5 RC на Android не малює
+   `bg-<колір>/<альфа>` (bg-purple-500/20 тощо). */
+@import "./src/theme/palette.css";
+
+@theme {
+  /* Geist завантажений, як і на вебі, але за замовчуванням не застосований:
+     веб показує системний шрифт (MASTER.md §2). */
+  --font-geist: "Geist_400Regular";
+  --font-geist-mono: "GeistMono_400Regular";
+
+  /* Анімації з apps/web/src/app/globals.css */
+  --animate-fadeIn: fadeIn 0.3s ease-out;
+  --animate-blob: blob 7s infinite;
+  --animate-breathe: breathe 3.5s ease-in-out infinite;
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  /* Лише веб: на телефонах Reanimated падає на translate() + scale() (ui/Blob.tsx) */
+  @keyframes blob {
+    0% {
+      transform: translate(0px, 0px) scale(1);
+    }
+    33% {
+      transform: translate(30px, -50px) scale(1.1);
+    }
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
+    100% {
+      transform: translate(0px, 0px) scale(1);
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+@utility animation-delay-2000 {
+  animation-delay: 2s;
+}
+@utility animation-delay-4000 {
+  animation-delay: 4s;
+}
