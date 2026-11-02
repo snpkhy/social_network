@@ -9,6 +9,8 @@
 
 ## `e2ee.ts` — end-to-end encryption
 
+The logic lives in `@repo/client-core` (`packages/client-core/src/e2ee`, see `packages/CLAUDE.md`). This file is the web wiring: one `createChatEncryption` instance per tab with `webCrypto` (`webCrypto.ts`: `window.crypto` as the crypto provider, also used by `audioCrypto.ts`), `createWebStorageKeyStore(() => localStorage)` and `api`. It re-exports the instance's functions under the names below, so callers import from `@/lib/e2ee`. Support checks run on use, never on import (the modules are also evaluated during SSR): any crypto call needs `window.crypto.subtle`, identity reads and writes also need `localStorage`; otherwise `EncryptionSetupError("unsupported")`.
+
 **Identity (per user, per browser):**
 - `ensureUserEncryptionIdentity(user)` loads or generates an RSA-OAEP-3072 (SHA-256) key pair. Stored in `localStorage` under `social-network:e2ee:identity:v1:<userId>` (private key as JWK, public key SPKI, fingerprint = SHA-256 of SPKI).
 - If the server's public key differs, it uploads the new one (`PUT /users/me/encryption-key`).
@@ -24,11 +26,11 @@
 
 ## `audioCrypto.ts`
 
-`encryptMediaMessage(blob, key)` / `decryptMediaMessage(...)` — AES-GCM for voice/video blobs (IV as hex). Used by `useMessageMutations` (encrypt before upload) and `useDecryptedMedia` (fetch → decrypt → object URL).
+`encryptMediaMessage(blob, key)` / `decryptMediaMessage(...)` — the web side of voice/video crypto: Blob → bytes → `encryptMediaBytes` (`@repo/client-core`, AES-GCM, IV as hex) → `application/octet-stream` Blob; fetch → `decryptMediaBytes` → `sniffMediaMime` → object URL. Used by `useMessageMutations` (encrypt before upload) and `useDecryptedMedia` (fetch → decrypt → object URL).
 
 ## `recordingFormat.ts`
 
-Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` returns the first type `MediaRecorder` can record: AAC in MP4 / H.264 + AAC in MP4, then plain MP4, then WebM (and Ogg for voice); `undefined` lets the browser choose. `recordingFileName` gives the upload filename for the container (`voice.m4a`, `video.mp4`, `*.webm`, `*.ogg`). `canPlayMediaType` (cached `canPlayType`) and `isUnsupportedMediaError` drive the "can't play on this device" state in the voice/video bubbles. The encrypted upload is still `application/octet-stream` (stored as `.bin`); after decryption `sniffMediaMime` in `audioCrypto.ts` restores the type from magic bytes.
+Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` returns the first type `MediaRecorder` can record: AAC in MP4 / H.264 + AAC in MP4, then plain MP4, then WebM (and Ogg for voice); `undefined` lets the browser choose. `recordingFileName` gives the upload filename for the container (`voice.m4a`, `video.mp4`, `*.webm`, `*.ogg`). `canPlayMediaType` (cached `canPlayType`) and `isUnsupportedMediaError` drive the "can't play on this device" state in the voice/video bubbles. The encrypted upload is still `application/octet-stream` (stored as `.bin`); after decryption `sniffMediaMime` (`@repo/client-core`, called by `audioCrypto.ts`) restores the type from magic bytes.
 
 ## `apiUrl.ts` and `uploads.ts` — API URL and upload links
 
@@ -42,5 +44,5 @@ Voice and round-video note formats. `pickRecordingMimeType("voice" | "video")` r
 ## Rules
 
 - Never log keys, plaintext, or decrypted payloads. Never send the private key anywhere.
-- Changing algorithms, key formats or the storage key is a breaking change for every existing chat and for the mobile app — bump `encryptionVersion` / the storage prefix and keep a migration path.
+- Changing algorithms, key formats or the storage key is a breaking change for every existing chat and for the mobile app — bump `encryptionVersion` / the storage prefix and keep a migration path. The package's fixture tests (`packages/client-core/src/e2ee/fixtures.test.ts`) fail when a format drifts.
 - Photo/file uploads (`sendMediaFile`) are currently **not** encrypted — see `apps/api/src/media-messages/CLAUDE.md`.
