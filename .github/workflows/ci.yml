@@ -267,12 +267,14 @@ jobs:
       - name: Build dev image
         run: docker build -f docker/dev.Dockerfile -t social-network-dev:ci .
 
+  # Lint, type-check and unit tests of apps/client run in the "quality" job
+  # (nx affected also picks the app when packages/client-core changes).
   client:
-    name: Client (Expo doctor)
+    name: Client (Expo web export)
     needs: changes
     if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -284,6 +286,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Keeps the web build of the app working from the first app PR (plan §3.1).
+      - name: Expo web export
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:8000
+        run: pnpm exec nx run client:export:web
       # Informational: Expo patch releases would otherwise turn CI red until we bump.
       - name: expo-doctor
         continue-on-error: true
