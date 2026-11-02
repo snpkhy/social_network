@@ -126,6 +126,7 @@ describe('MessagesService', () => {
         where: {
           chatId: 'chat-1',
           deletedAt: null,
+          createdAt: { lte: createdAt },
           OR: [{ createdAt: { lt: createdAt } }, { createdAt, id: { lt: id } }],
         },
         take: 11,

@@ -112,6 +112,9 @@ export class MessagesService {
         deletedAt: null,
         ...(cursor
           ? {
+              // Зайва, але sargable межа: Postgres обмежує скан індексу (chatId, createdAt, id)
+              // по createdAt, а OR лише добирає рядки з тим самим createdAt.
+              createdAt: { lte: cursor.createdAt },
               OR: [
                 { createdAt: { lt: cursor.createdAt } },
                 { createdAt: cursor.createdAt, id: { lt: cursor.id } },
