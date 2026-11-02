@@ -3,6 +3,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { ChatsService } from 'src/chats/chats.service';
 import { VoiceStorageService } from './voice-storage.service';
 import type { MemoryUploadedFile } from '../users/uploaded-file.type';
+import { replyPreviewSelect } from 'src/messages/reply-preview.select';
 
 @Injectable()
 export class VoiceMessagesService {
@@ -22,19 +23,7 @@ export class VoiceMessagesService {
     lastSeen: true,
   } as const;
 
-  private readonly replyPreviewSelect = {
-    id: true,
-    senderId: true,
-    text: true,
-    voiceUrl: true,
-    mediaUrl: true,
-    videoUrl: true,
-    createdAt: true,
-    deletedAt: true,
-    sender: {
-      select: this.senderSelect,
-    },
-  } as const;
+  private readonly replyPreviewSelect = replyPreviewSelect;
 
   constructor(
     private readonly prisma: PrismaService,
