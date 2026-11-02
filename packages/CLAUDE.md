@@ -12,6 +12,15 @@ Client logic shared by the Next.js web app and the Expo app (iOS, Android, web):
 - Docker: every Dockerfile copies its `package.json` for the install, and `docker/web.Dockerfile` copies the source for `next build`.
 - `pnpm --filter @repo/client-core test` (Vitest, `src/**/*.test.ts`), `lint`, `check-types`.
 
+### `src/calls` — call signalling (S7)
+
+`createCallController({ media, resolvePeer, unknownCallerName, iceServers?, onError? })` is a framework-free store (`getState` / `subscribe`, usable with `useSyncExternalStore`) that runs the `call:*` Socket.IO flow (`apps/api/src/calls/CLAUDE.md`): `attach(socket)` → `startCall` / `acceptCall` / `rejectCall` / `endCall` / `toggleMute` / `toggleCamera` / `reset`. Each call is a session object; every async step checks that its session is still current, so a call ended while `getUserMedia` or SDP work was pending cannot come back.
+
+- **`MediaEngine<TStream>`** is the platform adapter: `getUserMedia({ audio, video })` and `createPeerConnection({ iceServers, onIceCandidate, onRemoteStream, onConnectionStateChange })` returning a small `CallPeerConnection` (`addStream`, offer/answer, descriptions, `addIceCandidate`, `close`). Web: `apps/web/src/lib/webMediaEngine.ts`. Phones (M11a): the same over `react-native-webrtc`, which mirrors the browser API.
+- WebRTC values (`SessionDescription`, `IceCandidate`, `CallMediaStream`) are structural types, not DOM types, so the Expo app type-checks without the DOM lib. `TStream` is the platform's stream class, passed through to the UI (`<video srcObject>` on web, `RTCView streamURL` on phones).
+- `CallSocket` is the subset of a Socket.IO client it needs; payloads are untrusted server relays and are only read, never rendered as HTML.
+- UI copy stays in the app (`unknownCallerName`); the call timer and remote audio playback stay in the app's binding (`CallProvider` on web).
+
 ## `@repo/types` (`packages/types`)
 
 Shared DTO classes with `class-validator` decorators, used by the API (request validation) and the web app (typed API client).
