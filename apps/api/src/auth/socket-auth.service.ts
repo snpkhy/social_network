@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthTokensService } from './auth-tokens.service';
+import { SessionsService } from './sessions.service';
 import type { Server } from 'socket.io';
 import type { AuthenticatedUser, SocketWithUser } from './auth.types';
 
@@ -7,7 +8,10 @@ import type { AuthenticatedUser, SocketWithUser } from './auth.types';
 export class SocketAuthService {
   private readonly protectedServers = new WeakSet<Server>();
 
-  constructor(private readonly authTokensService: AuthTokensService) {}
+  constructor(
+    private readonly authTokensService: AuthTokensService,
+    private readonly sessionsService: SessionsService,
+  ) {}
 
   // Кожен gateway викликає це в afterInit: сервер у них спільний, тож middleware
   // реєструється один раз і не зникає, якщо котрийсь gateway приберуть.
@@ -31,6 +35,11 @@ export class SocketAuthService {
 
     const payload = await this.authTokensService.verifyAccessToken(token);
     const user = this.authTokensService.toUser(payload);
+    // Access token живе до exp і після відкликання сесії; сокет відкликаної сесії
+    // не має підключитися знову одразу після disconnectSession (§4.2).
+    if (!(await this.sessionsService.isActive(user.sessionId, user.id))) {
+      throw new UnauthorizedException('Session revoked');
+    }
     client.data.user = user;
 
     return user;

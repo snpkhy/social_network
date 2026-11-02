@@ -1,11 +1,13 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { SocketAuthService } from './socket-auth.service';
 import type { AuthTokensService } from './auth-tokens.service';
+import type { SessionsService } from './sessions.service';
 import type { SocketWithUser } from './auth.types';
 import type { Server } from 'socket.io';
 
 describe('SocketAuthService', () => {
   let verifyAccessToken: jest.Mock;
+  let isActive: jest.Mock;
   let service: SocketAuthService;
 
   const socket = (handshake: {
@@ -24,14 +26,29 @@ describe('SocketAuthService', () => {
     verifyAccessToken = jest.fn((token: string) =>
       Promise.resolve({ sub: `user-of-${token}`, phone: '+380501112233' }),
     );
-    service = new SocketAuthService({
-      verifyAccessToken,
-      toUser: (payload: { sub: string; phone: string }) => ({
-        id: payload.sub,
-        phone: payload.phone,
-        sessionId: 'session-1',
-      }),
-    } as unknown as AuthTokensService);
+    isActive = jest.fn(() => Promise.resolve(true));
+    service = new SocketAuthService(
+      {
+        verifyAccessToken,
+        toUser: (payload: { sub: string; phone: string }) => ({
+          id: payload.sub,
+          phone: payload.phone,
+          sessionId: 'session-1',
+        }),
+      } as unknown as AuthTokensService,
+      { isActive } as unknown as SessionsService,
+    );
+  });
+
+  it('rejects a token whose session was revoked', async () => {
+    isActive.mockResolvedValueOnce(false);
+    const client = socket({ auth: { token: 'explicit' } });
+
+    await expect(service.authenticate(client)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(isActive).toHaveBeenCalledWith('session-1', 'user-of-explicit');
+    expect(client.data.user).toBeUndefined();
   });
 
   it('prefers handshake.auth.token over the header and the cookie', async () => {
