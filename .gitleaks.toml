@@ -14,6 +14,10 @@ paths = [
 ]
 
 [[allowlists]]
+description = "E2EE test vectors: throwaway test keys generated for the fixtures"
+paths = ['''^packages/client-core/src/e2ee/__fixtures__/web-v1\.json$''']
+
+[[allowlists]]
 description = "Fake test values in CI env (JWT_SECRET: test-secret-key-...)"
 condition = "AND"
 paths = ['''^\.github/workflows/''']
