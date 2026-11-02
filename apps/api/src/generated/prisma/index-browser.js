@@ -136,6 +136,13 @@ exports.Prisma.UserScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.UsedPhoneVerificationTokenScalarFieldEnum = {
+  jti: 'jti',
+  purpose: 'purpose',
+  usedAt: 'usedAt',
+  expiresAt: 'expiresAt'
+};
+
 exports.Prisma.SessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -267,6 +274,7 @@ exports.CallStatus = exports.$Enums.CallStatus = {
 
 exports.Prisma.ModelName = {
   User: 'User',
+  UsedPhoneVerificationToken: 'UsedPhoneVerificationToken',
   Session: 'Session',
   Chat: 'Chat',
   ChatMember: 'ChatMember',

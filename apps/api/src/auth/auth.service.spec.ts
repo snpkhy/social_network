@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
@@ -11,10 +11,15 @@ import {
   type PhoneVerificationService,
 } from './phone-verification.service';
 import { PasswordService } from 'src/users/password.service';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { Prisma } from 'src/generated/prisma';
+import { PhoneVerificationTokensService } from './phone-verification-tokens.service';
 import type { SessionClient } from './auth.types';
 
 const ACCESS_SECRET = 'test-secret-key-at-least-32-characters-long';
 const REFRESH_SECRET = 'test-refresh-secret-key-at-least-32-characters-long';
+const PHONE_VERIFICATION_SECRET =
+  'test-phone-verification-secret-32-characters';
 
 const user = { id: 'user-1', phone: '+380501112233', username: 'alice' };
 const web: SessionClient = { platform: 'web', deviceName: 'Firefox' };
@@ -86,6 +91,36 @@ class InMemorySessions {
   }
 }
 
+// Таблиця UsedPhoneVerificationToken: повторний jti — P2002, як у PostgreSQL.
+class InMemoryUsedPhoneVerificationTokens {
+  readonly rows = new Map<string, { jti: string; expiresAt: Date }>();
+
+  create({ data }: { data: { jti: string; expiresAt: Date } }) {
+    if (this.rows.has(data.jti)) {
+      return Promise.reject(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+    }
+    this.rows.set(data.jti, data);
+    return Promise.resolve(data);
+  }
+
+  deleteMany({ where }: { where: { jti?: string; expiresAt?: { lt: Date } } }) {
+    for (const row of [...this.rows.values()]) {
+      if (
+        (where.jti !== undefined && row.jti === where.jti) ||
+        (where.expiresAt !== undefined && row.expiresAt < where.expiresAt.lt)
+      ) {
+        this.rows.delete(row.jti);
+      }
+    }
+    return Promise.resolve({ count: 0 });
+  }
+}
+
 describe('AuthService', () => {
   let service: AuthService;
   let jwtService: JwtService;
@@ -103,9 +138,11 @@ describe('AuthService', () => {
     startSms: jest.Mock;
     checkCode: jest.Mock;
   };
+  let usedVerificationTokens: InMemoryUsedPhoneVerificationTokens;
 
   beforeEach(async () => {
     sessions = new InMemorySessions();
+    usedVerificationTokens = new InMemoryUsedPhoneVerificationTokens();
     usersService = {
       findByPhone: jest.fn().mockResolvedValue({
         ...user,
@@ -136,8 +173,15 @@ describe('AuthService', () => {
             refreshTokenSecret: REFRESH_SECRET,
             accessTokenTtl: '15m',
             refreshTokenTtl: '7d',
+            phoneVerificationTokenSecret: PHONE_VERIFICATION_SECRET,
+            phoneVerificationTokenTtl: '10m',
             isProduction: false,
           },
+        },
+        PhoneVerificationTokensService,
+        {
+          provide: PrismaService,
+          useValue: { usedPhoneVerificationToken: usedVerificationTokens },
         },
         { provide: SessionsService, useValue: sessions },
         { provide: UsersService, useValue: usersService },
@@ -373,11 +417,140 @@ describe('AuthService', () => {
     });
   });
 
-  it('returns ok when phone verification provider confirms a code', async () => {
-    phoneVerificationService.checkCode.mockResolvedValue({ valid: true });
+  describe('phone verification', () => {
+    const account = {
+      phone: user.phone,
+      username: 'alice',
+      password: 'StrongPass123',
+    };
 
-    await expect(
-      service.phoneVerify('+380501112233', '123456'),
-    ).resolves.toEqual({ ok: true });
+    const verify = async (
+      phone = user.phone,
+      purpose: 'register' | 'key_backup_reset' = 'register',
+    ) => {
+      phoneVerificationService.checkCode.mockResolvedValue({ valid: true });
+      const result = await service.phoneVerify(phone, '123456', purpose);
+      return result.verificationToken;
+    };
+
+    it('returns a 10-minute token with phone, purpose and jti for a confirmed code', async () => {
+      phoneVerificationService.checkCode.mockResolvedValue({ valid: true });
+
+      const result = await service.phoneVerify(
+        '+380 50 111 22 33',
+        '123456',
+        'key_backup_reset',
+      );
+
+      expect(result.ok).toBe(true);
+      const claims = await jwtService.verifyAsync<Record<string, unknown>>(
+        result.verificationToken,
+        { secret: PHONE_VERIFICATION_SECRET },
+      );
+      expect(claims).toMatchObject({
+        phone: '+380501112233',
+        purpose: 'key_backup_reset',
+        jti: expect.any(String),
+      });
+      expect(Number(claims.exp) - Number(claims.iat)).toBe(10 * 60);
+    });
+
+    it('issues no token for a wrong code', async () => {
+      phoneVerificationService.checkCode.mockResolvedValue({ valid: false });
+
+      await expect(
+        service.phoneVerify(user.phone, '123456', 'register'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('still registers without a token (required from plan task A3b)', async () => {
+      await service.register(account, web);
+
+      expect(usersService.create).toHaveBeenCalledWith(account);
+      expect(sessions.rows.size).toBe(1);
+    });
+
+    it('registers with a register token for the same phone and uses it up', async () => {
+      const verificationToken = await verify();
+
+      await service.register({ ...account, verificationToken }, web);
+
+      expect(usersService.create).toHaveBeenCalledWith(account);
+      expect(usedVerificationTokens.rows.size).toBe(1);
+      await expect(
+        service.register({ ...account, verificationToken }, web),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(usersService.create).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['another phone', () => verify('+380509998877')],
+      ['another purpose', () => verify(user.phone, 'key_backup_reset')],
+      [
+        'an access token',
+        async () =>
+          (await service.login({ phone: user.phone, password: 'x' }, web))
+            .accessToken,
+      ],
+      [
+        'a token of another type signed with the same key',
+        () =>
+          jwtService.signAsync(
+            {
+              phone: user.phone,
+              purpose: 'register',
+              jti: 'other-typ',
+              typ: 'access',
+            },
+            { secret: PHONE_VERIFICATION_SECRET, expiresIn: '10m' },
+          ),
+      ],
+      [
+        'an expired token',
+        () =>
+          jwtService.signAsync(
+            {
+              phone: user.phone,
+              purpose: 'register',
+              jti: 'expired',
+              typ: 'phone_verification',
+            },
+            { secret: PHONE_VERIFICATION_SECRET, expiresIn: -1 },
+          ),
+      ],
+    ])('refuses to register with %s', async (_case, makeToken) => {
+      const verificationToken = await makeToken();
+
+      await expect(
+        service.register({ ...account, verificationToken }, web),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(usersService.create).not.toHaveBeenCalled();
+      expect(usedVerificationTokens.rows.size).toBe(0);
+    });
+
+    it('keeps the token used when the account exists but the session fails', async () => {
+      const verificationToken = await verify();
+      jest
+        .spyOn(sessions, 'create')
+        .mockRejectedValueOnce(new Error('database down'));
+
+      await expect(
+        service.register({ ...account, verificationToken }, web),
+      ).rejects.toThrow('database down');
+      expect(usedVerificationTokens.rows.size).toBe(1);
+    });
+
+    it('gives the token back when the account cannot be created', async () => {
+      const verificationToken = await verify();
+      usersService.create.mockRejectedValueOnce(new Error('username taken'));
+
+      await expect(
+        service.register({ ...account, verificationToken }, web),
+      ).rejects.toThrow('username taken');
+      expect(usedVerificationTokens.rows.size).toBe(0);
+
+      await service.register({ ...account, verificationToken }, web);
+      expect(usedVerificationTokens.rows.size).toBe(1);
+    });
   });
 });

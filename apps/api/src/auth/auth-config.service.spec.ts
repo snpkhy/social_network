@@ -41,4 +41,18 @@ describe('AuthConfigService', () => {
 
     expect(() => service.onModuleInit()).toThrow(/must differ/);
   });
+
+  it('derives a phone verification secret different from both JWT secrets', () => {
+    const service = config({
+      JWT_SECRET: accessSecret,
+      JWT_REFRESH_SECRET: refreshSecret,
+    });
+
+    expect(service.phoneVerificationTokenSecret).toHaveLength(64);
+    expect(service.phoneVerificationTokenSecret).not.toBe(accessSecret);
+    expect(service.phoneVerificationTokenSecret).not.toBe(refreshSecret);
+    expect(service.phoneVerificationTokenSecret).toBe(
+      config({ JWT_SECRET: accessSecret }).phoneVerificationTokenSecret,
+    );
+  });
 });

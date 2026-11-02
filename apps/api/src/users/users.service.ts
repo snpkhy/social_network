@@ -9,6 +9,7 @@ import { Prisma, User } from 'src/generated/prisma';
 import type { MemoryUploadedFile } from './uploaded-file.type';
 import { AvatarStorageService } from './avatar-storage.service';
 import { PasswordService } from './password.service';
+import { normalizePhone } from 'src/common/utils/phone.utils';
 import { UpdateEncryptionKeyDto } from './dto/update-encryption-key.dto';
 
 @Injectable()
@@ -34,13 +35,8 @@ export class UsersService {
     private readonly passwordService: PasswordService,
   ) {}
 
-  private normalizePhone(phone: string): string {
-    const digits = phone.replace(/[^\d]/g, '');
-    return `+${digits}`;
-  }
-
   async create(dto: RegisterDto) {
-    const normalizedPhone = this.normalizePhone(dto.phone);
+    const normalizedPhone = normalizePhone(dto.phone);
 
     const existingUser = await this.prisma.user.findFirst({
       where: {
@@ -88,7 +84,7 @@ export class UsersService {
 
   async findByPhone(phone: string): Promise<User | null> {
     return this.prisma.user.findUnique({
-      where: { phone: this.normalizePhone(phone) },
+      where: { phone: normalizePhone(phone) },
     });
   }
 
