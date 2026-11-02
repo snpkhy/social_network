@@ -27,7 +27,7 @@ Feature folders with real logic have their own `CLAUDE.md`: `components/chat`, `
 
 ## Data flow
 
-1. `lib/api.ts` — axios instance (`NEXT_PUBLIC_API_URL`, default http://localhost:8000, `withCredentials`). On 401 it calls `/auth/refresh` once (queued for parallel requests) and retries.
+1. `lib/api.ts` — API client from `@repo/client-core` with the cookie auth adapter (`NEXT_PUBLIC_API_URL`, default http://localhost:8000, `withCredentials`). On 401 it calls `/auth/refresh` once (shared by parallel requests, one tab at a time) and retries.
 2. `hooks/useSocket.ts` — one shared socket.io client per tab, cookies sent with the handshake.
 3. Server data lives in Redux (`chatsSlice`, `pinnedSlice`); hooks fetch via `api`, subscribe to socket events and dispatch.
 4. E2EE happens in the client before anything is sent (`lib/e2ee.ts`, `lib/audioCrypto.ts`).

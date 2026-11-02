@@ -5,3 +5,5 @@
 // Used only to check that every bundler resolves the package; S2 replaces it
 // with the first real exports.
 export const CLIENT_CORE_PACKAGE = "@repo/client-core";
+
+export * from "./api";
