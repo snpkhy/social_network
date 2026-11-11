@@ -1,111 +1,43 @@
-import axios from "axios";
+import {
+  blobUploads,
+  createApiClient,
+  createCookieAuth,
+} from "@repo/client-core";
 import { RegisterDto, LoginDto, UpdateProfileDto } from "@repo/types";
 import { API_URL } from "./apiUrl";
 import type { MessagePage, MyChatKeyEnvelope } from "@/types/chat";
 
-const $api = axios.create({
+// Web: httpOnly cookies, refresh під Web Lock між вкладками (`createCookieAuth`).
+export const apiClient = createApiClient({
   baseURL: API_URL,
-  withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
+  auth: createCookieAuth({
+    getLocks: () =>
+      typeof navigator === "undefined" ? undefined : navigator.locks,
+  }),
+  uploads: blobUploads,
+  onRefreshFailed: () => {
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/auth")
+    ) {
+      window.location.href = "/auth/login";
+    }
   },
 });
 
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value?: any) => void;
-  reject: (reason?: any) => void;
-}> = [];
-
-// Refresh token ротується при кожному refresh, а повтор старого відкликає сесію.
-// Вкладки ділять одну cookie, тож дві одночасні спроби з різних вкладок виглядали б
-// як повтор. Web Locks пропускає по одній: друга вкладка чекає й надсилає вже нову cookie.
-const REFRESH_LOCK = "social-network:auth-refresh";
-
-export const withRefreshLock = <T>(refresh: () => Promise<T>): Promise<T> => {
-  if (typeof navigator === "undefined" || !navigator.locks) {
-    return refresh();
-  }
-  // lib.dom типізує результат як Promise<Promise<T>>, хоча request чекає на проміс колбека.
-  return navigator.locks.request(REFRESH_LOCK, refresh) as Promise<T>;
-};
-
-const processQueue = (error: any) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve();
-    }
-  });
-  failedQueue = [];
-};
-
-$api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (
-        originalRequest.url.includes("/auth/refresh") ||
-        originalRequest.url.includes("/auth/login")
-      ) {
-        return Promise.reject(error);
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then(() => {
-            return $api(originalRequest);
-          })
-          .catch((err) => {
-            return Promise.reject(err);
-          });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        // Таймаут, бо замок тримається весь запит: завислий refresh інакше блокував би всі вкладки.
-        await withRefreshLock(() =>
-          $api.post("/auth/refresh", undefined, { timeout: 15_000 }),
-        );
-
-        processQueue(null);
-        return $api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError);
-        if (
-          typeof window !== "undefined" &&
-          !window.location.pathname.startsWith("/auth")
-        ) {
-          window.location.href = "/auth/login";
-        }
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
-    }
-
-    return Promise.reject(error);
-  },
-);
+const $api = apiClient.http;
 
 export const api = {
   async register(data: RegisterDto) {
-    return $api.post("/auth/register", data).then((res) => res.data);
+    return apiClient.register(data);
   },
 
   async login(data: LoginDto) {
-    return $api.post("/auth/login", data).then((res) => res.data);
+    return apiClient.login(data);
   },
 
   async logout() {
-    return $api.post("/auth/logout").then((res) => res.data);
+    return apiClient.logout();
   },
 
   async getMe() {
@@ -125,21 +57,7 @@ export const api = {
   },
 
   async uploadAvatar(file: File) {
-    const form = new FormData();
-    form.append("file", file);
-    // Instance default is application/json — that breaks multipart; let the browser set boundary.
-    return $api
-      .post("/users/me/avatar", form, {
-        transformRequest: [
-          (data, headers) => {
-            if (data instanceof FormData) {
-              delete (headers as Record<string, string>)["Content-Type"];
-            }
-            return data;
-          },
-        ],
-      })
-      .then((res) => res.data);
+    return apiClient.uploadAvatar(file);
   },
 
   async getChats() {
@@ -261,26 +179,11 @@ export const api = {
     /** Extension must match the recorded container, see `recordingFileName`. */
     fileName = "voice.webm",
   ) {
-    const form = new FormData();
-    form.append("file", audioBlob, fileName);
-    form.append("durationMs", String(durationMs));
-    form.append("tempId", tempId);
-    if (encryptionIv) form.append("encryptionIv", encryptionIv);
-    if (encryptionVersion !== undefined) form.append("encryptionVersion", String(encryptionVersion));
-    if (keyVersion !== undefined) form.append("keyVersion", String(keyVersion));
-
-    return $api
-      .post(`/voice-messages/${chatId}`, form, {
-        transformRequest: [
-          (data, headers) => {
-            if (data instanceof FormData) {
-              delete (headers as Record<string, string>)["Content-Type"];
-            }
-            return data;
-          },
-        ],
-      })
-      .then((res) => res.data);
+    return apiClient.sendVoiceMessage(chatId, audioBlob, fileName, durationMs, tempId, {
+      encryptionIv,
+      encryptionVersion,
+      keyVersion,
+    });
   },
 
   async sendVideoMessage(
@@ -294,26 +197,11 @@ export const api = {
     /** Extension must match the recorded container, see `recordingFileName`. */
     fileName = "video.webm",
   ) {
-    const form = new FormData();
-    form.append("file", videoBlob, fileName);
-    form.append("durationMs", String(durationMs));
-    form.append("tempId", tempId);
-    if (encryptionIv) form.append("encryptionIv", encryptionIv);
-    if (encryptionVersion !== undefined) form.append("encryptionVersion", String(encryptionVersion));
-    if (keyVersion !== undefined) form.append("keyVersion", String(keyVersion));
-
-    return $api
-      .post(`/video-messages/${chatId}`, form, {
-        transformRequest: [
-          (data, headers) => {
-            if (data instanceof FormData) {
-              delete (headers as Record<string, string>)["Content-Type"];
-            }
-            return data;
-          },
-        ],
-      })
-      .then((res) => res.data);
+    return apiClient.sendVideoMessage(chatId, videoBlob, fileName, durationMs, tempId, {
+      encryptionIv,
+      encryptionVersion,
+      keyVersion,
+    });
   },
 
   async sendMediaFile(
@@ -324,35 +212,11 @@ export const api = {
     replyToMessageId?: string,
     onUploadProgress?: (progress: number) => void,
   ) {
-    const form = new FormData();
-    form.append("file", file, file.name);
-    form.append("tempId", tempId);
-    if (caption) {
-      form.append("text", caption);
-    }
-    if (replyToMessageId) {
-      form.append("replyToMessageId", replyToMessageId);
-    }
-    const config = {
-      transformRequest: [
-        (data: unknown, headers: Record<string, string>) => {
-          if (data instanceof FormData) {
-            delete headers["Content-Type"];
-          }
-          return data;
-        },
-      ],
-      ...(onUploadProgress
-        ? {
-            onUploadProgress: (progressEvent: { loaded: number; total?: number }) => {
-              const total = progressEvent.total ?? 1;
-              const pct = Math.round((progressEvent.loaded / total) * 100);
-              onUploadProgress(pct);
-            },
-          }
-        : {}),
-    };
-    return $api.post(`/media-messages/${chatId}`, form, config).then((res) => res.data);
+    return apiClient.sendMediaFile(chatId, file, tempId, {
+      caption,
+      replyToMessageId,
+      onUploadProgress,
+    });
   },
 
   async getPinnedMessages(chatId: string) {

@@ -2,10 +2,10 @@
 
 ## `api.ts`
 
-- `$api` axios instance: `baseURL = API_URL` (from `apiUrl.ts`), `withCredentials: true`.
-- Response interceptor: on 401 (except for `/auth/refresh` itself) it refreshes once, queues parallel failed requests, then retries them. A failed refresh rejects them all.
-- The refresh runs under the Web Lock `social-network:auth-refresh` (`withRefreshLock`), so only one tab refreshes at a time and the next one sends the already rotated cookie. The API rotates the refresh token on every refresh and revokes the whole session when an old one comes back, so two tabs refreshing with the same cookie would log the user out. The refresh call has a 15 s timeout, so a hung request cannot hold the lock for every tab. Never call `/auth/refresh` outside this path.
-- `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Add new endpoints here, typed with `@repo/types` or `types/chat.ts`.
+- `apiClient` = `createApiClient` from `@repo/client-core` (`packages/client-core/src/api`, see `packages/CLAUDE.md`) with the cookie auth adapter (`createCookieAuth`, `navigator.locks`) and `blobUploads`; `$api` is its axios instance (`baseURL = API_URL` from `apiUrl.ts`, `withCredentials: true`, never `X-Client`).
+- On 401 (except `/auth/login` and `/auth/refresh`) the client refreshes once for all parallel failures and retries each request once. A failed refresh rejects them all and `onRefreshFailed` sends the page to `/auth/login` (unless it is already under `/auth`).
+- The refresh runs under the Web Lock `social-network:auth-refresh`, so only one tab refreshes at a time and the next one sends the already rotated cookie. The API rotates the refresh token on every refresh and revokes the whole session when an old one comes back, so two tabs refreshing with the same cookie would log the user out. The refresh call has a 15 s timeout, so a hung request cannot hold the lock for every tab. Never call `/auth/refresh` outside this path.
+- `api` object: one method per endpoint (auth, users, chats, messages, pins, reactions, `sendVoiceMessage` / `sendVideoMessage` / `sendMediaFile` multipart uploads). Session and upload methods delegate to `apiClient`; JSON endpoints use `$api`. Add new endpoints here, typed with `@repo/types` or `types/chat.ts`.
 
 ## `e2ee.ts` — end-to-end encryption
 
