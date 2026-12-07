@@ -14,15 +14,15 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@emnapi/core": "^1.11.3",
     "@emnapi/runtime": "^1.11.3",
     "@playwright/test": "^1.64.1",
     "@testing-library/dom": "^10.4.2",
     "@types/node": "^25.0.10",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^17.6.3",
     "nx": "23.3.0",
     "prettier": "^3.9.10",
     "typescript": "5.9.3"
