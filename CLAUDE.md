@@ -98,7 +98,7 @@ Installed by `pnpm install` (`prepare: husky`). They run for every agent and eve
 | `commit-msg` | commitlint — Conventional Commits, header ≤ 72 chars | `commitlint.config.mjs` |
 | `pre-push` | lint + `check-types` + unit tests for workspaces changed vs `origin/main`, `scripts/sync-agent-context.sh --check` | `.husky/pre-push` |
 
-If a hook fails, fix the cause. `--no-verify` is for emergencies only and CI runs the same checks.
+If a hook fails, fix the cause. Never use `--no-verify`; CI runs the same checks.
 
 ## AI development workflow
 
