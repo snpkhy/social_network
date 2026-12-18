@@ -138,7 +138,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 - Mention in the PR body which reviews were run (code review / security review) and what they found.
 - For a plan task, name it in the PR body: `Plan: mobile-app A1`.
 
-The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
+The agent does steps 2–5 on its own, including the push and the draft PR; it never merges a PR unless the user asked for it.
 
 ## Plans for multi-PR work
 
