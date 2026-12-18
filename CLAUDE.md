@@ -98,7 +98,7 @@ Installed by `pnpm install` (`prepare: husky`). They run for every agent and eve
 | `commit-msg` | commitlint — Conventional Commits, header ≤ 72 chars | `commitlint.config.mjs` |
 | `pre-push` | lint + `check-types` + unit tests for workspaces changed vs `origin/main`, `scripts/sync-agent-context.sh --check` | `.husky/pre-push` |
 
-If a hook fails, fix the cause. `--no-verify` is for emergencies only and CI runs the same checks.
+If a hook fails, fix the cause. Never use `--no-verify`; CI runs the same checks.
 
 ## AI development workflow
 
@@ -138,7 +138,7 @@ Every AI agent (Claude Code, Codex, Antigravity, Cursor) follows this flow on ev
 - Mention in the PR body which reviews were run (code review / security review) and what they found.
 - For a plan task, name it in the PR body: `Plan: mobile-app A1`.
 
-The agent does steps 2–4 on its own; it never pushes, opens, or merges a PR unless the user asked for it.
+The agent does steps 2–5 on its own, including the push and the draft PR; it never merges a PR unless the user asked for it.
 
 ## Plans for multi-PR work
 
