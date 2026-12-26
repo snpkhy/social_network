@@ -17,7 +17,7 @@
     "@repo/client-core": "workspace:*",
     "@repo/types": "workspace:*",
     "@types/three": "^0.186.0",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "emoji-picker-react": "^5.1.0",
     "lucide-react": "^1.61.0",
     "next": "^16.4.3",
